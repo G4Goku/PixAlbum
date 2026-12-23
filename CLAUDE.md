@@ -56,15 +56,15 @@ apps/desktop/            React UI (Vite, Tailwind v4, cmdk, Zustand)
   src/components/        Sidebar, StatusBar, CommandPalette, SettingsDialog, EmptyPage, Logo
   src/pages/library/     Library: project start, import intro, toolbar, virtual grid, loupe, compare, filmstrip, keys
   src/lib/               pages, palette, shortcuts, Tauri calls (app.ts), selection, filter chips, grid layout
-  src/store/             Zustand stores: ui, project, jobs, library (import), photos (list, selection, view)
+  src/store/             Zustand stores: ui, project, jobs, library (import), photos (list, selection, view), marks (undo/redo, toast)
   src/styles/theme.css   Brand tokens (@theme)
   public/splash.html     Copied from brand/splash (do not edit here)
-  src-tauri/             Tauri app crate `pixalbum`: lib.rs (setup, command/event list), commands/{app,project,jobs,library,photos}.rs, events.rs, protocol.rs (pxa://), state.rs, splash.rs
+  src-tauri/             Tauri app crate `pixalbum`: lib.rs (setup, command/event list), commands/{app,project,jobs,library,photos,marks}.rs, events.rs, protocol.rs (pxa://), state.rs, splash.rs
 crates/album-core/       Shared core: error (IpcError), info (AppInfo), logging
-crates/album-catalog/    Project bundle (.pxa), SQLite catalog + migrations, recent projects, filter language (filter.rs), photo list/details (query.rs)
+crates/album-catalog/    Project bundle (.pxa), SQLite catalog + migrations, recent projects, app settings, marks, filter language (filter.rs), photo list/details (query.rs)
 crates/album-jobs/       Priority worker pool, user-visible jobs with throttled progress
-crates/album-imaging/    Format sniffing, fingerprint, EXIF/XMP, preview rendering (resize, orientation, ICC→sRGB); `testkit` makes test JPEGs
-crates/album-library/    Work shared by the app and MCP: import, previews (later marking, relink)
+crates/album-imaging/    Format sniffing, fingerprint, EXIF/XMP read and sidecar write, preview rendering (resize, orientation, ICC→sRGB); `testkit` makes test JPEGs
+crates/album-library/    Work shared by the app and MCP: import, previews, marking + undo, XMP sidecar writer (later relink)
 packages/bindings/       Generated `bindings.ts` (tauri-specta), never edit by hand
 brand/                   Logo, icons, splash source, generator (brand/src/generate.mjs)
 docs/                    STATUS, ACTION_PLAN, steps/, architecture/, product/

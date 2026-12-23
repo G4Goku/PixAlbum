@@ -49,7 +49,9 @@ pub async fn project_close(app: AppHandle, state: State<'_, AppState>) -> Result
     // Imports and previews belong to the project; they stop at their next checkpoint.
     state.jobs().cancel_all();
     state.previews().set_project(None);
-    if let Some(project) = state.project().take() {
+    let closed = state.project().take();
+    state.marks().clear();
+    if let Some(project) = closed {
         tracing::info!(path = %project.root().display(), "project closed");
     }
     set_title(&app, None);
@@ -93,6 +95,8 @@ fn activate(app: &AppHandle, state: &AppState, project: Project) -> Result<Proje
     let previews = state.previews();
     previews.set_project(Some((info.path.clone(), project.catalog_path())));
     *state.project() = Some(project);
+    // Undo belongs to the project it was made in.
+    state.marks().clear();
     // Picks up previews left unfinished last time, for example when the app closed mid-way.
     previews.ensure();
     Ok(info)

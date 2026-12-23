@@ -40,7 +40,8 @@ pub struct PhotoColumns {
 
 pub const LABELS: [&str; 5] = ["red", "yellow", "green", "blue", "purple"];
 
-fn label_code(label: Option<&str>) -> u8 {
+/// The `PhotoColumns.label` code of a label: 0 none, 1 red … 5 purple.
+pub fn label_code(label: Option<&str>) -> u8 {
     label
         .and_then(|l| LABELS.iter().position(|x| *x == l))
         .map_or(0, |i| i as u8 + 1)

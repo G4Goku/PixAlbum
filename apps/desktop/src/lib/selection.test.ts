@@ -4,6 +4,7 @@ import {
   EMPTY_SELECTION,
   jumpTo,
   keepListed,
+  keepListedFollowing,
   moveFocus,
   type Selection,
   selectAll,
@@ -81,5 +82,19 @@ describe("list changes", () => {
       toggle: true,
     });
     expect(selectedInOrder(s, order)).toEqual([11, 14]);
+  });
+});
+
+describe("keepListedFollowing", () => {
+  it("moves the keyboard on when the focused photo leaves the list", () => {
+    const one = clickSelect(EMPTY_SELECTION, order, 12, { range: false, toggle: false });
+    const next = keepListedFollowing(one, order, new Set([10, 11, 13, 14]));
+    expect(next.focus).toBe(13);
+    expect(ids(next)).toEqual([13]);
+    const last = clickSelect(EMPTY_SELECTION, order, 15, { range: false, toggle: false });
+    expect(keepListedFollowing(last, order, new Set([10, 11])).focus).toBe(11);
+    expect(keepListedFollowing(last, order, new Set()).focus).toBeNull();
+    // Still listed: nothing moves.
+    expect(keepListedFollowing(one, order, new Set(order))).toBe(one);
   });
 });

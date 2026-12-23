@@ -47,13 +47,25 @@ export const commands = {
 	photosList: (filter: string, sort: PhotoSort, descending: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PhotoColumns>("photos_list", { filter, sort, descending }, options),
 	/** What the loupe shows about one photo. */
 	photoDetails: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<PhotoInfo_Serialize>("photo_details", { id }, options),
+	/** Sets the rating, flag and/or label of the photos in `ids`. */
+	photosMark: (ids: number[], set: MarkSet_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<MarkOutcome_Serialize>("photos_mark", { ids, set }, options),
+	/** Undoes the last change to marks in the open project. */
+	marksUndo: (options?: InvokeOptions) => __TAURI_INVOKE<MarkOutcome_Serialize>("marks_undo", undefined, options),
+	/** Makes the last undone change again. */
+	marksRedo: (options?: InvokeOptions) => __TAURI_INVOKE<MarkOutcome_Serialize>("marks_redo", undefined, options),
+	/** Settings the Rust side needs, such as XMP write-back. */
+	settingsGet: (options?: InvokeOptions) => __TAURI_INVOKE<Settings_Serialize>("settings_get", undefined, options),
+	/** Saves the settings. Turning XMP write-back on affects marks made from then on. */
+	settingsSet: (settings: Settings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("settings_set", { settings }, options),
 };
 
 /** Events */
 export const events = {
 	jobProgressEvent: makeEvent<JobProgressEvent, JobProgressEvent>("job-progress-event"),
 	libraryChangedEvent: makeEvent<LibraryChangedEvent, LibraryChangedEvent>("library-changed-event"),
+	marksChangedEvent: makeEvent<MarksChangedEvent, MarksChangedEvent>("marks-changed-event"),
 	previewsReadyEvent: makeEvent<PreviewsReadyEvent, PreviewsReadyEvent>("previews-ready-event"),
+	sidecarProblemEvent: makeEvent<SidecarProblemEvent, SidecarProblemEvent>("sidecar-problem-event"),
 };
 
 /** Built-in Tauri events */
@@ -140,6 +152,65 @@ export type JobState = "running" | "done" | "cancelled" | "failed";
 export type LibraryChangedEvent = {
 	project: string,
 	photoCount: number,
+};
+
+/**  What a mark, undo or redo did, and what Undo and Redo would do next. */
+export type MarkOutcome = MarkOutcome_Serialize | MarkOutcome_Deserialize;
+
+/**  What a mark, undo or redo did, and what Undo and Redo would do next. */
+export type MarkOutcome_Deserialize = {
+	/**  How many photos' marks changed. */
+	changed: number,
+	/**  "Rated 3 photos 4 stars", "Undone: Picked 1 photo". */
+	message: string,
+	undo?: string | null,
+	redo?: string | null,
+};
+
+/**  What a mark, undo or redo did, and what Undo and Redo would do next. */
+export type MarkOutcome_Serialize = {
+	/**  How many photos' marks changed. */
+	changed: number,
+	/**  "Rated 3 photos 4 stars", "Undone: Picked 1 photo". */
+	message: string,
+	undo: string | null,
+	redo: string | null,
+};
+
+/**  A change to the marks of some photos. Fields left out stay as they are. */
+export type MarkSet = MarkSet_Serialize | MarkSet_Deserialize;
+
+/**  A change to the marks of some photos. Fields left out stay as they are. */
+export type MarkSet_Deserialize = {
+	/**  0–5 stars; 0 clears the rating. */
+	rating?: number | null,
+	/**  1 pick, -1 reject, 0 unflag. */
+	flag?: number | null,
+	/**  red, yellow, green, blue or purple; "none" clears the label. */
+	label?: string | null,
+};
+
+/**  A change to the marks of some photos. Fields left out stay as they are. */
+export type MarkSet_Serialize = {
+	/**  0–5 stars; 0 clears the rating. */
+	rating: number | null,
+	/**  1 pick, -1 reject, 0 unflag. */
+	flag: number | null,
+	/**  red, yellow, green, blue or purple; "none" clears the label. */
+	label: string | null,
+};
+
+/**
+ *  Marks of these photos changed (from the app, MCP, undo or redo), as columns like
+ *  `PhotoColumns`: index `i` of each vector is one photo.
+ */
+export type MarksChangedEvent = {
+	project: string,
+	ids: number[],
+	rating: number[],
+	flag: number[],
+	/**  0 none, 1 red … 5 purple. */
+	label: number[],
 };
 
 /**
@@ -235,6 +306,36 @@ export type RecentProject = {
 	openedMs: number | null,
 	/**  Whether the project folder is still there (checked when the list is read). */
 	exists: boolean,
+};
+
+export type Settings = Settings_Serialize | Settings_Deserialize;
+
+export type Settings_Deserialize = {
+	/**
+	 *  Save ratings, rejects and colour labels to `.xmp` sidecar files next to the photos, for
+	 *  Lightroom, Bridge and other apps. Off by default: then PixAlbum never writes in photo
+	 *  folders.
+	 */
+	xmpWriteBack?: boolean,
+};
+
+export type Settings_Serialize = {
+	/**
+	 *  Save ratings, rejects and colour labels to `.xmp` sidecar files next to the photos, for
+	 *  Lightroom, Bridge and other apps. Off by default: then PixAlbum never writes in photo
+	 *  folders.
+	 */
+	xmpWriteBack: boolean,
+};
+
+/**
+ *  Some XMP sidecars could not be written (only when write-back is on). The marks are saved in
+ *  the project either way.
+ */
+export type SidecarProblemEvent = {
+	failed: number,
+	/**  Why the first one failed, with its path. */
+	message: string,
 };
 
 /* Tauri Specta runtime */

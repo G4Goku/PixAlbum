@@ -1,8 +1,11 @@
-//! App-level commands: info for the status bar, startup handshake, log folder.
+//! App-level commands: info for the status bar, startup handshake, log folder, settings.
 
+use album_catalog::Settings;
 use album_core::{AppInfo, Error, IpcError};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
+
+use crate::state::AppState;
 
 /// Name, version, build profile and platform, for the status bar.
 #[tauri::command]
@@ -25,5 +28,19 @@ pub fn open_log_folder(app: AppHandle) -> Result<(), IpcError> {
     app.opener()
         .open_path(dir.to_string_lossy(), None::<&str>)
         .map_err(Error::internal)?;
+    Ok(())
+}
+
+/// Settings the Rust side needs, such as XMP write-back.
+#[tauri::command]
+pub async fn settings_get(state: State<'_, AppState>) -> Result<Settings, IpcError> {
+    Ok(state.settings().get().clone())
+}
+
+/// Saves the settings. Turning XMP write-back on affects marks made from then on.
+#[tauri::command]
+pub async fn settings_set(state: State<'_, AppState>, settings: Settings) -> Result<(), IpcError> {
+    tracing::info!(xmp_write_back = settings.xmp_write_back, "settings changed");
+    state.settings().set(settings).map_err(Error::from)?;
     Ok(())
 }

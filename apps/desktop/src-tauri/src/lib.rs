@@ -8,11 +8,14 @@ mod state;
 
 use std::sync::Arc;
 
-use album_catalog::RecentList;
+use album_catalog::{RecentList, SettingsFile};
 use album_jobs::{Jobs, Pool, default_threads};
-use album_library::Previews;
-use commands::{app as app_cmd, jobs, library, photos, project};
-use events::{JobProgressEvent, LibraryChangedEvent, PreviewsReadyEvent};
+use album_library::{Previews, SidecarWriter};
+use commands::{app as app_cmd, jobs, library, marks, photos, project};
+use events::{
+    JobProgressEvent, LibraryChangedEvent, MarksChangedEvent, PreviewsReadyEvent,
+    SidecarProblemEvent,
+};
 use state::AppState;
 use tauri::{AppHandle, Manager};
 use tauri_specta::{Builder, Event, collect_commands, collect_events};
@@ -44,11 +47,18 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             library::thumbs_prioritize,
             photos::photos_list,
             photos::photo_details,
+            marks::photos_mark,
+            marks::marks_undo,
+            marks::marks_redo,
+            app_cmd::settings_get,
+            app_cmd::settings_set,
         ])
         .events(collect_events![
             JobProgressEvent,
             LibraryChangedEvent,
-            PreviewsReadyEvent
+            PreviewsReadyEvent,
+            MarksChangedEvent,
+            SidecarProblemEvent
         ])
 }
 
@@ -99,9 +109,11 @@ pub fn run() {
         .expect("error while running PixAlbum");
 }
 
-/// Recent projects, background jobs (reported to the UI) and preview making on a shared pool.
+/// Recent projects, settings, background jobs (reported to the UI), preview making on a shared
+/// pool, and the XMP sidecar writer.
 fn app_state(app: &AppHandle) -> tauri::Result<AppState> {
-    let recent_file = app.path().app_config_dir()?.join("recent-projects.json");
+    let config_dir = app.path().app_config_dir()?;
+    let recent_file = config_dir.join("recent-projects.json");
     let cache_dir = app.path().app_cache_dir()?.join("previews");
     let handle = app.clone();
     let jobs = Jobs::new(move |progress| {
@@ -124,10 +136,22 @@ fn app_state(app: &AppHandle) -> tauri::Result<AppState> {
     });
     let pool = Arc::new(Pool::new(default_threads()));
     let previews = Previews::new(pool, jobs.clone(), cache_dir.clone(), on_ready);
+    let handle = app.clone();
+    let sidecars = SidecarWriter::start(Arc::new(move |failed: usize, why: &str| {
+        let event = SidecarProblemEvent {
+            failed: u32::try_from(failed).unwrap_or(u32::MAX),
+            message: why.to_owned(),
+        };
+        if let Err(err) = event.emit(&handle) {
+            tracing::warn!(%err, "could not tell the UI about sidecar problems");
+        }
+    }))?;
     Ok(AppState::new(
         RecentList::load(recent_file),
+        SettingsFile::load(config_dir.join("settings.json")),
         jobs,
         previews,
+        sidecars,
         cache_dir,
     ))
 }

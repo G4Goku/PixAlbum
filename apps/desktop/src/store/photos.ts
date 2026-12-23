@@ -1,4 +1,9 @@
-import { commands, type PhotoColumns, type PhotoSort } from "@pixalbum/bindings";
+import {
+  commands,
+  type MarksChangedEvent,
+  type PhotoColumns,
+  type PhotoSort,
+} from "@pixalbum/bindings";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { errorMessage, inApp } from "../lib/app";
@@ -9,7 +14,7 @@ import {
   clickSelect,
   EMPTY_SELECTION,
   jumpTo,
-  keepListed,
+  keepListedFollowing,
   moveFocus,
   type Selection,
   selectAll,
@@ -68,11 +73,23 @@ interface PhotosState {
   toggleInfo: () => void;
   previewsReady: (project: string, ids: readonly number[]) => void;
   libraryChanged: (project: string) => void;
+  /** Marks changed (here, by undo, or through MCP): update the list, and list again when the
+   * filter or the sort order depends on marks. */
+  applyMarks: (e: MarksChangedEvent) => void;
 }
 
 const ids = (s: PhotosState) => s.list?.ids ?? [];
 let request = 0;
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Lists again after `ms`, unless a refresh is already waiting. */
+function refreshSoon(refresh: () => Promise<void>, ms: number) {
+  if (refreshTimer !== null) return;
+  refreshTimer = setTimeout(() => {
+    refreshTimer = null;
+    void refresh();
+  }, ms);
+}
 
 export const usePhotos = create<PhotosState>()(
   persist(
@@ -123,7 +140,7 @@ export const usePhotos = create<PhotosState>()(
             list,
             index,
             error: null,
-            selection: keepListed(s.selection, listed),
+            selection: keepListedFollowing(s.selection, s.list?.ids ?? [], listed),
             compare: s.compare.filter((id) => listed.has(id)),
           }));
         } catch (err) {
@@ -218,11 +235,25 @@ export const usePhotos = create<PhotosState>()(
 
       /** New photos during an import: list again at most every 600 ms. */
       libraryChanged: (project) => {
-        if (project !== get().project || refreshTimer !== null) return;
-        refreshTimer = setTimeout(() => {
-          refreshTimer = null;
-          void get().refresh();
-        }, 600);
+        if (project === get().project) refreshSoon(get().refresh, 600);
+      },
+
+      applyMarks: (e) => {
+        const { list, index, project, chips, typed, sort } = get();
+        if (e.project !== project || !list) return;
+        const rating = list.rating.slice();
+        const flag = list.flag.slice();
+        const label = list.label.slice();
+        e.ids.forEach((id, k) => {
+          const i = index.get(id);
+          if (i === undefined) return;
+          rating[i] = e.rating[k] ?? 0;
+          flag[i] = e.flag[k] ?? 0;
+          label[i] = e.label[k] ?? 0;
+        });
+        set({ list: { ...list, rating, flag, label } });
+        // Photos may now leave the filter or move in a rating sort.
+        if (buildFilter(chips, typed) !== "" || sort === "rating") refreshSoon(get().refresh, 150);
       },
     }),
     {

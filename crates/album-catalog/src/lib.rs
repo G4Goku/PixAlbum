@@ -4,21 +4,25 @@ mod civil;
 mod db;
 mod error;
 mod filter;
+mod marks;
 mod photos;
 mod previews;
 mod project;
 mod query;
 mod recent;
+mod settings;
 #[cfg(test)]
 mod test_photos;
 
 pub use db::{Catalog, SCHEMA_VERSION};
 pub use error::{CatalogError, Result};
 pub use filter::{FILTER_HELP, Filter, FilterError, parse as parse_filter};
+pub use marks::{MarkSet, Marks, photo_paths, read_marks, write_marks};
 pub use photos::{Camera, NewPhoto, PhotoWriter, count_photos};
 pub use previews::{
     PREVIEW_READY, PendingPreview, pending_previews, preview_key, set_preview_state,
 };
 pub use project::{BUNDLE_EXT, Project, ProjectInfo, folder_name, looks_cloud_synced};
-pub use query::{LABELS, PhotoColumns, PhotoInfo, PhotoSort, list_photos, photo_info};
+pub use query::{LABELS, PhotoColumns, PhotoInfo, PhotoSort, label_code, list_photos, photo_info};
 pub use recent::{RecentList, RecentProject};
+pub use settings::{Settings, SettingsFile};

@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import { markForKey } from "../../lib/marking";
+import { useMarks } from "../../store/marks";
 import { usePhotos } from "../../store/photos";
 import { useProject } from "../../store/project";
 import { useUi } from "../../store/ui";
@@ -16,9 +18,11 @@ function typingOrDialog(e: KeyboardEvent): boolean {
 }
 
 /**
- * Library keys. Grid: arrows move (Shift extends), Home/End, Ctrl+A, Esc clears the selection,
- * Space/Enter open the loupe, C compares. Loupe: ←/→ step, I shows details, Esc/Enter/G back
- * to the grid. Compare: ←/→ move between the compared photos, Enter opens one, Esc/G back.
+ * Library keys. Everywhere: 0–5 stars, 6–9 labels, P/X/U flags (Shift also moves on), Ctrl+Z
+ * undo, Ctrl+Shift+Z or Ctrl+Y redo. Grid: arrows move (Shift extends), Home/End, Ctrl+A, Esc
+ * clears the selection, Space/Enter open the loupe, C compares. Loupe: ←/→ step, I shows
+ * details, Esc/Enter/G back to the grid. Compare: ←/→ move between the compared photos, Enter
+ * opens one, Esc/G back.
  */
 export function useLibraryKeys(enabled: boolean): void {
   useEffect(() => {
@@ -38,8 +42,17 @@ export function useLibraryKeys(enabled: boolean): void {
 type Photos = ReturnType<typeof usePhotos.getState>;
 
 function withMod(e: KeyboardEvent, p: Photos): boolean {
-  if (e.key.toLowerCase() === "a" && !e.shiftKey && p.view === "grid") {
+  const key = e.key.toLowerCase();
+  if (key === "a" && !e.shiftKey && p.view === "grid") {
     p.selectAll();
+    return true;
+  }
+  if ((key === "z" && e.shiftKey) || (key === "y" && !e.shiftKey)) {
+    void useMarks.getState().redo();
+    return true;
+  }
+  if (key === "z") {
+    void useMarks.getState().undo();
     return true;
   }
   return false;
@@ -50,6 +63,11 @@ function plain(e: KeyboardEvent, p: Photos): boolean {
   const key = e.key;
   const lower = key.toLowerCase();
 
+  const mark = markForKey(e);
+  if (mark) {
+    void useMarks.getState().markFromKey(mark);
+    return true;
+  }
   if (lower === "g" && !shift) {
     p.setView("grid");
     return true;

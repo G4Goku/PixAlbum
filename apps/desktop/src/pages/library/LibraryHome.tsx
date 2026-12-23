@@ -6,11 +6,13 @@ import { countLine } from "../../lib/filter";
 import { importRunning } from "../../lib/library";
 import { useJobs } from "../../store/jobs";
 import { useLibrary } from "../../store/library";
+import { useMarks } from "../../store/marks";
 import { usePhotos } from "../../store/photos";
 import { Compare } from "./Compare";
 import { ImportIntro } from "./ImportIntro";
 import { LibraryToolbar } from "./LibraryToolbar";
 import { Loupe } from "./Loupe";
+import { MarkToast } from "./MarkToast";
 import { PhotoGrid } from "./PhotoGrid";
 import { useLibraryKeys } from "./useLibraryKeys";
 
@@ -18,11 +20,16 @@ import { useLibraryKeys } from "./useLibraryKeys";
 export function LibraryHome({ project }: { project: ProjectInfo }) {
   const list = usePhotos((s) => s.list);
   const filterError = usePhotos((s) => s.error);
+  const view = usePhotos((s) => s.view);
   const importError = useLibrary((s) => s.importError);
   const clearImportError = useLibrary((s) => s.clearImportError);
   const empty = project.photoCount === 0;
 
-  useEffect(() => usePhotos.getState().openProject(project.path), [project.path]);
+  useEffect(() => {
+    usePhotos.getState().openProject(project.path);
+    // Undo belongs to the project it was made in; the app clears its history too.
+    useMarks.getState().reset();
+  }, [project.path]);
   // An import error belongs to the project it happened in.
   // biome-ignore lint/correctness/useExhaustiveDependencies: clear when the project changes
   useEffect(() => clearImportError, [project.path, clearImportError]);
@@ -30,7 +37,7 @@ export function LibraryHome({ project }: { project: ProjectInfo }) {
 
   const error = filterError ?? importError;
   return (
-    <section aria-labelledby="page-title" className="flex h-full flex-col">
+    <section aria-labelledby="page-title" className="relative flex h-full flex-col">
       <PageHeader
         title="Library"
         context={
@@ -56,6 +63,7 @@ export function LibraryHome({ project }: { project: ProjectInfo }) {
             </p>
           )}
           <div className="flex min-h-0 flex-1 flex-col pt-3">{list && <Body list={list} />}</div>
+          <MarkToast raised={view === "loupe"} />
         </>
       )}
     </section>

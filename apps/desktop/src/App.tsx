@@ -9,10 +9,13 @@ import { StatusBar } from "./components/StatusBar";
 import { loadAppInfo, openLogFolder, reportReady } from "./lib/app";
 import { pageById } from "./lib/pages";
 import { buildPaletteCommands } from "./lib/palette";
+import { buildPhotoCommands } from "./lib/palettePhotos";
 import { useShortcuts } from "./lib/shortcuts";
 import { LibraryPage } from "./pages/library/LibraryPage";
 import { followJobs } from "./store/jobs";
 import { followLibrary, followPreviews, useLibrary } from "./store/library";
+import { followMarks, useMarks } from "./store/marks";
+import { usePhotos } from "./store/photos";
 import { useProject } from "./store/project";
 import { useUi } from "./store/ui";
 
@@ -25,6 +28,9 @@ export function App() {
   // The palette rebuilds when the name changes, not on every photo count update.
   const projectName = project?.name ?? null;
   const recent = useProject((s) => s.recent);
+  const hasPhotos = usePhotos((s) => (s.list?.ids.length ?? 0) > 0);
+  const undoLabel = useMarks((s) => s.undoLabel);
+  const redoLabel = useMarks((s) => s.redoLabel);
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -56,6 +62,7 @@ export function App() {
     follow(followJobs, "background jobs");
     follow(followLibrary, "library changes");
     follow(followPreviews, "preview updates");
+    follow(() => followMarks(setNotice), "marks");
     return () => {
       unmounted = true;
       for (const stop of stops) stop();
@@ -72,7 +79,23 @@ export function App() {
       goTo("library");
       then();
     };
-    return buildPaletteCommands({
+    const photos = usePhotos.getState;
+    const marks = useMarks.getState;
+    const photoCommands =
+      projectName && hasPhotos
+        ? buildPhotoCommands({
+            mark: (set) => void marks().markCurrent(set),
+            undo: () => void marks().undo(),
+            redo: () => void marks().redo(),
+            undoLabel,
+            redoLabel,
+            showGrid: toLibrary(() => photos().setView("grid")),
+            showLoupe: toLibrary(() => photos().setView("loupe")),
+            compare: toLibrary(() => photos().openCompare()),
+            selectAll: toLibrary(() => photos().selectAll()),
+          })
+        : [];
+    const appCommands = buildPaletteCommands({
       goTo,
       openSettings: () => setSettingsOpen(true),
       openLogFolder: openLogs,
@@ -84,7 +107,8 @@ export function App() {
       projectName,
       recent: recent.filter((r) => r.exists),
     });
-  }, [goTo, setSettingsOpen, openLogs, projectName, recent]);
+    return [...photoCommands, ...appCommands];
+  }, [goTo, setSettingsOpen, openLogs, projectName, recent, hasPhotos, undoLabel, redoLabel]);
 
   return (
     <div className="grid h-screen grid-cols-[13.5rem_1fr] grid-rows-[1fr_auto] bg-canvas text-ink">

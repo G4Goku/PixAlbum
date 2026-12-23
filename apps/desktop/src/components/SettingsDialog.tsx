@@ -2,6 +2,7 @@ import type { AppInfo } from "@pixalbum/bindings";
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { type Density, useUi } from "../store/ui";
+import { XmpSetting } from "./XmpSetting";
 
 const DENSITIES: { id: Density; label: string }[] = [
   { id: "comfortable", label: "Comfortable" },
@@ -71,6 +72,8 @@ export function SettingsDialog({
             ))}
           </div>
         </fieldset>
+
+        <XmpSetting open={open} />
 
         <section>
           <h3 className="font-medium text-sm">Logs</h3>

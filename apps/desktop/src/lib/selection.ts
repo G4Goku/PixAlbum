@@ -100,3 +100,25 @@ export function keepListed(sel: Selection, listed: ReadonlySet<number>): Selecti
 export function selectedInOrder(sel: Selection, order: readonly number[]): number[] {
   return order.filter((id) => sel.ids.has(id));
 }
+
+/**
+ * Like {@link keepListed}, but when the focused photo left the list (it no longer matches the
+ * filter after marking), the keyboard moves to the next photo that is still listed, or the one
+ * before it at the end. Culling then carries on where it was.
+ */
+export function keepListedFollowing(
+  sel: Selection,
+  before: readonly number[],
+  listed: ReadonlySet<number>,
+): Selection {
+  const kept = keepListed(sel, listed);
+  if (sel.focus === null || kept.focus !== null) return kept;
+  const at = before.indexOf(sel.focus);
+  let next = before.slice(at + 1).find((id) => listed.has(id));
+  for (let i = at - 1; next === undefined && i >= 0; i--) {
+    const id = before[i] as number;
+    if (listed.has(id)) next = id;
+  }
+  if (next === undefined) return kept;
+  return { ids: kept.ids.size > 0 ? kept.ids : new Set([next]), focus: next, anchor: next };
+}

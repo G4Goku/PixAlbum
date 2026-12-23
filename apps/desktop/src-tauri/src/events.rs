@@ -24,3 +24,24 @@ pub struct PreviewsReadyEvent {
     pub project: String,
     pub ids: Vec<u32>,
 }
+
+/// Marks of these photos changed (from the app, MCP, undo or redo), as columns like
+/// `PhotoColumns`: index `i` of each vector is one photo.
+#[derive(Debug, Clone, Serialize, Type, Event)]
+pub struct MarksChangedEvent {
+    pub project: String,
+    pub ids: Vec<u32>,
+    pub rating: Vec<u8>,
+    pub flag: Vec<i8>,
+    /// 0 none, 1 red … 5 purple.
+    pub label: Vec<u8>,
+}
+
+/// Some XMP sidecars could not be written (only when write-back is on). The marks are saved in
+/// the project either way.
+#[derive(Debug, Clone, Serialize, Type, Event)]
+pub struct SidecarProblemEvent {
+    pub failed: u32,
+    /// Why the first one failed, with its path.
+    pub message: String,
+}
