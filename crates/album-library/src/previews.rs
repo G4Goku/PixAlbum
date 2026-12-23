@@ -56,6 +56,9 @@ struct Counts {
     total: usize,
     made: usize,
     failed: HashSet<i64>,
+    /// When this run started, and how long until its first previews were ready (for the log).
+    started: Option<Instant>,
+    first: Option<Duration>,
 }
 
 impl Previews {
@@ -142,8 +145,20 @@ impl Previews {
                 job.cancel_token().cancel();
             }
         }
-        let mut counts = Counts::default();
-        match self.passes(&mut catalog, target, generation, &job, &mut counts) {
+        let started = Instant::now();
+        let mut counts = Counts {
+            started: Some(started),
+            ..Counts::default()
+        };
+        let result = self.passes(&mut catalog, target, generation, &job, &mut counts);
+        tracing::info!(
+            target: "perf",
+            made = counts.made,
+            first_ms = counts.first.map(|d| d.as_millis()),
+            total_ms = started.elapsed().as_millis(),
+            "previews"
+        );
+        match result {
             Ok(()) => job.finish(summary(&counts, job.is_cancelled())),
             Err(err) => {
                 tracing::error!(%err, "previews stopped");
@@ -284,6 +299,9 @@ impl Previews {
         set_preview_state(&tx, done, PREVIEW_READY)?;
         tx.commit().map_err(CatalogError::from)?;
         counts.made += done.len();
+        if counts.first.is_none() {
+            counts.first = counts.started.map(|t| t.elapsed());
+        }
         (self.on_ready)(&target.key, done);
         done.clear();
         Ok(())

@@ -55,7 +55,7 @@ Crates: `album-core`, `album-catalog`, `album-jobs`, `album-imaging`, `album-lib
 apps/desktop/            React UI (Vite, Tailwind v4, cmdk, Zustand)
   src/components/        Sidebar, StatusBar, CommandPalette, SettingsDialog (+ XmpSetting, ClaudeCodeSetting), Dialog, EmptyPage, Logo
   src/pages/library/     Library: project start, import intro, toolbar, virtual grid, loupe, compare, filmstrip, keys
-  src/lib/               pages, palette, shortcuts, Tauri calls (app.ts), selection, filter chips, grid layout, claudeCode (command masking)
+  src/lib/               pages, palette, shortcuts, Tauri calls (app.ts), selection, filter chips, grid layout, claudeCode (command masking), scrollBench (grid frame times)
   src/store/             Zustand stores: ui, project, jobs, library (import), photos (list, selection, view), marks (undo/redo, toast), files (missing check, relink)
   src/styles/theme.css   Brand tokens (@theme)
   public/splash.html     Copied from brand/splash (do not edit here)
@@ -63,7 +63,7 @@ apps/desktop/            React UI (Vite, Tailwind v4, cmdk, Zustand)
 crates/album-core/       Shared core: error (IpcError), info (AppInfo), logging
 crates/album-catalog/    Project bundle (.pxa), SQLite catalog + migrations, recent projects, app settings, marks, filter language (filter.rs), photo list/details (query.rs), MCP rows and counts (rows.rs), camera times (cameras.rs), missing files + relink (files.rs), file-name lists (names.rs)
 crates/album-jobs/       Priority worker pool, user-visible jobs with throttled progress
-crates/album-imaging/    Format sniffing, fingerprint, EXIF/XMP read and sidecar write, preview rendering (resize, orientation, ICC→sRGB); `testkit` makes test JPEGs; `examples/make_shoot` writes a three-camera test shoot
+crates/album-imaging/    Format sniffing, fingerprint, EXIF/XMP read and sidecar write, preview rendering (resize, orientation, ICC→sRGB); `testkit` makes test JPEGs; `examples/make_shoot` writes a three-camera test shoot, `examples/make_bench_shoot` a 2,000 × 24 MP stand-in
 crates/album-library/    Work shared by the app and MCP: import, previews, marking + undo, XMP sidecar writer, missing-file check + relink (files.rs)
 crates/album-mcp/        MCP server for Claude Code (rmcp + axum, 127.0.0.1, bearer token, stateless): tools.rs (status, photos, mark), text.rs (compact tables), server.rs, config.rs (mcp.json), Host trait
 packages/bindings/       Generated `bindings.ts` (tauri-specta), never edit by hand

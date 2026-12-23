@@ -29,3 +29,7 @@ workspace = true
 [[example]]
 name = "make_shoot"
 required-features = ["testkit"]
+
+[[example]]
+name = "make_bench_shoot"
+required-features = ["testkit"]

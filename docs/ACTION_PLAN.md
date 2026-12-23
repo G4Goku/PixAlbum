@@ -55,17 +55,17 @@ Goal: an empty but real app that builds, tests and packages on Windows (macOS in
 
 Done when: `pnpm tauri dev` opens the branded shell, CI is green, and `pnpm tauri build` makes an installer. Size: M.
 
-## Step 3 — Photo library & import (M1)
+## Step 3 — Photo library & import (M1) ✅ (benchmarked on a generated 24 MP stand-in; real shoot to follow)
 Goal: import a full wedding (2,000–5,000 photos) and browse it smoothly. Details: [steps/step-03-library.md](steps/step-03-library.md) (HEIC deferred).
-- [ ] Project bundle + SQLite catalog (WAL mode) with schema migrations
-- [ ] Import folders (JPEG, TIFF, PNG, WebP, HEIC), fingerprint files, skip duplicates
-- [ ] Read EXIF/XMP: capture time, camera, lens, orientation, rating, label, keywords
-- [ ] Thumbnails: embedded preview first, then 256 px + 2048 px sRGB proxies in the background, served via a custom `pxa://` protocol
-- [ ] Grid (virtual, 10k+ photos), loupe, compare (2–4 up), filmstrip, sort and filter
-- [ ] Ratings, flags and colour labels from the keyboard; optional XMP write-back
-- [ ] Multi-camera time sync, missing-file relink, "select from filename list" (client favourites)
-- [ ] Job system: priorities, progress events, cancel, resume after restart
-- [ ] MCP skeleton (`status`, `photos`, `mark`) so Claude Code can inspect the app while we build
+- [x] Project bundle + SQLite catalog (WAL mode) with schema migrations
+- [x] Import folders (JPEG, TIFF, PNG, WebP, HEIC), fingerprint files, skip duplicates
+- [x] Read EXIF/XMP: capture time, camera, lens, orientation, rating, label, keywords
+- [x] Thumbnails: embedded preview first, then 256 px + 2048 px sRGB proxies in the background, served via a custom `pxa://` protocol
+- [x] Grid (virtual, 10k+ photos), loupe, compare (2–4 up), filmstrip, sort and filter
+- [x] Ratings, flags and colour labels from the keyboard; optional XMP write-back
+- [x] Multi-camera time sync, missing-file relink, "select from filename list" (client favourites)
+- [x] Job system: priorities, progress events, cancel, resume after restart
+- [x] MCP skeleton (`status`, `photos`, `mark`) so Claude Code can inspect the app while we build
 
 Done when: 2,000 × 24 MP JPEGs show first thumbnails in < 3 s and all proxies in < 2 min (8-core CPU), scrolling stays at 60 fps, and the project reopens instantly. Size: L.
 

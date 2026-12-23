@@ -1,19 +1,15 @@
 # Status
-
-Current step: **Step 3: Photo library & import**, increments 0–8 of 9 done. Plan: `docs/steps/step-03-library.md`.
-Last updated: 2026-12-23
+Current step: **Step 4: Album documents & presets** (not started). Step 3 is done: `docs/steps/step-03-library.md`. Updated 2026-12-23.
 
 ## Done
 - Steps 0–2: research, plan, brand, toolchain, Tauri shell (splash, sidebar, palette, settings), CI, installers.
-- Step 3 inc. 0–6: catalog, projects, jobs, import, previews with `pxa://`, Library UI, marking with undo/redo and optional XMP sidecars.
-- Step 3 inc. 7: per-camera time shifts, missing-file check and relink, "select from a list of file names", deleted cache files remade.
-- Step 3 inc. 8: MCP server in the app (`album-mcp`: `status`, `photos`, `mark`; 127.0.0.1, bearer token, stateless) and Settings → Claude Code (on/off, command, new token). Checked in the app with scripted calls; marks from Claude Code show live and undo with Ctrl+Z.
+- Step 3: catalog, projects, jobs, import, previews (`pxa://`), Library UI, marking with undo/redo and XMP sidecars, camera times, relink, client file-name lists, MCP server (`status`, `photos`, `mark`) with Settings → Claude Code.
+- Step 3 performance (2,000 × 24 MP stand-in, release build): first thumbnails 0.7 s after import, all previews 100–114 s, grid scrolling 144 fps idle, reopen 5 ms. Numbers in the step file.
 
 ## Next
-- PixAlbum is added to Claude Code (user scope). With the app running, new sessions get `status`, `photos`, `mark`: use them instead of reading the database.
-- Step 3 increment 9: performance pass on a real shoot folder (path needed).
-- Try marking by hand once (digits, labels, Ctrl+Z/Ctrl+Y, the XMP setting): the in-app key run was cut short.
+- Step 4: write `docs/steps/step-04-documents.md` from the plan, then start.
+- With the app running, new Claude Code sessions get `status`, `photos`, `mark`: use them instead of reading the database.
 
 ## Blockers / owner actions
-- A real shoot folder path for increment 9 (read-only).
+- Optional: rerun the benchmark on a real shoot (commands in the step file's Results). A faster preview encoder needs a new dependency: owner's call.
 - Trademark check for "PixAlbum"; first print labs; business model.

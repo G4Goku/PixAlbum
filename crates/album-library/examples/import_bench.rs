@@ -20,7 +20,9 @@ use album_library::{ImportOptions, Previews, import};
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let (Some(source), Some(scratch)) = (args.first(), args.get(1)) else {
-        eprintln!("usage: import_bench <photos folder> <scratch folder> [--no-previews | --reopen]");
+        eprintln!(
+            "usage: import_bench <photos folder> <scratch folder> [--no-previews | --reopen]"
+        );
         std::process::exit(2);
     };
     let previews_too = !args.iter().any(|a| a == "--no-previews");

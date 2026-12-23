@@ -4,7 +4,7 @@ Goal: import a full wedding (2,000–5,000 photos), browse it smoothly, and rate
 Done when: 2,000 × 24 MP JPEGs show first thumbnails in < 3 s and all previews in < 2 min (8-core CPU), grid scrolling stays at 60 fps, and the project reopens instantly. Size: L.
 
 ## Decisions
-- **Benchmark** on the owner's real shoot folder (read-only); path requested at increment 9.
+- **Benchmark** on the owner's real shoot folder (read-only) was the plan; at increment 9 the owner chose a generated stand-in (`make_bench_shoot`), with a real shoot to follow when one is at hand.
 - **HEIC deferred**: import counts HEIC/RAW as "not supported yet"; HEIC returns as an optional add-on (libheif, LGPL DLL) around Step 12.
 - **JPEG decode is pure Rust** (`image` → zune-jpeg): no NASM/CMake on dev machines or CI. Export (Step 6) may revisit libjpeg-turbo for 4:4:4 encoding.
 - **Colour management is pure Rust** (moxcms, which `image` already uses) instead of lcms2: no C build. Previews are shrunk first, then turned upright and converted from the embedded ICC profile to sRGB.
@@ -25,6 +25,8 @@ Done when: 2,000 × 24 MP JPEGs show first thumbnails in < 3 s and all previews 
 - **MCP server** (`album-mcp`) runs inside the app on 127.0.0.1 only: Streamable HTTP, stateless with JSON replies (an app restart does not break Claude Code's connection). Every request needs the bearer token (compared in constant time); browser `Origin`s and non-loopback `Host`s are refused. On by default; Settings turns it off (the port closes) or makes a new token. Port (random on first start, then kept) and token live in `mcp.json`, apart from `settings.json`; a taken port gets a new one and a notice.
 - **Tools reach the app through a `Host` trait:** reads open their own SQLite connection (WAL); marks go through the keys' path, so they join the undo history, write sidecars when that is on, and reach the UI with a note ("Claude Code: Picked 3 photos", Undo updated).
 - **Token budget:** the three tool definitions are ~510 tokens; `status` ~45–60 tokens, `photos` ~12 tokens a row (default 50, max 200, capped at 24k characters with `next=`), `mark` ~25. The filter syntax goes once, in the server instructions. Combined mark changes are described in full ("Marked 1 photo: 5 stars, blue").
+- **Previews decode at full size on 6 threads.** zune-jpeg's reduced-scale decode was not faster (½: 160 ms, ⅜: 96 ms, full: 102 ms for 24 MP), so it is not used. More threads give little (8: +12 %, 11: +23 %) and take CPU from the UI.
+- **Performance is logged under `perf`:** each previews run (`made`, `first_ms`, `total_ms`) and the palette's "Measure grid scrolling" (scrolls the grid at 3,000 px/s for up to 8 s and times every frame).
 - **Crates:** `album-catalog` (DB, bundle, queries, filter), `album-imaging` (formats, metadata, decode, colour, previews), `album-jobs` (priority queue, progress, cancel), `album-library` (import, previews, marking + undo, time sync, relink, filename lists), `album-mcp` (rmcp server).
 
 ## Increments (each ends green)
@@ -49,10 +51,24 @@ Done when: 2,000 × 24 MP JPEGs show first thumbnails in < 3 s and all previews 
 - [x] 6 Marking: `photos_mark(ids, set)` (rating, flag, label; "none" clears a label) records one undo step per change with a plain message ("Rated 3 photos 4 stars"); `marks_undo` / `marks_redo`; `MarksChangedEvent` updates the grid's columns and lists again when the filter or a rating sort depends on marks, with the selection and focus kept on the nearest listed photo. Keys: 0–5, 6–9 (red/yellow/green/blue, toggle off when all targets have it), P/X/U, Shift = mark and move on, Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y; targets are the selection in the grid, the photo on screen in loupe and compare. Digits are read by key position (any layout), falling back to the character when the input has none. Toast over the photos for each change; palette group Photos with the same actions and "Undo: …" labels. Settings: "Write ratings and labels to XMP sidecar files". Checked in the app on 48 test photos: pick + Shift-advance and the toast; digit keys sent by a test tool carried no key position, which the fallback now covers (unit test); the rest of the key run was cut short because the screen was in use, so undo/redo and labels are covered by tests only. Originals and sidecars unchanged with write-back off.
 - [x] 7 Time sync, relink, client list: `cameras` table and stored `taken_ms`; `cameras_list`, `camera_set_offset`, `cameras_match` (keep one photo's camera, shift the other so two photos of the same moment agree; dry run first). "Camera times" dialog (one shift per camera, typed as `-8:00:00` or `+2d 1:00:05`, Reset) and "Line up two cameras" from two selected photos. `photos.missing`; `files_check` on a background thread (open + focus), `files_relink(folder)` as a Relink job with a plain summary; banner "N photos can't be found" with Show them / Find them…, and a badge on missing tiles. The `pxa` protocol remakes deleted cache files. "Select from a list of file names": live match summary (found, not found, repeated), Select or Select and pick, optional keyword. Palette entries for both dialogs. Test shoot generator `album-imaging/examples/make_shoot` (three cameras, one 8 h off). Checked in the app on 46 generated photos: line-up proposed and applied -8:45:30, a typed shift and a bad entry, a renamed folder found missing and back again, client list, and all 46 thumbnails remade after deleting the cache. Originals unchanged.
 - [x] 8 MCP skeleton: `album-mcp` (rmcp 3.17 + axum) with `status` (counts, jobs, `wait_s` up to 20 s), `photos` (`where`, `fields`, `sort`, `limit`, `cursor`; ids like `p0412`, `a|b|c` rows) and `mark` (ids or `where`; rating, flag, label; `undo`); catalog `photo_rows` and `library_counts`. Settings → Claude Code: on/off, the `claude mcp add --transport http --scope user …` command with the token shown cut short, Copy, New token. 18 contract tests (snapshots, size budgets, token/origin/host refusals, port fallback). Checked in the app on 46 generated photos: calls from a script (initialize, tools/list, status, photos, mark, undo) took 30–70 ms; marks showed in the grid at once with a toast; Ctrl+Z in the app undid a Claude Code mark; a new token refused the old one; off closed the port and the setting survived a restart; on again reused the port. Added to Claude Code at user scope with the owner's OK (`claude mcp get pixalbum`: Connected); the tools load in new Claude Code sessions while the app runs.
-- [ ] 9 Performance pass (numbers recorded)
+- [x] 9 Performance pass: `make_bench_shoot` (2,000 × 24 MP stand-in), `import_bench` times reopen (`--reopen` alone), `perf` log for previews runs, palette "Measure grid scrolling" (`perf_note` writes the result to the log). All targets met; numbers below.
 
 ## Results
-_Filled in at increment 9._
+Machine: Intel Core 5 210H (8 cores: 4 performance + 4 efficiency, 12 threads), 16 GB, NVMe SSD, Windows 11, 144 Hz display; release build, 6 preview threads.
+Shoot: generated stand-in (owner's choice): 2,000 × 6000×4000 JPEGs, 8.6 MB each (17.1 GB), every fifth portrait by its Orientation tag. The files had just been written, so part of them was still in the OS file cache.
+
+| Measure | Target | Result |
+|---|---|---|
+| Import (walk, fingerprint, EXIF, catalog) | – | 1.0 s for 2,000 photos |
+| First thumbnails | < 3 s | 0.64 s (bench) / 0.71 s (app) after the previews job starts, so about 1.7 s after import starts; photos on screen come first |
+| All previews (2048 px + 256 px) | < 2 min | 100 s in the bench (20 photos/s); 114 s in the app, which also drew the grid and ran a scroll test meanwhile |
+| Grid scrolling at 3,000 px/s, idle | 60 fps | 144 fps (the display's rate), 95 % of frames within 7 ms, 0 of 1,153 late (> 25 ms); smallest thumbnails: 141 fps, 4 of 1,129 late, slowest 56 ms |
+| Grid scrolling while previews are made | – | 100 fps, 95 % within 21 ms, 7 of 804 late, slowest 49 ms |
+| Reopen | instant | open + list 2,000 photos in 5 ms (bench); in the app the grid with all thumbnails was up within 0.5 s of the click |
+| Originals | unchanged | 40 sampled files: same size, modified time and SHA-256; nothing written to the shoot folder |
+
+Per photo on one thread: decode 104 ms, preview encode 34 ms, Lanczos resize 27 ms, read 9 ms, thumbnail 3 ms. Six threads reach 22 photos/s, not 6× (efficiency cores, all-core clocks, memory traffic of the 72 MB decoded frame).
+Follow-ups (targets already met): a faster JPEG encoder for previews would save about 25 of the ~177 ms (a new dependency: owner approval and licence check first). On a real shoot: `cargo run --release -p album-library --example import_bench -- <folder> <scratch>`, then "Measure grid scrolling" in the app; the app log has the `perf` lines.
 
 ## Out of scope (later steps)
 HEIC and RAW decoding; AI analysis (Step 8); albums and spreads (Step 4); the full MCP tool set (Step 9).
