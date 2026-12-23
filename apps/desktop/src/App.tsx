@@ -6,10 +6,11 @@ import { NewProjectDialog } from "./components/NewProjectDialog";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { Sidebar } from "./components/Sidebar";
 import { StatusBar } from "./components/StatusBar";
-import { loadAppInfo, openLogFolder, reportReady } from "./lib/app";
+import { loadAppInfo, openLogFolder, perfNote, reportReady } from "./lib/app";
 import { pageById } from "./lib/pages";
 import { buildPaletteCommands } from "./lib/palette";
 import { buildPhotoCommands } from "./lib/palettePhotos";
+import { measureGrid } from "./lib/scrollBench";
 import { useShortcuts } from "./lib/shortcuts";
 import { LibraryPage } from "./pages/library/LibraryPage";
 import { followFiles } from "./store/files";
@@ -97,6 +98,12 @@ export function App() {
             selectAll: toLibrary(() => photos().selectAll()),
             cameraTimes: toLibrary(() => useUi.getState().setLibraryDialog("cameras")),
             clientList: toLibrary(() => useUi.getState().setLibraryDialog("names")),
+            measureScroll: toLibrary(() => {
+              const p = photos();
+              p.setView("grid");
+              const context = `${p.list?.ids.length ?? 0} photos, thumb size ${p.thumbSize}`;
+              void measureGrid(marks().say, perfNote, context);
+            }),
           })
         : [];
     const appCommands = buildPaletteCommands({

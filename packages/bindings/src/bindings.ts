@@ -12,6 +12,8 @@ export const commands = {
 	appReady: (options?: InvokeOptions) => __TAURI_INVOKE<void>("app_ready", undefined, options),
 	/** Opens the folder with the app's log files in the system file manager. */
 	openLogFolder: (options?: InvokeOptions) => __TAURI_INVOKE<null>("open_log_folder", undefined, options),
+	/** Writes a measurement the UI made (such as grid scrolling) to the log, under `perf`. */
+	perfNote: (message: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("perf_note", { message }, options),
 	/** Creates `<parent>/<name>.pxa` and opens it. */
 	projectCreate: (parent: string, name: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectInfo>("project_create", { parent, name }, options),
 	/** Opens a project from its `.pxa` folder. The open project, if any, is closed first. */

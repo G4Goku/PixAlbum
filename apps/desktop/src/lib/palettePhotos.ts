@@ -16,6 +16,8 @@ export interface PhotoActions {
   selectAll: () => void;
   cameraTimes: () => void;
   clientList: () => void;
+  /** Times the grid's frames while it scrolls (a diagnostic). */
+  measureScroll: () => void;
 }
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -74,5 +76,14 @@ export function buildPhotoCommands(a: PhotoActions): PaletteCommand[] {
       "picks",
       "paste",
     ]),
+    {
+      ...cmd("measure.scroll", "Measure grid scrolling", a.measureScroll, undefined, [
+        "performance",
+        "fps",
+        "frames",
+        "smooth",
+      ]),
+      group: "App" as const,
+    },
   ].map((c) => (c.id.startsWith("photos.label.") ? { ...c, label: capital(c.label) } : c));
 }

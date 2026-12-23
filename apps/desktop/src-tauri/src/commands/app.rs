@@ -1,4 +1,5 @@
-//! App-level commands: info for the status bar, startup handshake, log folder, settings.
+//! App-level commands: info for the status bar, startup handshake, log folder, settings,
+//! performance notes.
 
 use album_catalog::Settings;
 use album_core::{AppInfo, Error, IpcError};
@@ -29,6 +30,13 @@ pub fn open_log_folder(app: AppHandle) -> Result<(), IpcError> {
         .open_path(dir.to_string_lossy(), None::<&str>)
         .map_err(Error::internal)?;
     Ok(())
+}
+
+/// Writes a measurement the UI made (such as grid scrolling) to the log, under `perf`.
+#[tauri::command]
+pub fn perf_note(message: String) {
+    let message: String = message.chars().take(500).collect();
+    tracing::info!(target: "perf", "{message}");
 }
 
 /// Settings the Rust side needs, such as XMP write-back.

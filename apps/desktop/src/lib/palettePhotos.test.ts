@@ -14,6 +14,7 @@ function actions(over: Partial<PhotoActions> = {}): PhotoActions {
     selectAll: vi.fn(),
     cameraTimes: vi.fn(),
     clientList: vi.fn(),
+    measureScroll: vi.fn(),
     ...over,
   };
 }
@@ -23,7 +24,10 @@ describe("buildPhotoCommands", () => {
     const a = actions();
     const cmds = buildPhotoCommands(a);
     const byId = new Map(cmds.map((c) => [c.id, c]));
-    expect(cmds.every((c) => c.group === "Photos")).toBe(true);
+    const diagnostic = "photos.measure.scroll";
+    expect(cmds.every((c) => c.group === (c.id === diagnostic ? "App" : "Photos"))).toBe(true);
+    byId.get(diagnostic)?.run();
+    expect(a.measureScroll).toHaveBeenCalled();
     expect(byId.get("photos.rate.4")?.shortcut).toBe("4");
     expect(byId.get("photos.label.red")?.shortcut).toBe("6");
     expect(byId.get("photos.label.purple")?.shortcut).toBeUndefined();

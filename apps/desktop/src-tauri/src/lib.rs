@@ -38,6 +38,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             app_cmd::app_info,
             app_cmd::app_ready,
             app_cmd::open_log_folder,
+            app_cmd::perf_note,
             project::project_create,
             project::project_open,
             project::project_current,

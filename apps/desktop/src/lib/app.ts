@@ -27,6 +27,11 @@ export async function openLogFolder(): Promise<string | null> {
   }
 }
 
+/** Writes a performance measurement to the app log. */
+export function perfNote(message: string): void {
+  if (inApp) void commands.perfNote(message);
+}
+
 /** A failed command rejects with the Rust `IpcError` ({ code, message }); anything else is unexpected. */
 export function errorMessage(err: unknown): string {
   if (typeof err === "object" && err !== null && "message" in err) {

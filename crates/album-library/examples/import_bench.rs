@@ -2,27 +2,35 @@
 //! how long each part took. The source folder is only read; everything is written under
 //! `<scratch>`. For the performance pass and for seeding test projects.
 //!
-//! `cargo run --release -p album-library --example import_bench -- <photos folder> <scratch folder> [--no-previews]`
+//! Last it reopens the project and lists every photo, as the app does when a project opens.
+//!
+//! `cargo run --release -p album-library --example import_bench -- <photos folder> <scratch folder> [--no-previews | --reopen]`
+//!
+//! `--reopen` only times the reopen of an existing scratch project.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use album_catalog::Project;
+use album_catalog::{PhotoSort, Project, list_photos};
 use album_jobs::{JobKind, JobState, Jobs, Pool, default_threads};
 use album_library::{ImportOptions, Previews, import};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let (Some(source), Some(scratch)) = (args.first(), args.get(1)) else {
-        eprintln!("usage: import_bench <photos folder> <scratch folder> [--no-previews]");
+        eprintln!("usage: import_bench <photos folder> <scratch folder> [--no-previews | --reopen]");
         std::process::exit(2);
     };
     let previews_too = !args.iter().any(|a| a == "--no-previews");
     let scratch = PathBuf::from(scratch);
     let cache_dir = scratch.join("cache");
     let project_dir = scratch.join("Bench.pxa");
+    if args.iter().any(|a| a == "--reopen") {
+        reopen(&project_dir);
+        return;
+    }
     let mut project = if project_dir.is_dir() {
         Project::open(&project_dir)
     } else {
@@ -52,6 +60,8 @@ fn main() {
         start.elapsed().as_secs_f64()
     );
     if !previews_too {
+        drop(project);
+        reopen(&project_dir);
         return;
     }
 
@@ -80,5 +90,24 @@ fn main() {
         end.message,
         start.elapsed().as_secs_f64(),
         default_threads(),
+    );
+    drop(project);
+    reopen(&project_dir);
+}
+
+/// Opens the project and lists all its photos by time, the work behind the first grid after
+/// opening, and prints how long each part took.
+fn reopen(project_dir: &Path) {
+    let start = Instant::now();
+    let project = Project::open(project_dir).expect("reopen the scratch project");
+    let opened = start.elapsed();
+    let listed = Instant::now();
+    let photos =
+        list_photos(project.catalog().conn(), "", PhotoSort::Time, false).expect("list photos");
+    println!(
+        "reopen: open {} ms + list {} photos {} ms",
+        opened.as_millis(),
+        photos.ids.len(),
+        listed.elapsed().as_millis()
     );
 }
