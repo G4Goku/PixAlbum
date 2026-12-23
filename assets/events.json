@@ -1,0 +1,182 @@
+[
+  {
+    "id": "wedding-north-indian",
+    "group": "Weddings",
+    "name": "Hindu wedding, North Indian"
+  },
+  {
+    "id": "wedding-south-indian",
+    "group": "Weddings",
+    "name": "Hindu wedding, South Indian"
+  },
+  {
+    "id": "wedding-kerala",
+    "group": "Weddings",
+    "name": "Hindu wedding, Kerala"
+  },
+  {
+    "id": "wedding-christian",
+    "group": "Weddings",
+    "name": "Christian wedding"
+  },
+  {
+    "id": "wedding-nikah",
+    "group": "Weddings",
+    "name": "Nikah"
+  },
+  {
+    "id": "walima",
+    "group": "Weddings",
+    "name": "Walima"
+  },
+  {
+    "id": "wedding-sikh",
+    "group": "Weddings",
+    "name": "Anand Karaj (Sikh wedding)"
+  },
+  {
+    "id": "wedding-civil",
+    "group": "Weddings",
+    "name": "Western or civil wedding"
+  },
+  {
+    "id": "wedding-destination",
+    "group": "Weddings",
+    "name": "Destination wedding"
+  },
+  {
+    "id": "engagement",
+    "group": "Around the wedding",
+    "name": "Engagement"
+  },
+  {
+    "id": "pre-wedding",
+    "group": "Around the wedding",
+    "name": "Pre-wedding and save the date"
+  },
+  {
+    "id": "haldi",
+    "group": "Around the wedding",
+    "name": "Haldi"
+  },
+  {
+    "id": "mehendi",
+    "group": "Around the wedding",
+    "name": "Mehendi"
+  },
+  {
+    "id": "sangeet",
+    "group": "Around the wedding",
+    "name": "Sangeet"
+  },
+  {
+    "id": "reception",
+    "group": "Around the wedding",
+    "name": "Reception"
+  },
+  {
+    "id": "maternity",
+    "group": "Family milestones",
+    "name": "Maternity"
+  },
+  {
+    "id": "baby-shower",
+    "group": "Family milestones",
+    "name": "Baby shower (Seemantham, Godh Bharai)"
+  },
+  {
+    "id": "newborn",
+    "group": "Family milestones",
+    "name": "Newborn"
+  },
+  {
+    "id": "naming-ceremony",
+    "group": "Family milestones",
+    "name": "Naming ceremony"
+  },
+  {
+    "id": "first-rice",
+    "group": "Family milestones",
+    "name": "First rice feeding (Annaprashan, Choroonu)"
+  },
+  {
+    "id": "birthday",
+    "group": "Family milestones",
+    "name": "Birthday"
+  },
+  {
+    "id": "anniversary",
+    "group": "Family milestones",
+    "name": "Anniversary"
+  },
+  {
+    "id": "thread-ceremony",
+    "group": "Family milestones",
+    "name": "Thread ceremony"
+  },
+  {
+    "id": "family",
+    "group": "Portraits",
+    "name": "Family portraits"
+  },
+  {
+    "id": "couple",
+    "group": "Portraits",
+    "name": "Couple portraits"
+  },
+  {
+    "id": "graduation",
+    "group": "Portraits",
+    "name": "Graduation"
+  },
+  {
+    "id": "conference",
+    "group": "Corporate and institutions",
+    "name": "Conference"
+  },
+  {
+    "id": "award-night",
+    "group": "Corporate and institutions",
+    "name": "Award night"
+  },
+  {
+    "id": "product-launch",
+    "group": "Corporate and institutions",
+    "name": "Product launch"
+  },
+  {
+    "id": "yearbook",
+    "group": "Corporate and institutions",
+    "name": "School or college yearbook"
+  },
+  {
+    "id": "festival",
+    "group": "Celebrations",
+    "name": "Festival (Diwali, Onam, Christmas, Eid)"
+  },
+  {
+    "id": "concert",
+    "group": "Celebrations",
+    "name": "Concert"
+  },
+  {
+    "id": "sports-day",
+    "group": "Celebrations",
+    "name": "Sports day"
+  },
+  {
+    "id": "travel",
+    "group": "Other",
+    "name": "Travel"
+  },
+  {
+    "id": "memorial",
+    "group": "Other",
+    "name": "Memorial or tribute"
+  },
+  {
+    "id": "other",
+    "group": "Other",
+    "name": "Something else"
+  }
+]

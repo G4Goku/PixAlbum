@@ -1,0 +1,62 @@
+[
+  {
+    "id": "minimal-classic",
+    "name": "Minimal Classic",
+    "look": "White and ivory, generous margins, thin keylines, 1–3 photos a page"
+  },
+  {
+    "id": "editorial",
+    "name": "Editorial",
+    "look": "Magazine grids, bold serif headlines, pull quotes"
+  },
+  {
+    "id": "fine-art",
+    "name": "Fine Art",
+    "look": "Airy, film borders, muted backgrounds, small captions"
+  },
+  {
+    "id": "royal-heritage",
+    "name": "Royal Heritage",
+    "look": "Deep jewel colours, gold-foil ornaments, arch and jharokha frames"
+  },
+  {
+    "id": "modern-bold",
+    "name": "Modern Bold",
+    "look": "Full-bleed heroes, overlaps, strong colour blocks"
+  },
+  {
+    "id": "cinematic",
+    "name": "Cinematic",
+    "look": "Letterbox frames, dark backgrounds, widescreen panoramas"
+  },
+  {
+    "id": "collage",
+    "name": "Collage",
+    "look": "Dense mosaics, mixed sizes, tight gaps"
+  },
+  {
+    "id": "vintage",
+    "name": "Vintage",
+    "look": "Paper textures, sepia and black and white, deckled edges"
+  },
+  {
+    "id": "boho-botanical",
+    "name": "Boho Botanical",
+    "look": "Floral line art, earthy palette"
+  },
+  {
+    "id": "festive",
+    "name": "Festive",
+    "look": "Mandala and paisley motifs, vivid palettes"
+  },
+  {
+    "id": "kids-playful",
+    "name": "Kids & Playful",
+    "look": "Rounded frames, stickers, bright palette"
+  },
+  {
+    "id": "corporate-clean",
+    "name": "Corporate Clean",
+    "look": "Brand colours, strict grid, captions"
+  }
+]

@@ -45,6 +45,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "album-doc"
+version = "0.1.0"
+dependencies = [
+ "album-core",
+ "serde",
+ "serde_json",
+ "specta",
+ "tempfile",
+ "thiserror 2.0.23",
+ "tracing",
+]
+
+[[package]]
 name = "album-imaging"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,464 @@
+[
+  {
+    "id": "square-6",
+    "name": "6 × 6 square",
+    "group": "square",
+    "binding": "layflat",
+    "page": {
+      "w": 152.4,
+      "h": 152.4
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 5,
+    "safeMm": 8,
+    "gutterMm": 6,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  {
+    "id": "square-8",
+    "name": "8 × 8 square",
+    "group": "square",
+    "binding": "layflat",
+    "page": {
+      "w": 203.2,
+      "h": 203.2
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 5,
+    "safeMm": 8,
+    "gutterMm": 6,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  {
+    "id": "square-10",
+    "name": "10 × 10 square",
+    "group": "square",
+    "binding": "layflat",
+    "page": {
+      "w": 254,
+      "h": 254
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 5,
+    "safeMm": 8,
+    "gutterMm": 6,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  {
+    "id": "square-12",
+    "name": "12 × 12 square",
+    "group": "square",
+    "binding": "layflat",
+    "page": {
+      "w": 304.8,
+      "h": 304.8
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 5,
+    "safeMm": 8,
+    "gutterMm": 6,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  {
+    "id": "square-12-flush",
+    "name": "12 × 12 square, flush mount",
+    "group": "square",
+    "binding": "flushMount",
+    "page": {
+      "w": 304.8,
+      "h": 304.8
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 5,
+    "safeMm": 8,
+    "gutterMm": 8,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  {
+    "id": "square-8-press",
+    "name": "8 × 8 square, press book",
+    "group": "square",
+    "binding": "pressBook",
+    "page": {
+      "w": 203.2,
+      "h": 203.2
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 3,
+    "safeMm": 6,
+    "gutterMm": 12,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  {
+    "id": "portrait-8x10",
+    "name": "8 × 10 portrait",
+    "group": "portrait",
+    "binding": "layflat",
+    "page": {
+      "w": 203.2,
+      "h": 254
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 5,
+    "safeMm": 8,
+    "gutterMm": 6,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  {
+    "id": "portrait-11x14",
+    "name": "11 × 14 portrait",
+    "group": "portrait",
+    "binding": "layflat",
+    "page": {
+      "w": 279.4,
+      "h": 355.6
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 5,
+    "safeMm": 8,
+    "gutterMm": 6,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  {
+    "id": "portrait-12x15",
+    "name": "12 × 15 portrait",
+    "group": "portrait",
+    "binding": "layflat",
+    "page": {
+      "w": 304.8,
+      "h": 381
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 5,
+    "safeMm": 8,
+    "gutterMm": 6,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  {
+    "id": "landscape-10x8",
+    "name": "10 × 8 landscape",
+    "group": "landscape",
+    "binding": "layflat",
+    "page": {
+      "w": 254,
+      "h": 203.2
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 5,
+    "safeMm": 8,
+    "gutterMm": 6,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  {
+    "id": "landscape-14x11",
+    "name": "14 × 11 landscape",
+    "group": "landscape",
+    "binding": "layflat",
+    "page": {
+      "w": 355.6,
+      "h": 279.4
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 5,
+    "safeMm": 8,
+    "gutterMm": 6,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  {
+    "id": "landscape-15x12",
+    "name": "15 × 12 landscape",
+    "group": "landscape",
+    "binding": "layflat",
+    "page": {
+      "w": 381,
+      "h": 304.8
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 5,
+    "safeMm": 8,
+    "gutterMm": 6,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  {
+    "id": "a4-portrait",
+    "name": "A4 portrait",
+    "group": "paper",
+    "binding": "pressBook",
+    "page": {
+      "w": 210,
+      "h": 297
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 3,
+    "safeMm": 6,
+    "gutterMm": 12,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "mm"
+  },
+  {
+    "id": "a4-landscape",
+    "name": "A4 landscape",
+    "group": "paper",
+    "binding": "pressBook",
+    "page": {
+      "w": 297,
+      "h": 210
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 3,
+    "safeMm": 6,
+    "gutterMm": 12,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "mm"
+  },
+  {
+    "id": "a3-portrait",
+    "name": "A3 portrait",
+    "group": "paper",
+    "binding": "pressBook",
+    "page": {
+      "w": 297,
+      "h": 420
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 3,
+    "safeMm": 6,
+    "gutterMm": 12,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "mm"
+  },
+  {
+    "id": "a3-landscape",
+    "name": "A3 landscape",
+    "group": "paper",
+    "binding": "pressBook",
+    "page": {
+      "w": 420,
+      "h": 297
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 3,
+    "safeMm": 6,
+    "gutterMm": 12,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "mm"
+  },
+  {
+    "id": "sheet-12x36",
+    "name": "12 × 36 sheet",
+    "group": "sheet",
+    "binding": "sheet",
+    "page": {
+      "w": 457.2,
+      "h": 304.8
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 5,
+    "safeMm": 10,
+    "gutterMm": 10,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  {
+    "id": "sheet-12x30",
+    "name": "12 × 30 sheet",
+    "group": "sheet",
+    "binding": "sheet",
+    "page": {
+      "w": 381,
+      "h": 304.8
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 5,
+    "safeMm": 10,
+    "gutterMm": 10,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  {
+    "id": "sheet-12x24",
+    "name": "12 × 24 sheet",
+    "group": "sheet",
+    "binding": "sheet",
+    "page": {
+      "w": 304.8,
+      "h": 304.8
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 5,
+    "safeMm": 10,
+    "gutterMm": 10,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  {
+    "id": "sheet-12x18",
+    "name": "12 × 18 sheet",
+    "group": "sheet",
+    "binding": "sheet",
+    "page": {
+      "w": 228.6,
+      "h": 304.8
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 5,
+    "safeMm": 10,
+    "gutterMm": 10,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  {
+    "id": "magazine-letter",
+    "name": "8.5 × 11 magazine",
+    "group": "magazine",
+    "binding": "pressBook",
+    "page": {
+      "w": 215.9,
+      "h": 279.4
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 3,
+    "safeMm": 6,
+    "gutterMm": 12,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  }
+]

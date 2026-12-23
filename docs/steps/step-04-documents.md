@@ -63,7 +63,7 @@ Done when: you can create an album, add and reorder spreads, save, reopen and un
 
 ## Tasks
 - [x] 0 Docs
-- [ ] 1 Model, presets, catalogs, schema
+- [x] 1 Model, presets, catalogs, schema: `album-doc` crate (`Album`/`Spread`/`Element` with tagged JSON, per-album ids, `check()`), `Preset` with `check()` and geometry (spread, bleed, fold, pixels), 21 built-ins in `assets/presets/builtin.json`, 36 event types and 12 styles in `assets/`, `album_from_json` (migration steps, refuses newer formats) and `album_to_json`; fixture `tests/fixtures/album-v1.json` guards the format.
 - [ ] 2 Edits + history
 - [ ] 3 Store, versions, user presets, session
 - [ ] 4 App + UI
