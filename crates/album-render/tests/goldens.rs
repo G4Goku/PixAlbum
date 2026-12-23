@@ -1,0 +1,233 @@
+//! Parity goldens. skia-safe renders each spread of the parity album (`scenes.rs`) and the
+//! result must match the committed PNG in `fixtures/render/`; `packages/renderer` checks
+//! CanvasKit against the same files. After a deliberate change to the scenes or the renderer,
+//! run once with `UPDATE_GOLDENS=1` and look at the new images before committing them.
+
+#[path = "support/scenes.rs"]
+mod scenes;
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+use album_doc::{Crop, album_from_json, album_to_json};
+use album_render::{Images, encode_png, photo_placement, render_spread, rgba_pixels, ssim::ssim};
+use serde_json::json;
+use skia_safe::{
+    Color, Color4f, Data, Image, Paint, Point, Rect, TileMode,
+    gradient::{Colors, Gradient, Interpolation, shaders::linear_gradient},
+    surfaces,
+};
+
+/// Pixels per millimetre of the goldens (498 × 198 px spreads).
+const PX_PER_MM: f32 = 3.0;
+/// skia-safe against its own goldens: only float differences between machines.
+const MIN_SSIM: f64 = 0.995;
+
+fn dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/render")
+}
+
+fn updating() -> bool {
+    std::env::var_os("UPDATE_GOLDENS").is_some()
+}
+
+fn golden_name(index: usize) -> String {
+    format!("spread-{:02}-{}.png", index + 1, scenes::NAMES[index])
+}
+
+/// A test photo with large, asymmetric features, so a wrong crop or flip shows.
+fn make_photo(w: i32, h: i32, sky: [&str; 2], sun: (f32, f32, f32)) -> Vec<u8> {
+    let mut surface = surfaces::raster_n32_premul((w, h)).unwrap();
+    let canvas = surface.canvas();
+    let hex = |c: &str| {
+        let v = u32::from_str_radix(&c[1..], 16).unwrap();
+        Color4f::from(Color::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8))
+    };
+    let colors = [hex(sky[0]), hex(sky[1])];
+    let gradient = Gradient::new(
+        Colors::new_evenly_spaced(&colors, TileMode::Clamp, None),
+        Interpolation::default(),
+    );
+    let mut paint = Paint::default();
+    paint.set_anti_alias(true);
+    paint.set_shader(linear_gradient(
+        (Point::new(0.0, 0.0), Point::new(0.0, h as f32)),
+        &gradient,
+        None,
+    ));
+    canvas.draw_rect(Rect::from_wh(w as f32, h as f32), &paint);
+    let solid = |c: &str| {
+        let mut p = Paint::new(hex(c), None);
+        p.set_anti_alias(true);
+        p
+    };
+    canvas.draw_circle((sun.0, sun.1), sun.2, &solid("#FFD25A"));
+    let ground = h as f32 * 0.72;
+    canvas.draw_rect(
+        Rect::from_ltrb(0.0, ground, w as f32, h as f32),
+        &solid("#2E6B3A"),
+    );
+    canvas.draw_rect(
+        Rect::from_xywh(w as f32 * 0.08, ground - 60.0, 50.0, 60.0),
+        &solid("#9C2F2F"),
+    );
+    let mut stripe = solid("#151417");
+    stripe.set_stroke_width(6.0);
+    for k in 0..6 {
+        let x = k as f32 * 22.0;
+        canvas.draw_line((x, 0.0), (x + 60.0, 60.0), &stripe);
+    }
+    encode_png(&surface.image_snapshot()).unwrap()
+}
+
+/// Crop placements both renderers must agree on: inputs plus the expected rectangle.
+fn crop_cases() -> serde_json::Value {
+    let inputs = [
+        (600.0, 400.0, 100.0, 100.0, 0.5, 0.5, 1.0),
+        (600.0, 400.0, 100.0, 100.0, 0.0, 0.5, 1.0),
+        (600.0, 400.0, 100.0, 100.0, 1.0, 0.5, 1.0),
+        (600.0, 400.0, 100.0, 100.0, 0.25, 0.75, 2.0),
+        (600.0, 400.0, 100.0, 100.0, 0.0, 1.0, 0.6),
+        (400.0, 600.0, 160.0, 60.0, 0.5, 0.3, 1.0),
+        (400.0, 600.0, 160.0, 60.0, 0.5, 0.3, 0.25),
+        (3000.0, 2000.0, 30.0, 48.0, 0.9, 0.1, 3.5),
+        (2048.0, 1365.0, 166.0, 66.0, 0.5, 0.4, 1.3),
+        (0.0, 400.0, 100.0, 50.0, 0.5, 0.5, 1.0),
+    ];
+    let cases: Vec<_> = inputs
+        .iter()
+        .map(|&(iw, ih, fw, fh, cx, cy, zoom)| {
+            let p = photo_placement(iw, ih, fw, fh, Crop { cx, cy, zoom });
+            json!({
+                "image": [iw, ih], "frame": [fw, fh], "crop": { "cx": cx, "cy": cy, "zoom": zoom },
+                "expect": [p.x, p.y, p.w, p.h],
+            })
+        })
+        .collect();
+    json!(cases)
+}
+
+struct Photos(HashMap<u32, Image>);
+
+impl Images for Photos {
+    fn image(&self, photo: u32) -> Option<Image> {
+        self.0.get(&photo).cloned()
+    }
+}
+
+fn photos() -> Photos {
+    let mut map = HashMap::new();
+    for id in [1u32, 2] {
+        let bytes = std::fs::read(dir().join(format!("photo-{id}.png"))).unwrap();
+        map.insert(id, Image::from_encoded(Data::new_copy(&bytes)).unwrap());
+    }
+    Photos(map)
+}
+
+/// Writes the photos, album, crop cases and manifest once per run when updating.
+fn refresh() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    if updating() {
+        ONCE.call_once(write_fixtures);
+    }
+}
+
+fn write_fixtures() {
+    std::fs::create_dir_all(dir()).unwrap();
+    let files = [
+        (
+            "photo-1.png",
+            make_photo(600, 400, ["#3E6FA8", "#F2B66D"], (430.0, 120.0, 60.0)),
+        ),
+        (
+            "photo-2.png",
+            make_photo(400, 600, ["#5B3E7A", "#F28C6D"], (120.0, 200.0, 70.0)),
+        ),
+        ("album.json", album_to_json(&scenes::album())),
+        (
+            "crop-cases.json",
+            serde_json::to_vec_pretty(&crop_cases()).unwrap(),
+        ),
+        (
+            "manifest.json",
+            serde_json::to_vec_pretty(&json!({
+                "pxPerMm": PX_PER_MM,
+                "photos": { "1": "photo-1.png", "2": "photo-2.png" },
+                "goldens": (0..scenes::NAMES.len()).map(golden_name).collect::<Vec<_>>(),
+            }))
+            .unwrap(),
+        ),
+    ];
+    for (name, bytes) in files {
+        std::fs::write(dir().join(name), bytes).unwrap();
+    }
+}
+
+#[test]
+fn the_committed_album_matches_the_scenes() {
+    refresh();
+    let committed = std::fs::read(dir().join("album.json")).expect("fixtures/render/album.json");
+    assert_eq!(
+        album_from_json(&committed).unwrap(),
+        scenes::album(),
+        "the scenes changed: run with UPDATE_GOLDENS=1 and review the new goldens"
+    );
+}
+
+#[test]
+fn crop_cases_match_the_placement_code() {
+    refresh();
+    let committed: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(dir().join("crop-cases.json")).unwrap()).unwrap();
+    assert!(
+        close(&committed, &crop_cases()),
+        "crop-cases.json is out of date: run with UPDATE_GOLDENS=1"
+    );
+}
+
+/// Equal JSON, with numbers equal to 1e-9 (JSON text rounds the last digit).
+fn close(a: &serde_json::Value, b: &serde_json::Value) -> bool {
+    use serde_json::Value::{Array, Number, Object};
+    match (a, b) {
+        (Number(x), Number(y)) => (x.as_f64().unwrap() - y.as_f64().unwrap()).abs() < 1e-9,
+        (Array(x), Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(x, y)| close(x, y)),
+        (Object(x), Object(y)) => {
+            x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| close(v, w)))
+        }
+        _ => a == b,
+    }
+}
+
+#[test]
+fn skia_matches_the_goldens() {
+    refresh();
+    let album = scenes::album();
+    let photos = photos();
+    for index in 0..album.spreads.len() {
+        let image = render_spread(&album, index, PX_PER_MM, &photos).unwrap();
+        let path = dir().join(golden_name(index));
+        if updating() {
+            std::fs::write(&path, encode_png(&image).unwrap()).unwrap();
+        }
+        let golden = Image::from_encoded(Data::new_copy(&std::fs::read(&path).unwrap()))
+            .unwrap_or_else(|| panic!("{} decodes", path.display()));
+        assert_eq!(
+            golden.dimensions(),
+            image.dimensions(),
+            "{}",
+            path.display()
+        );
+        let (w, h) = (image.width() as usize, image.height() as usize);
+        let score = ssim(
+            &rgba_pixels(&image).unwrap(),
+            &rgba_pixels(&golden).unwrap(),
+            w,
+            h,
+        );
+        assert!(
+            score >= MIN_SSIM,
+            "{}: SSIM {score:.5} < {MIN_SSIM}",
+            path.display()
+        );
+    }
+}

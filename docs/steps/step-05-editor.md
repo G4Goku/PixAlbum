@@ -85,13 +85,16 @@ Done when: a 40-spread album can be designed by hand at 60 fps with 30 photos on
 ## Tasks
 - [x] 0 Docs
 - [x] 1 Model and element edits: element types moved to `element.rs` with constructors and `check()`; every element has opacity, shadow, locked, hidden and group; text has weight, italic, line height, letter spacing; shapes a corner radius. Backgrounds: colour, gradient, photo, procedural texture (`Background::check`). `edit_elements.rs`: add (fresh ids; redo is an insert), insert, remove, update by id, arrange, with plain labels, 500 elements per spread. Random undo/redo sequences include element edits; the Step 4 file stays as a fixture (`album-v1-step4.json`) and still loads.
-- [ ] 2 Render core and parity goldens
+- [x] 2 Render core and parity goldens: shared SkSL textures in `assets/shaders/` (paper, linen, canvas, speckle; hash noise without `sin`, so wasm and native agree); `crates/album-render` (skia-safe 0.153.3: backgrounds, frames with crop, radius, inner border, shadow, opacity, rotation; shapes; SSIM; PNG) and `packages/renderer` (CanvasKit 0.42.0, the same steps). `fixtures/render/`: parity album (9 spreads), two generated test photos, crop cases, manifest, goldens (498 × 198 px). Measured CanvasKit vs skia-safe SSIM: 0.9986–1.0000 (textures identical); thresholds 0.995 both sides.
 - [ ] 3 Editor canvas
 - [ ] 4 Elements
 - [ ] 5 Photos
 - [ ] 6 Text and backgrounds
 - [ ] 7 Layers and styles
 - [ ] 8 Performance and check
+
+## Notes
+- **This machine cannot reach Windows' certificate-revocation servers** (`CRYPT_E_REVOCATION_OFFLINE`), so Cargo downloads need `CARGO_HTTP_CHECK_REVOKE=false` and skia-bindings' `curl` download fails. The Skia archive was fetched with `curl --ssl-no-revoke` and `SKIA_BINARIES_URL=file://…/skia-binaries-{key}.tar.gz` pointed at it. Without prebuilt binaries skia-bindings falls back to a source build, which needs LLVM. CI and normal networks download the binaries by themselves.
 
 ## Results
 (Filled in at the end of the step.)

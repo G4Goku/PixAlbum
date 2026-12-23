@@ -1,0 +1,15 @@
+// Canvas: a coarse over-under weave with gentle unevenness.
+uniform half4 color;
+uniform half4 ink;
+uniform float scale;
+
+half4 main(float2 xy) {
+    float2 p = xy / scale * 1.2;
+    float2 c = floor(p);
+    float2 f = fract(p);
+    float over = mod(c.x + c.y, 2.0);
+    float across = over > 0.5 ? abs(f.y - 0.5) : abs(f.x - 0.5);
+    float shade = smoothstep(0.25, 0.5, across);
+    float t = shade * 0.55 + vnoise(p * 3.0) * 0.2 + fbm(p / 8.0) * 0.15;
+    return mix(color, ink, half(clamp(t, 0.0, 1.0)));
+}

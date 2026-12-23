@@ -100,6 +100,7 @@ No GPL or AGPL anywhere in the tree.
 - MPL-2.0 (file-level copyleft; fine to ship unmodified, and any changes to those files must stay open): `cssparser`, `cssparser-macros`, `selectors`, `dtoa-short`, `option-ext` (Rust, via Tauri). Also `lightningcss`, a dev-only build tool that Tailwind uses.
 - Unicode-3.0 (ICU data crates), BlueOak-1.0.0 (`graceful-fs`, dev-only), 0BSD, CC0, BSD-3-Clause AND MIT (`brotli`, via Tauri): permissive.
 - Re-checked 2026-12-23 after adding rusqlite and the dialog plugin (447 external crates), and again after the import crates (image, kamadak-exif, quick-xml, blake3: 470 external crates). New since then: BSD-2-Clause (`kamadak-exif`, `mutate_once`) and BSD-3-Clause OR Apache-2.0 (`moxcms`, `pxfm`), all permissive. Adding fast_image_resize (473 crates) brought only MIT OR Apache-2.0 crates.
+- Re-checked after adding skia-safe 0.153.3 (519 external crates): its build-time helpers are bindgen (BSD-3-Clause), clang-sys (Apache-2.0), target-lexicon (Apache-2.0 WITH LLVM-exception), tar, flate2, toml (MIT OR Apache-2.0); none ship in the app. No GPL or AGPL.
 - Re-run the check when dependencies change: `cargo metadata --format-version 1` (group by `license`) and `pnpm licenses list -r`.
 
 ## Sources

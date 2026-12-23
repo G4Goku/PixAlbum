@@ -1,0 +1,24 @@
+{
+  "name": "@pixalbum/renderer",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Draws album spreads with CanvasKit (Skia in WebAssembly) for the editor. Mirrors crates/album-render; the parity goldens in fixtures/render hold both to one specification.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pixalbum/bindings": "workspace:*",
+    "canvaskit-wasm": "0.42.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

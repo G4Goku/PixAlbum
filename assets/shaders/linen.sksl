@@ -1,0 +1,16 @@
+// Linen: fine crossing threads, about 2.5 per millimetre, with uneven thickness along each.
+uniform half4 color;
+uniform half4 ink;
+uniform float scale;
+
+half4 main(float2 xy) {
+    float2 p = xy / scale;
+    float jx = vnoise(float2(p.x * 2.5, p.y * 0.08));
+    float jy = vnoise(float2(p.x * 0.08, p.y * 2.5) + 31.0);
+    float vx = abs(fract(p.x * 2.5) - 0.5) * 2.0;
+    float vy = abs(fract(p.y * 2.5) - 0.5) * 2.0;
+    float tx = smoothstep(0.55, 1.0, vx) * (0.6 + 0.4 * jx);
+    float ty = smoothstep(0.55, 1.0, vy) * (0.6 + 0.4 * jy);
+    float t = max(tx, ty) * 0.7 + vnoise(p * 6.0) * 0.15;
+    return mix(color, ink, half(clamp(t, 0.0, 1.0)));
+}

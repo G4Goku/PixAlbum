@@ -1,0 +1,12 @@
+// Paper: soft cloudy fibres with a fine grain. `ink` is the darker fibre colour.
+uniform half4 color;
+uniform half4 ink;
+uniform float scale;
+
+half4 main(float2 xy) {
+    float2 p = xy / scale;
+    float cloud = fbm(p / 6.0);
+    float grain = vnoise(p * 4.0);
+    float t = clamp(0.6 * cloud + 0.5 * grain - 0.45, 0.0, 1.0);
+    return mix(color, ink, half(t * 0.8));
+}

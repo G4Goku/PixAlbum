@@ -1,0 +1,120 @@
+//! Draws album spreads with native Skia, following the renderer specification in
+//! `docs/steps/step-05-editor.md`. `packages/renderer` does the same with CanvasKit in the
+//! editor; the parity goldens in `fixtures/render/` hold both to it.
+
+mod background;
+mod color;
+mod elements;
+mod photo;
+mod placement;
+mod shaders;
+pub mod ssim;
+
+use album_doc::Album;
+use skia_safe::{Canvas, Color, Image, Rect, surfaces};
+
+pub use background::gradient_points;
+pub use placement::{Placement, photo_placement};
+pub use shaders::source as texture_source;
+
+#[derive(Debug, thiserror::Error)]
+pub enum RenderError {
+    #[error("the album has no spread {0}")]
+    NoSpread(usize),
+    #[error("could not make a {0} × {1} px surface")]
+    Surface(i32, i32),
+    #[error("shader: {0}")]
+    Shader(String),
+}
+
+/// Decoded photos by catalog id. Missing photos are left out of the picture.
+pub trait Images {
+    fn image(&self, photo: u32) -> Option<Image>;
+}
+
+/// No photos at all.
+pub struct NoImages;
+
+impl Images for NoImages {
+    fn image(&self, _: u32) -> Option<Image> {
+        None
+    }
+}
+
+/// The size in pixels of a spread with bleed at `px_per_mm`.
+pub fn spread_pixels(album: &Album, px_per_mm: f32) -> (i32, i32) {
+    let s = album.preset.spread_with_bleed();
+    (
+        (s.w as f32 * px_per_mm).round() as i32,
+        (s.h as f32 * px_per_mm).round() as i32,
+    )
+}
+
+/// Draws spread `index` onto `canvas`: millimetres scaled by `px_per_mm`, the bleed box's
+/// top-left at the canvas origin.
+pub fn draw_spread(
+    canvas: &Canvas,
+    album: &Album,
+    index: usize,
+    px_per_mm: f32,
+    images: &dyn Images,
+) -> Result<(), RenderError> {
+    let spread = album
+        .spreads
+        .get(index)
+        .ok_or(RenderError::NoSpread(index))?;
+    let trim = album.preset.spread();
+    let bleed = album.preset.bleed_mm as f32;
+    canvas.save();
+    canvas.scale((px_per_mm, px_per_mm));
+    canvas.translate((bleed, bleed));
+    let area = Rect::from_ltrb(-bleed, -bleed, trim.w as f32 + bleed, trim.h as f32 + bleed);
+    let drawn = background::draw(canvas, &spread.background, area, images);
+    if drawn.is_ok() {
+        for element in &spread.elements {
+            elements::draw(canvas, element, images);
+        }
+    }
+    canvas.restore();
+    drawn
+}
+
+/// Renders spread `index` with its bleed into a new image (8-bit, CPU).
+pub fn render_spread(
+    album: &Album,
+    index: usize,
+    px_per_mm: f32,
+    images: &dyn Images,
+) -> Result<Image, RenderError> {
+    let (w, h) = spread_pixels(album, px_per_mm);
+    let mut surface = surfaces::raster_n32_premul((w, h)).ok_or(RenderError::Surface(w, h))?;
+    surface.canvas().clear(Color::WHITE);
+    draw_spread(surface.canvas(), album, index, px_per_mm, images)?;
+    Ok(surface.image_snapshot())
+}
+
+/// The image as PNG bytes.
+pub fn encode_png(image: &Image) -> Option<Vec<u8>> {
+    skia_safe::png_encoder::encode_image(None, image, &Default::default()).map(|d| d.to_vec())
+}
+
+/// The image's pixels as RGBA, 8 bits each, unpremultiplied (for comparisons).
+pub fn rgba_pixels(image: &Image) -> Option<Vec<u8>> {
+    let info = skia_safe::ImageInfo::new(
+        image.dimensions(),
+        skia_safe::ColorType::RGBA8888,
+        skia_safe::AlphaType::Unpremul,
+        None,
+    );
+    let row = image.width() as usize * 4;
+    let mut pixels = vec![0u8; row * image.height() as usize];
+    image
+        .read_pixels(
+            &info,
+            &mut pixels,
+            row,
+            (0, 0),
+            skia_safe::image::CachingHint::Allow,
+        )
+        .then_some(pixels)
+}

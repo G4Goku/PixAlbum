@@ -1,0 +1,15 @@
+// Speckle: scattered small flecks over a faint cloud.
+uniform half4 color;
+uniform half4 ink;
+uniform float scale;
+
+half4 main(float2 xy) {
+    float2 p = xy / scale * 0.8;
+    float2 i = floor(p);
+    float2 f = fract(p);
+    float2 c = float2(hash12(i + 7.0), hash12(i + 13.0)) * 0.6 + 0.2;
+    float r = 0.04 + 0.12 * hash12(i + 29.0);
+    float fleck = hash12(i) > 0.55 ? 1.0 - smoothstep(r * 0.6, r, length(f - c)) : 0.0;
+    float t = fleck * 0.85 + fbm(p / 5.0) * 0.12;
+    return mix(color, ink, half(clamp(t, 0.0, 1.0)));
+}

@@ -47,7 +47,7 @@ Windows: if `cargo` is not found, prefix with `$env:PATH = "$env:USERPROFILE\.ca
 | Copy splash from brand | `pnpm splash:sync` |
 | Release build + installer | `pnpm build` (= `tauri build`) |
 
-Crates: `album-core`, `album-catalog`, `album-doc`, `album-jobs`, `album-imaging`, `album-library`, `album-mcp`, `pixalbum` (the Tauri app). JS packages: `@pixalbum/desktop`, `@pixalbum/bindings`.
+Crates: `album-core`, `album-catalog`, `album-doc`, `album-jobs`, `album-imaging`, `album-library`, `album-mcp`, `album-render`, `pixalbum` (the Tauri app). JS packages: `@pixalbum/desktop`, `@pixalbum/bindings`, `@pixalbum/renderer`.
 
 ## Repo map
 
@@ -67,8 +67,12 @@ crates/album-doc/        Album documents: model (albums, spreads, elements), pri
 crates/album-jobs/       Priority worker pool, user-visible jobs with throttled progress
 crates/album-imaging/    Format sniffing, fingerprint, EXIF/XMP read and sidecar write, preview rendering (resize, orientation, ICC→sRGB); `testkit` makes test JPEGs; `examples/make_shoot` writes a three-camera test shoot, `examples/make_bench_shoot` a 2,000 × 24 MP stand-in
 crates/album-library/    Work shared by the app and MCP: import, previews, marking + undo, XMP sidecar writer, missing-file check + relink (files.rs)
+crates/album-render/      Spread renderer on skia-safe (export, parity goldens): backgrounds, frames, shapes, SSIM; mirrors packages/renderer
 crates/album-mcp/        MCP server for Claude Code (rmcp + axum, 127.0.0.1, bearer token, stateless): tools.rs (status, photos, mark), text.rs (compact tables), server.rs, config.rs (mcp.json), Host trait
+packages/renderer/       CanvasKit spread renderer for the editor (same steps as album-render); parity test against fixtures/render
 packages/bindings/       Generated `bindings.ts` (tauri-specta), never edit by hand
+assets/shaders/          SkSL textures shared by both renderers (paper, linen, canvas, speckle)
+fixtures/render/         Parity album, test photos, crop cases, goldens (refresh: UPDATE_GOLDENS=1 cargo test -p album-render)
 brand/                   Logo, icons, splash source, generator (brand/src/generate.mjs)
 docs/                    STATUS, ACTION_PLAN, steps/, architecture/, product/
 ```

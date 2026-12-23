@@ -1,0 +1,18 @@
+{
+  "goldens": [
+    "spread-01-shapes.png",
+    "spread-02-gradient.png",
+    "spread-03-frames-crop.png",
+    "spread-04-frames-style.png",
+    "spread-05-paper.png",
+    "spread-06-linen.png",
+    "spread-07-canvas.png",
+    "spread-08-speckle.png",
+    "spread-09-photo-background.png"
+  ],
+  "photos": {
+    "1": "photo-1.png",
+    "2": "photo-2.png"
+  },
+  "pxPerMm": 3.0
+}

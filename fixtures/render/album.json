@@ -1,0 +1,630 @@
+{
+  "schema": 1,
+  "id": "parity01",
+  "name": "Parity",
+  "event": "other",
+  "style": "minimal-classic",
+  "preset": {
+    "id": "parity",
+    "name": "Parity 80 × 60",
+    "group": "square",
+    "binding": "layflat",
+    "page": {
+      "w": 80.0,
+      "h": 60.0
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 3.0,
+    "safeMm": 5.0,
+    "gutterMm": 4.0,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  "spreads": [
+    {
+      "id": 1,
+      "background": {
+        "kind": "color",
+        "color": "#F7F1EB"
+      },
+      "elements": [
+        {
+          "kind": "shape",
+          "id": 10,
+          "rect": {
+            "x": 8.0,
+            "y": 8.0,
+            "w": 50.0,
+            "h": 34.0
+          },
+          "rotation": 0.0,
+          "shape": "rectangle",
+          "fill": "#C9A24A",
+          "stroke": {
+            "widthMm": 1.0,
+            "color": "#151417"
+          },
+          "radiusMm": 5.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "shape",
+          "id": 11,
+          "rect": {
+            "x": 70.0,
+            "y": 10.0,
+            "w": 30.0,
+            "h": 40.0
+          },
+          "rotation": 0.0,
+          "shape": "ellipse",
+          "fill": "#2F6F73",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "shape",
+          "id": 12,
+          "rect": {
+            "x": 110.0,
+            "y": 6.0,
+            "w": 40.0,
+            "h": 40.0
+          },
+          "rotation": 0.0,
+          "shape": "ellipse",
+          "fill": null,
+          "stroke": {
+            "widthMm": 2.0,
+            "color": "#9C2F2F"
+          },
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "shape",
+          "id": 13,
+          "rect": {
+            "x": 118.0,
+            "y": 20.0,
+            "w": 26.0,
+            "h": 14.0
+          },
+          "rotation": 20.0,
+          "shape": "rectangle",
+          "fill": "#4A4E8C",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "shape",
+          "id": 14,
+          "rect": {
+            "x": 10.0,
+            "y": 50.0,
+            "w": 140.0,
+            "h": 0.0
+          },
+          "rotation": 0.0,
+          "shape": "line",
+          "fill": null,
+          "stroke": {
+            "widthMm": 0.8,
+            "color": "#151417"
+          },
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "background": {
+        "kind": "gradient",
+        "from": "#1E3A5F",
+        "to": "#E8B26A",
+        "angle": 135.0
+      },
+      "elements": [
+        {
+          "kind": "shape",
+          "id": 15,
+          "rect": {
+            "x": 20.0,
+            "y": 10.0,
+            "w": 60.0,
+            "h": 40.0
+          },
+          "rotation": 0.0,
+          "shape": "rectangle",
+          "fill": "#FFFFFF",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 0.6,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "shape",
+          "id": 16,
+          "rect": {
+            "x": 95.0,
+            "y": 12.0,
+            "w": 45.0,
+            "h": 32.0
+          },
+          "rotation": 0.0,
+          "shape": "rectangle",
+          "fill": "#F7F1EB",
+          "stroke": null,
+          "radiusMm": 3.0,
+          "opacity": 1.0,
+          "shadow": {
+            "dxMm": 1.2,
+            "dyMm": 1.6,
+            "blurMm": 3.0,
+            "color": "#1E1408",
+            "opacity": 0.45
+          },
+          "locked": false,
+          "hidden": false,
+          "group": null
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "background": {
+        "kind": "color",
+        "color": "#FFFFFF"
+      },
+      "elements": [
+        {
+          "kind": "photo",
+          "id": 17,
+          "rect": {
+            "x": 4.0,
+            "y": 6.0,
+            "w": 30.0,
+            "h": 48.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "photo",
+          "id": 18,
+          "rect": {
+            "x": 40.0,
+            "y": 6.0,
+            "w": 36.0,
+            "h": 48.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 0.6
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "photo",
+          "id": 19,
+          "rect": {
+            "x": 84.0,
+            "y": 6.0,
+            "w": 34.0,
+            "h": 34.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.3,
+            "cy": 0.7,
+            "zoom": 1.8
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "photo",
+          "id": 20,
+          "rect": {
+            "x": 122.0,
+            "y": 10.0,
+            "w": 34.0,
+            "h": 20.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 2,
+            "fp": "parity-photo-2"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "background": {
+        "kind": "color",
+        "color": "#E9E4DC"
+      },
+      "elements": [
+        {
+          "kind": "photo",
+          "id": 21,
+          "rect": {
+            "x": 12.0,
+            "y": 8.0,
+            "w": 50.0,
+            "h": 36.0
+          },
+          "rotation": 12.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": {
+            "widthMm": 1.5,
+            "color": "#FFFFFF"
+          },
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": {
+            "dxMm": 1.2,
+            "dyMm": 1.6,
+            "blurMm": 2.5,
+            "color": "#1E1408",
+            "opacity": 0.45
+          },
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "photo",
+          "id": 22,
+          "rect": {
+            "x": 76.0,
+            "y": 8.0,
+            "w": 34.0,
+            "h": 44.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 2,
+            "fp": "parity-photo-2"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": {
+            "widthMm": 1.0,
+            "color": "#C9A24A"
+          },
+          "radiusMm": 6.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "photo",
+          "id": 23,
+          "rect": {
+            "x": 118.0,
+            "y": 14.0,
+            "w": 36.0,
+            "h": 30.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 0.7,
+          "shadow": {
+            "dxMm": 1.2,
+            "dyMm": 1.6,
+            "blurMm": 0.0,
+            "color": "#1E1408",
+            "opacity": 0.45
+          },
+          "locked": false,
+          "hidden": false,
+          "group": null
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "background": {
+        "kind": "texture",
+        "texture": "paper",
+        "color": "#F4ECDF",
+        "ink": "#B9A584",
+        "scale": 1.0
+      },
+      "elements": [
+        {
+          "kind": "photo",
+          "id": 24,
+          "rect": {
+            "x": 100.0,
+            "y": 12.0,
+            "w": 44.0,
+            "h": 34.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "background": {
+        "kind": "texture",
+        "texture": "linen",
+        "color": "#F4ECDF",
+        "ink": "#B9A584",
+        "scale": 1.0
+      },
+      "elements": [
+        {
+          "kind": "photo",
+          "id": 25,
+          "rect": {
+            "x": 100.0,
+            "y": 12.0,
+            "w": 44.0,
+            "h": 34.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "background": {
+        "kind": "texture",
+        "texture": "canvas",
+        "color": "#F4ECDF",
+        "ink": "#B9A584",
+        "scale": 1.0
+      },
+      "elements": [
+        {
+          "kind": "photo",
+          "id": 26,
+          "rect": {
+            "x": 100.0,
+            "y": 12.0,
+            "w": 44.0,
+            "h": 34.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "background": {
+        "kind": "texture",
+        "texture": "speckle",
+        "color": "#F4ECDF",
+        "ink": "#B9A584",
+        "scale": 1.0
+      },
+      "elements": [
+        {
+          "kind": "photo",
+          "id": 27,
+          "rect": {
+            "x": 100.0,
+            "y": 12.0,
+            "w": 44.0,
+            "h": 34.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "background": {
+        "kind": "image",
+        "photo": {
+          "id": 2,
+          "fp": "parity-photo-2"
+        },
+        "crop": {
+          "cx": 0.5,
+          "cy": 0.4,
+          "zoom": 1.3
+        },
+        "opacity": 0.55,
+        "color": "#FFFFFF"
+      },
+      "elements": [
+        {
+          "kind": "shape",
+          "id": 28,
+          "rect": {
+            "x": 0.0,
+            "y": 40.0,
+            "w": 160.0,
+            "h": 12.0
+          },
+          "rotation": 0.0,
+          "shape": "rectangle",
+          "fill": "#151417",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 0.5,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        }
+      ]
+    }
+  ],
+  "nextId": 29,
+  "revision": 0,
+  "createdMs": 1798000000000.0,
+  "modifiedMs": 1798000000000.0
+}

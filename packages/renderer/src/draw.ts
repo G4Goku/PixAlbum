@@ -1,0 +1,309 @@
+/**
+ * Draws a spread with CanvasKit, step for step like `crates/album-render` (see the renderer
+ * specification in `docs/steps/step-05-editor.md`): background over the bleed box, then the
+ * elements bottom first, each rotated about its centre with its opacity layer, drop shadow,
+ * clipped content and inner border. Text joins in Step 5.6.
+ */
+
+import type {
+  Album_Serialize as Album,
+  Background,
+  Element_Serialize as Element,
+  Shadow,
+} from "@pixalbum/bindings";
+import type { Canvas, CanvasKit, Image, Paint } from "canvaskit-wasm";
+import { rgba } from "./color";
+import { gradientPoints, num, spreadBox } from "./geometry";
+import { photoPlacement } from "./placement";
+import { textureShader } from "./shaders";
+
+type PhotoElement = Extract<Element, { kind: "photo" }>;
+type ShapeElement = Extract<Element, { kind: "shape" }>;
+type Crop = PhotoElement["crop"];
+
+/** Decoded photos by catalog id; `null` while one is loading or missing. */
+export type ImageSource = (photoId: number) => Image | null;
+
+export interface DrawOptions {
+  /** Fills frames whose photo is not loaded yet (the editor); export leaves them empty. */
+  pendingFill?: string;
+}
+
+/** CanvasKit objects made while drawing, deleted together at the end. */
+class Scratch {
+  private items: { delete(): void }[] = [];
+
+  constructor(readonly ck: CanvasKit) {}
+
+  keep<T extends { delete(): void }>(item: T): T {
+    this.items.push(item);
+    return item;
+  }
+
+  paint(color?: string, alpha = 1): Paint {
+    const p = this.keep(new this.ck.Paint());
+    p.setAntiAlias(true);
+    if (color) p.setColor(this.ck.Color4f(...rgba(color, alpha)));
+    return p;
+  }
+
+  stroke(color: string, width: number): Paint {
+    const p = this.paint(color);
+    p.setStyle(this.ck.PaintStyle.Stroke);
+    p.setStrokeWidth(width);
+    return p;
+  }
+
+  done(): void {
+    for (const item of this.items.splice(0)) item.delete();
+  }
+}
+
+/**
+ * Draws spread `index` onto `canvas`: millimetres scaled by `pxPerMm`, the bleed box's top-left
+ * at the canvas origin (callers transform the canvas first to place it elsewhere).
+ */
+export function drawSpread(
+  ck: CanvasKit,
+  canvas: Canvas,
+  album: Album,
+  index: number,
+  pxPerMm: number,
+  images: ImageSource,
+  options: DrawOptions = {},
+): void {
+  const spread = album.spreads[index];
+  if (!spread) throw new Error(`The album has no spread ${index}.`);
+  const box = spreadBox(album.preset);
+  const s = new Scratch(ck);
+  canvas.save();
+  try {
+    canvas.scale(pxPerMm, pxPerMm);
+    canvas.translate(box.bleed, box.bleed);
+    const area = { l: -box.bleed, t: -box.bleed, r: box.w + box.bleed, b: box.h + box.bleed };
+    drawBackground(s, canvas, spread.background, area, images);
+    for (const element of spread.elements) drawElement(s, canvas, element, images, options);
+  } finally {
+    canvas.restore();
+    s.done();
+  }
+}
+
+function drawBackground(
+  s: Scratch,
+  canvas: Canvas,
+  bg: Background,
+  area: { l: number; t: number; r: number; b: number },
+  images: ImageSource,
+): void {
+  const { ck } = s;
+  const rect = ck.LTRBRect(area.l, area.t, area.r, area.b);
+  const paint = s.paint();
+  switch (bg.kind) {
+    case "color":
+      paint.setColor(ck.Color4f(...rgba(bg.color)));
+      break;
+    case "gradient": {
+      const [x0, y0, x1, y1] = gradientPoints(area, num(bg.angle, 180));
+      const shader = s.keep(
+        ck.Shader.MakeLinearGradient(
+          [x0, y0],
+          [x1, y1],
+          [ck.Color4f(...rgba(bg.from)), ck.Color4f(...rgba(bg.to))],
+          null,
+          ck.TileMode.Clamp,
+        ),
+      );
+      paint.setShader(shader);
+      break;
+    }
+    case "image": {
+      paint.setColor(ck.Color4f(...rgba(bg.color)));
+      canvas.drawRect(rect, paint);
+      const image = images(bg.photo.id);
+      if (image) {
+        canvas.save();
+        canvas.clipRect(rect, ck.ClipOp.Intersect, true);
+        drawPhoto(s, canvas, image, area, bg.crop, num(bg.opacity, 1));
+        canvas.restore();
+      }
+      return;
+    }
+    case "texture":
+      paint.setShader(s.keep(textureShader(ck, bg.texture, bg.color, bg.ink, num(bg.scale, 1))));
+      break;
+  }
+  canvas.drawRect(rect, paint);
+}
+
+/** Draws `image` placed in `area` by `crop`, at `alpha`. The caller clips to the area. */
+function drawPhoto(
+  s: Scratch,
+  canvas: Canvas,
+  image: Image,
+  area: { l: number; t: number; r: number; b: number },
+  crop: Crop,
+  alpha: number,
+): void {
+  const { ck } = s;
+  const iw = image.width();
+  const ih = image.height();
+  const p = photoPlacement(iw, ih, area.r - area.l, area.b - area.t, crop);
+  const paint = s.paint();
+  paint.setAlphaf(alpha);
+  canvas.drawImageRectOptions(
+    image,
+    ck.XYWHRect(0, 0, iw, ih),
+    ck.XYWHRect(area.l + p.x, area.t + p.y, p.w, p.h),
+    ck.FilterMode.Linear,
+    ck.MipmapMode.None,
+    paint,
+  );
+}
+
+function drawElement(
+  s: Scratch,
+  canvas: Canvas,
+  element: Element,
+  images: ImageSource,
+  options: DrawOptions,
+): void {
+  if (element.hidden || element.kind === "text") return;
+  const { rect } = element;
+  const w = num(rect.w);
+  const h = num(rect.h);
+  const cx = num(rect.x) + w / 2;
+  const cy = num(rect.y) + h / 2;
+  const rotation = num(element.rotation);
+  const opacity = num(element.opacity, 1);
+  const layered = opacity < 1;
+  if (layered) {
+    const layer = s.paint();
+    layer.setAlphaf(opacity);
+    canvas.saveLayer(layer);
+  }
+  if (element.shadow) drawShadow(s, canvas, element, element.shadow, cx, cy, w, h, rotation);
+  canvas.save();
+  canvas.translate(cx, cy);
+  canvas.rotate(rotation, 0, 0);
+  canvas.translate(-w / 2, -h / 2);
+  if (element.kind === "photo") drawFrame(s, canvas, element, w, h, images, options);
+  else outline(s, canvas, element, w, h, fillPaint(s, element), strokePaint(s, element));
+  canvas.restore();
+  if (layered) canvas.restore();
+}
+
+function drawShadow(
+  s: Scratch,
+  canvas: Canvas,
+  element: PhotoElement | ShapeElement,
+  shadow: Shadow,
+  cx: number,
+  cy: number,
+  w: number,
+  h: number,
+  rotation: number,
+): void {
+  const { ck } = s;
+  canvas.save();
+  // The offset is on the page, so shadows of rotated elements all fall the same way.
+  canvas.translate(cx + num(shadow.dxMm), cy + num(shadow.dyMm));
+  canvas.rotate(rotation, 0, 0);
+  canvas.translate(-w / 2, -h / 2);
+  const paint = s.paint(shadow.color, num(shadow.opacity, 1));
+  const blur = num(shadow.blurMm);
+  if (blur > 0)
+    paint.setMaskFilter(s.keep(ck.MaskFilter.MakeBlur(ck.BlurStyle.Normal, blur / 2, true)));
+  if (element.kind === "photo") {
+    canvas.drawRRect(rounded(ck, 0, 0, w, h, num(element.radiusMm)), paint);
+  } else {
+    const fill = element.fill ? paint : null;
+    let stroke: Paint | null = null;
+    if (element.stroke) {
+      stroke = paint.copy();
+      s.keep(stroke);
+      stroke.setStyle(ck.PaintStyle.Stroke);
+      stroke.setStrokeWidth(num(element.stroke.widthMm));
+    }
+    outline(s, canvas, element, w, h, fill, stroke);
+  }
+  canvas.restore();
+}
+
+/** A rounded rectangle, the radius limited to half the shorter side. */
+function rounded(ck: CanvasKit, left: number, top: number, w: number, h: number, radius: number) {
+  const r = Math.max(Math.min(radius, w / 2, h / 2), 0);
+  return ck.RRectXY(ck.XYWHRect(left, top, w, h), r, r);
+}
+
+function drawFrame(
+  s: Scratch,
+  canvas: Canvas,
+  frame: PhotoElement,
+  w: number,
+  h: number,
+  images: ImageSource,
+  options: DrawOptions,
+): void {
+  const { ck } = s;
+  const radius = num(frame.radiusMm);
+  if (frame.photo) {
+    const image = images(frame.photo.id);
+    if (image) {
+      canvas.save();
+      canvas.clipRRect(rounded(ck, 0, 0, w, h, radius), ck.ClipOp.Intersect, true);
+      drawPhoto(s, canvas, image, { l: 0, t: 0, r: w, b: h }, frame.crop, 1);
+      canvas.restore();
+    } else if (options.pendingFill) {
+      canvas.drawRRect(rounded(ck, 0, 0, w, h, radius), s.paint(options.pendingFill));
+    }
+  }
+  const border = frame.border;
+  const bw = num(border?.widthMm);
+  if (border && bw > 0) {
+    // Inside the edge: the stroke's centre line is half its width in.
+    const inset = bw / 2;
+    canvas.drawRRect(
+      rounded(ck, inset, inset, w - bw, h - bw, Math.max(radius - inset, 0)),
+      s.stroke(border.color, bw),
+    );
+  }
+}
+
+function fillPaint(s: Scratch, shape: ShapeElement): Paint | null {
+  return shape.fill ? s.paint(shape.fill) : null;
+}
+
+function strokePaint(s: Scratch, shape: ShapeElement): Paint | null {
+  return shape.stroke ? s.stroke(shape.stroke.color, num(shape.stroke.widthMm)) : null;
+}
+
+/**
+ * Draws the shape's geometry: fill first, then the stroke centred on the outline. Lines run
+ * from the left-middle to the right-middle and are stroke only.
+ */
+function outline(
+  s: Scratch,
+  canvas: Canvas,
+  shape: ShapeElement,
+  w: number,
+  h: number,
+  fill: Paint | null,
+  stroke: Paint | null,
+): void {
+  const { ck } = s;
+  for (const paint of [fill, stroke]) {
+    if (!paint) continue;
+    switch (shape.shape) {
+      case "rectangle":
+        canvas.drawRRect(rounded(ck, 0, 0, w, h, num(shape.radiusMm)), paint);
+        break;
+      case "ellipse":
+        canvas.drawOval(ck.XYWHRect(0, 0, w, h), paint);
+        break;
+      case "line":
+        if (paint === stroke) canvas.drawLine(0, h / 2, w, h / 2, paint);
+        break;
+    }
+  }
+}
