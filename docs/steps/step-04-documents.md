@@ -64,7 +64,7 @@ Done when: you can create an album, add and reorder spreads, save, reopen and un
 ## Tasks
 - [x] 0 Docs
 - [x] 1 Model, presets, catalogs, schema: `album-doc` crate (`Album`/`Spread`/`Element` with tagged JSON, per-album ids, `check()`), `Preset` with `check()` and geometry (spread, bleed, fold, pixels), 21 built-ins in `assets/presets/builtin.json`, 36 event types and 12 styles in `assets/`, `album_from_json` (migration steps, refuses newer formats) and `album_to_json`; fixture `tests/fixtures/album-v1.json` guards the format.
-- [ ] 2 Edits + history
+- [x] 2 Edits + history: `Edit` (rename, add/insert/remove/duplicate/move spreads, reorder, background, style, replace all) resolved at apply time into exact redo edits (inserts with their ids, full reorders) plus inverse edits and plain labels; no-op edits record nothing, refused ones change nothing; `History` (100 steps), `AlbumSession` (one step per call, all-or-nothing, revision + saved state, drops a history that no longer fits). 500 seeded random sequences (12k steps) undo and redo exactly.
 - [ ] 3 Store, versions, user presets, session
 - [ ] 4 App + UI
 - [ ] 5 Check in the app; docs

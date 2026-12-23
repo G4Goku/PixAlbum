@@ -87,6 +87,14 @@ impl Element {
             Self::Shape(e) => e.id,
         }
     }
+
+    pub(crate) fn set_id(&mut self, id: u32) {
+        match self {
+            Self::Photo(e) => e.id = id,
+            Self::Text(e) => e.id = id,
+            Self::Shape(e) => e.id = id,
+        }
+    }
 }
 
 /// A rectangle in millimetres, from the top-left of the spread's trim box.
