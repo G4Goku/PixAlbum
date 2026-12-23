@@ -7,6 +7,7 @@ use album_catalog::{Project, ProjectInfo, RecentProject, looks_cloud_synced};
 use album_core::{Error, IpcError};
 use tauri::{AppHandle, Manager, State};
 
+use super::albums::close_album;
 use crate::state::AppState;
 
 const APP_TITLE: &str = "PixAlbum";
@@ -49,6 +50,7 @@ pub async fn project_close(app: AppHandle, state: State<'_, AppState>) -> Result
     // Imports and previews belong to the project; they stop at their next checkpoint.
     state.jobs().cancel_all();
     state.previews().set_project(None);
+    close_album(&state);
     let closed = state.project().take();
     state.marks().clear();
     if let Some(project) = closed {
@@ -92,6 +94,8 @@ fn activate(app: &AppHandle, state: &AppState, project: Project) -> Result<Proje
     }
     set_title(app, Some(&info.name));
     state.jobs().cancel_all();
+    // The open album belongs to the project being replaced.
+    close_album(state);
     let previews = state.previews();
     previews.set_project(Some((info.path.clone(), project.catalog_path())));
     *state.project() = Some(project);

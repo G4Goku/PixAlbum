@@ -51,6 +51,7 @@ struct HistoryFile {
     history: History,
 }
 
+#[derive(Debug, Clone)]
 pub struct AlbumStore {
     root: PathBuf,
 }

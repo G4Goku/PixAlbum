@@ -48,7 +48,7 @@ export const PAGES: readonly PageInfo[] = [
     heading: "Design the album",
     body: "Build spreads by hand from event templates, or let Auto Build draft the whole album from your picks and refine it from there.",
     action: "New album",
-    actionNote: "Albums arrive after the library.",
+    actionNote: "Open a project first.",
   },
   {
     id: "export",

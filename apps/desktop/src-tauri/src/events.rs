@@ -64,3 +64,12 @@ pub struct SidecarProblemEvent {
     /// Why the first one failed, with its path.
     pub message: String,
 }
+
+/// The saver wrote an album, or could not. The UI shows "Saved" once `revision` is the one it
+/// shows; `problem` explains a failed write (the next change tries again).
+#[derive(Debug, Clone, Serialize, Type, Event)]
+pub struct AlbumSavedEvent {
+    pub id: String,
+    pub revision: u32,
+    pub problem: Option<String>,
+}

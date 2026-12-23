@@ -90,10 +90,41 @@ export const commands = {
 	mcpSetEnabled: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<McpInfo_Serialize>("mcp_set_enabled", { enabled }, options),
 	/** Makes a new token. Claude Code needs the new command. */
 	mcpNewToken: (options?: InvokeOptions) => __TAURI_INVOKE<McpInfo_Serialize>("mcp_new_token", undefined, options),
+	/** The project's albums, last changed first. */
+	albumsList: (options?: InvokeOptions) => __TAURI_INVOKE<AlbumSummary_Serialize[]>("albums_list", undefined, options),
+	/** Creates an album in the open project and opens it. */
+	albumCreate: (spec: NewAlbum, options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_create", { spec }, options),
+	/** Opens an album; the open one, if any, is saved and closed first. */
+	albumOpen: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_open", { id }, options),
+	/** The open album, or `null` when none is open. */
+	albumCurrent: (options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize | null>("album_current", undefined, options),
+	/** Saves and closes the open album. */
+	albumClose: (options?: InvokeOptions) => __TAURI_INVOKE<null>("album_close", undefined, options),
+	/** Applies `edits` as one undoable step, named `label` or after the first edit. */
+	albumEdit: (edits: Edit_Deserialize[], label: string | null, options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_edit", { edits, label }, options),
+	albumUndo: (options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_undo", undefined, options),
+	albumRedo: (options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_redo", undefined, options),
+	/** Deletes an album. A last version stays in the project, so it can be recovered. */
+	albumDelete: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("album_delete", { id }, options),
+	/** Saved versions of the open album, newest first. */
+	albumVersions: (options?: InvokeOptions) => __TAURI_INVOKE<VersionInfo[]>("album_versions", undefined, options),
+	/** Saves the open album as a named version; returns the versions, newest first. */
+	albumVersionSave: (label: string, options?: InvokeOptions) => __TAURI_INVOKE<VersionInfo[]>("album_version_save", { label }, options),
+	/** Makes the open album match a version, as one step that Undo takes back. */
+	albumVersionRestore: (file: string, options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_version_restore", { file }, options),
+	/** Built-in print sizes, then the user's own. */
+	presetsList: (options?: InvokeOptions) => __TAURI_INVOKE<Preset[]>("presets_list", undefined, options),
+	/** Saves a size of the user's own (a new id when it has none of theirs) and returns it. */
+	presetSave: (preset: Preset, options?: InvokeOptions) => __TAURI_INVOKE<Preset>("preset_save", { preset }, options),
+	/** Deletes a size of the user's own. Albums keep their copy of it. */
+	presetDelete: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("preset_delete", { id }, options),
+	/** Event types and style families for the New album wizard. */
+	albumCatalog: (options?: InvokeOptions) => __TAURI_INVOKE<AlbumCatalog>("album_catalog", undefined, options),
 };
 
 /** Events */
 export const events = {
+	albumSavedEvent: makeEvent<AlbumSavedEvent_Serialize, AlbumSavedEvent_Deserialize>("album-saved-event"),
 	filesCheckedEvent: makeEvent<FilesCheckedEvent, FilesCheckedEvent>("files-checked-event"),
 	jobProgressEvent: makeEvent<JobProgressEvent, JobProgressEvent>("job-progress-event"),
 	libraryChangedEvent: makeEvent<LibraryChangedEvent, LibraryChangedEvent>("library-changed-event"),
@@ -139,6 +170,142 @@ export const tauriEvents = {
 };
 
 /* Types */
+export type Album = Album_Serialize | Album_Deserialize;
+
+/**  Both lists, for the New album wizard. */
+export type AlbumCatalog = {
+	events: EventType[],
+	styles: StyleFamily[],
+};
+
+/**
+ *  The saver wrote an album, or could not. The UI shows "Saved" once `revision` is the one it
+ *  shows; `problem` explains a failed write (the next change tries again).
+ */
+export type AlbumSavedEvent = AlbumSavedEvent_Serialize | AlbumSavedEvent_Deserialize;
+
+/**
+ *  The saver wrote an album, or could not. The UI shows "Saved" once `revision` is the one it
+ *  shows; `problem` explains a failed write (the next change tries again).
+ */
+export type AlbumSavedEvent_Deserialize = {
+	id: string,
+	revision: number,
+	problem?: string | null,
+};
+
+/**
+ *  The saver wrote an album, or could not. The UI shows "Saved" once `revision` is the one it
+ *  shows; `problem` explains a failed write (the next change tries again).
+ */
+export type AlbumSavedEvent_Serialize = {
+	id: string,
+	revision: number,
+	problem: string | null,
+};
+
+/**  What the album list shows. */
+export type AlbumSummary = AlbumSummary_Serialize | AlbumSummary_Deserialize;
+
+/**  What the album list shows. */
+export type AlbumSummary_Deserialize = {
+	id: string,
+	name: string,
+	event: string,
+	style: string,
+	preset: Preset,
+	spreads: number,
+	modifiedMs: number | null,
+	/**  Set when the file cannot be read; opening it recovers the latest version. */
+	problem?: string | null,
+};
+
+/**  What the album list shows. */
+export type AlbumSummary_Serialize = {
+	id: string,
+	name: string,
+	event: string,
+	style: string,
+	preset: Preset,
+	spreads: number,
+	modifiedMs: number | null,
+	/**  Set when the file cannot be read; opening it recovers the latest version. */
+	problem: string | null,
+};
+
+/**  The open album and what Undo and Redo would do next. */
+export type AlbumView = AlbumView_Serialize | AlbumView_Deserialize;
+
+/**  The open album and what Undo and Redo would do next. */
+export type AlbumView_Deserialize = {
+	album: Album_Deserialize,
+	undo?: string | null,
+	redo?: string | null,
+	/**  Every change is on disk. */
+	saved: boolean,
+	/**
+	 *  What the call just did: "Added 2 spreads", "Undone: Added 2 spreads". `None` when it
+	 *  changed nothing.
+	 */
+	message?: string | null,
+	/**  Something the user should know about the album, such as a recovery from a version. */
+	notice?: string | null,
+};
+
+/**  The open album and what Undo and Redo would do next. */
+export type AlbumView_Serialize = {
+	album: Album_Serialize,
+	undo: string | null,
+	redo: string | null,
+	/**  Every change is on disk. */
+	saved: boolean,
+	/**
+	 *  What the call just did: "Added 2 spreads", "Undone: Added 2 spreads". `None` when it
+	 *  changed nothing.
+	 */
+	message: string | null,
+	/**  Something the user should know about the album, such as a recovery from a version. */
+	notice: string | null,
+};
+
+export type Album_Deserialize = {
+	schema: number,
+	id: string,
+	name: string,
+	/**  Event type id from the catalog (`"wedding-kerala"`), or `"other"`. */
+	event: string,
+	/**  Style family id (`"minimal-classic"`); styles shape templates from Step 7. */
+	style: string,
+	/**  A full copy, so editing or deleting a preset never moves a designed album. */
+	preset: Preset,
+	spreads: Spread_Deserialize[],
+	/**  The id the next spread or element gets. */
+	nextId: number,
+	/**  Counts changes; the saved undo history records the revision it belongs to. */
+	revision: number,
+	createdMs: number | null,
+	modifiedMs: number | null,
+};
+
+export type Album_Serialize = {
+	schema: number,
+	id: string,
+	name: string,
+	/**  Event type id from the catalog (`"wedding-kerala"`), or `"other"`. */
+	event: string,
+	/**  Style family id (`"minimal-classic"`); styles shape templates from Step 7. */
+	style: string,
+	/**  A full copy, so editing or deleting a preset never moves a designed album. */
+	preset: Preset,
+	spreads: Spread_Serialize[],
+	/**  The id the next spread or element gets. */
+	nextId: number,
+	/**  Counts changes; the saved undo history records the revision it belongs to. */
+	revision: number,
+	createdMs: number | null,
+	modifiedMs: number | null,
+};
+
 export type AppInfo = {
 	name: string,
 	version: string,
@@ -146,6 +313,20 @@ export type AppInfo = {
 	os: string,
 	arch: string,
 };
+
+export type Background = 
+/**  A flat colour, `#RRGGBB`. */
+{ kind: "color"; color: string };
+
+export type Binding = 
+/**  Thick pages that open flat; photos may cross the fold. */
+"layflat" | 
+/**  Mounted prints on board, flat but with a visible fold. */
+"flushMount" | 
+/**  Printed and bound like a book; the fold eats into the spread. */
+"pressBook" | 
+/**  One printed sheet per spread, folded in the middle. */
+"sheet";
 
 export type BuildProfile = "debug" | "release";
 
@@ -175,12 +356,80 @@ export type CameraInfo_Serialize = {
 	last: string | null,
 };
 
+export type ColorSpace = "srgb" | "adobeRgb";
+
+/**
+ *  Which part of the upright photo shows: the centre (0–1 across and down) and the zoom
+ *  (1 = just fills the frame).
+ */
+export type Crop = {
+	cx: number | null,
+	cy: number | null,
+	zoom: number | null,
+};
+
+export type Edit = Edit_Serialize | Edit_Deserialize;
+
+export type Edit_Deserialize = { op: "rename"; name: string } | 
+/**  Adds `count` blank spreads before position `at` (0-based; past the end appends). */
+{ op: "addSpreads"; at: number; count: number } | 
+/**  Puts these spreads in before position `at`. Their ids must not be in use. */
+{ op: "insertSpreads"; at: number; spreads: Spread_Deserialize[] } | { op: "removeSpreads"; ids: number[] } | 
+/**  Copies the spreads (with new ids) right after the last of them. */
+{ op: "duplicateSpreads"; ids: number[] } | 
+/**  Moves the spreads, in album order, so the first of them lands at position `to`. */
+{ op: "moveSpreads"; ids: number[]; to: number } | 
+/**  Puts all spreads in this order (every id once). */
+{ op: "reorder"; order: number[] } | { op: "setBackground"; spread: number; background: Background } | { op: "setStyle"; style: string } | 
+/**  Replaces the whole album (restoring a version). Its id stays; ids never go backwards. */
+{ op: "replaceAll"; album: Album_Deserialize };
+
+export type Edit_Serialize = { op: "rename"; name: string } | 
+/**  Adds `count` blank spreads before position `at` (0-based; past the end appends). */
+{ op: "addSpreads"; at: number; count: number } | 
+/**  Puts these spreads in before position `at`. Their ids must not be in use. */
+{ op: "insertSpreads"; at: number; spreads: Spread_Serialize[] } | { op: "removeSpreads"; ids: number[] } | 
+/**  Copies the spreads (with new ids) right after the last of them. */
+{ op: "duplicateSpreads"; ids: number[] } | 
+/**  Moves the spreads, in album order, so the first of them lands at position `to`. */
+{ op: "moveSpreads"; ids: number[]; to: number } | 
+/**  Puts all spreads in this order (every id once). */
+{ op: "reorder"; order: number[] } | { op: "setBackground"; spread: number; background: Background } | { op: "setStyle"; style: string } | 
+/**  Replaces the whole album (restoring a version). Its id stays; ids never go backwards. */
+{ op: "replaceAll"; album: Album_Serialize };
+
+export type Element = Element_Serialize | Element_Deserialize;
+
+export type Element_Deserialize = {
+	kind: "photo",
+} & PhotoFrame_Deserialize | {
+	kind: "text",
+} & TextBox_Deserialize | {
+	kind: "shape",
+} & Shape_Deserialize;
+
+export type Element_Serialize = {
+	kind: "photo",
+} & PhotoFrame_Serialize | {
+	kind: "text",
+} & TextBox_Serialize | {
+	kind: "shape",
+} & Shape_Serialize;
+
 /**  Stable, machine-readable error codes. The UI and MCP clients branch on these, never on text. */
 export type ErrorCode = "io" | "invalid_input" | "not_found" | 
 /**  The target already exists or the current state does not allow the action. */
 "conflict" | 
 /**  A file type or feature this version cannot handle yet. */
 "unsupported" | "internal";
+
+export type EventType = {
+	id: string,
+	group: string,
+	name: string,
+};
+
+export type FileFormat = { kind: "jpeg"; quality: number } | { kind: "tiff" } | { kind: "pdf" };
 
 /**  How many of the project's photos cannot be found, after a file check or a relink. */
 export type FilesCheckedEvent = {
@@ -364,6 +613,15 @@ export type NameMatch = {
 	repeated: string[],
 };
 
+/**  What a new album starts from. */
+export type NewAlbum = {
+	name: string,
+	event: string,
+	style: string,
+	preset: Preset,
+	spreads: number,
+};
+
 /**
  *  The photos of one list, as parallel columns: index `i` of every vector is one photo. Columns
  *  keep 10,000 photos to a small message.
@@ -381,6 +639,34 @@ export type PhotoColumns = {
 	state: number[],
 	/**  Ids of the listed photos whose files cannot be found (usually none, so not a column). */
 	missing: number[],
+};
+
+export type PhotoFrame = PhotoFrame_Serialize | PhotoFrame_Deserialize;
+
+export type PhotoFrame_Deserialize = {
+	id: number,
+	rect: Rect,
+	/**  Degrees, clockwise. */
+	rotation?: number | null,
+	/**  Empty frames are placeholders. */
+	photo?: PhotoRef | null,
+	crop?: Crop,
+	border?: Stroke | null,
+	radiusMm?: number | null,
+	opacity?: number | null,
+};
+
+export type PhotoFrame_Serialize = {
+	id: number,
+	rect: Rect,
+	/**  Degrees, clockwise. */
+	rotation: number | null,
+	/**  Empty frames are placeholders. */
+	photo: PhotoRef | null,
+	crop: Crop,
+	border: Stroke | null,
+	radiusMm: number | null,
+	opacity: number | null,
 };
 
 /**  What the loupe's info panel shows about one photo. */
@@ -432,11 +718,50 @@ export type PhotoInfo_Serialize = {
 	missing: boolean,
 };
 
+/**
+ *  A catalog photo: its id in this project and its fingerprint, so it can be found again if the
+ *  catalog is rebuilt.
+ */
+export type PhotoRef = {
+	id: number,
+	fp: string,
+};
+
 export type PhotoSort = 
 /**  Capture time; photos without one go last. */
 "time" | "name" | "rating" | 
 /**  Import order. */
 "imported";
+
+export type Preset = {
+	id: string,
+	name: string,
+	group: PresetGroup,
+	binding: Binding,
+	/**  One page, trimmed. */
+	page: Size,
+	/**  2 for facing pages (books, sheets folding in the middle), 1 for single pages. */
+	pagesPerSpread: number,
+	bleedMm: number | null,
+	/**  Keep text and faces this far inside the trim. */
+	safeMm: number | null,
+	/**  Keep important content this far from the fold, on each side. */
+	gutterMm: number | null,
+	dpi: number,
+	color: ColorSpace,
+	file: FileFormat,
+	/**  Export file names: `{album}`, `{spread}` or `{page}`, with an optional width (`{spread:02}`). */
+	naming: string,
+	unit: Unit,
+};
+
+export type PresetGroup = "square" | "portrait" | "landscape" | 
+/**  A-series paper sizes. */
+"paper" | 
+/**  Indian sheet albums (12×36 and friends). */
+"sheet" | "magazine" | 
+/**  Made by the user. */
+"custom";
 
 /**  Previews and thumbnails of these photos are ready: the UI can swap in the real images. */
 export type PreviewsReadyEvent = {
@@ -461,6 +786,14 @@ export type RecentProject = {
 	exists: boolean,
 };
 
+/**  A rectangle in millimetres, from the top-left of the spread's trim box. */
+export type Rect = {
+	x: number | null,
+	y: number | null,
+	w: number | null,
+	h: number | null,
+};
+
 export type Settings = Settings_Serialize | Settings_Deserialize;
 
 export type Settings_Deserialize = {
@@ -481,6 +814,28 @@ export type Settings_Serialize = {
 	xmpWriteBack: boolean,
 };
 
+export type Shape = Shape_Serialize | Shape_Deserialize;
+
+export type ShapeKind = "rectangle" | "ellipse" | "line";
+
+export type Shape_Deserialize = {
+	id: number,
+	rect: Rect,
+	rotation?: number | null,
+	shape: ShapeKind,
+	fill?: string | null,
+	stroke?: Stroke | null,
+};
+
+export type Shape_Serialize = {
+	id: number,
+	rect: Rect,
+	rotation: number | null,
+	shape: ShapeKind,
+	fill: string | null,
+	stroke: Stroke | null,
+};
+
 /**
  *  Some XMP sidecars could not be written (only when write-back is on). The marks are saved in
  *  the project either way.
@@ -489,6 +844,71 @@ export type SidecarProblemEvent = {
 	failed: number,
 	/**  Why the first one failed, with its path. */
 	message: string,
+};
+
+export type Size = {
+	w: number | null,
+	h: number | null,
+};
+
+export type Spread = Spread_Serialize | Spread_Deserialize;
+
+export type Spread_Deserialize = {
+	id: number,
+	background: Background,
+	elements?: Element_Deserialize[],
+	/**  The template it was laid out from (Step 7). */
+	template?: string | null,
+	/**  The story chapter it belongs to (Step 7). */
+	chapter?: string | null,
+};
+
+export type Spread_Serialize = {
+	id: number,
+	background: Background,
+	elements: Element_Serialize[],
+	/**  The template it was laid out from (Step 7). */
+	template?: string,
+	/**  The story chapter it belongs to (Step 7). */
+	chapter?: string,
+};
+
+export type Stroke = {
+	widthMm: number | null,
+	color: string,
+};
+
+export type StyleFamily = {
+	id: string,
+	name: string,
+	/**  One line on how it looks. */
+	look: string,
+};
+
+export type TextAlign = "left" | "center" | "right";
+
+export type TextBox = TextBox_Serialize | TextBox_Deserialize;
+
+export type TextBox_Deserialize = {
+	id: number,
+	rect: Rect,
+	rotation?: number | null,
+	text: string,
+	font: string,
+	sizePt: number | null,
+	color: string,
+	align?: TextAlign,
+};
+
+export type TextBox_Serialize = {
+	id: number,
+	rect: Rect,
+	rotation: number | null,
+	text: string,
+	font: string,
+	sizePt: number | null,
+	color: string,
+	align: TextAlign,
 };
 
 /**  How to line up one camera with another from two photos of the same moment. */
@@ -501,6 +921,17 @@ export type TimeShift = {
 	changeS: number,
 	/**  Its photos, all of which move. */
 	photos: number,
+};
+
+export type Unit = "in" | "mm" | "cm";
+
+export type VersionInfo = {
+	/**  The file name, which identifies the version. */
+	file: string,
+	label: string,
+	createdMs: number | null,
+	auto: boolean,
+	spreads: number,
 };
 
 /* Tauri Specta runtime */

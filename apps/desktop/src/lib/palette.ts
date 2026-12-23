@@ -1,8 +1,14 @@
 import type { PageId } from "../store/ui";
 import { PAGES } from "./pages";
 
-export type PaletteGroup = "Photos" | "Project" | "Go to" | "App";
-export const PALETTE_GROUPS: readonly PaletteGroup[] = ["Photos", "Project", "Go to", "App"];
+export type PaletteGroup = "Photos" | "Album" | "Project" | "Go to" | "App";
+export const PALETTE_GROUPS: readonly PaletteGroup[] = [
+  "Photos",
+  "Album",
+  "Project",
+  "Go to",
+  "App",
+];
 
 export interface PaletteCommand {
   id: string;

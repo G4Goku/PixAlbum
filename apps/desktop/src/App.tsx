@@ -9,10 +9,13 @@ import { StatusBar } from "./components/StatusBar";
 import { loadAppInfo, openLogFolder, perfNote, reportReady } from "./lib/app";
 import { pageById } from "./lib/pages";
 import { buildPaletteCommands } from "./lib/palette";
+import { buildAlbumCommands } from "./lib/paletteDesign";
 import { buildPhotoCommands } from "./lib/palettePhotos";
 import { measureGrid } from "./lib/scrollBench";
 import { useShortcuts } from "./lib/shortcuts";
+import { DesignPage } from "./pages/design/DesignPage";
 import { LibraryPage } from "./pages/library/LibraryPage";
+import { followAlbums, useAlbum } from "./store/album";
 import { followFiles } from "./store/files";
 import { followJobs } from "./store/jobs";
 import { followLibrary, followPreviews, useLibrary } from "./store/library";
@@ -33,6 +36,12 @@ export function App() {
   const hasPhotos = usePhotos((s) => (s.list?.ids.length ?? 0) > 0);
   const undoLabel = useMarks((s) => s.undoLabel);
   const redoLabel = useMarks((s) => s.redoLabel);
+  const albums = useAlbum((s) => s.list);
+  const albumId = useAlbum((s) => s.view?.album.id ?? null);
+  const albumName = useAlbum((s) => s.view?.album.name ?? null);
+  const albumUndo = useAlbum((s) => s.view?.undo ?? null);
+  const albumRedo = useAlbum((s) => s.view?.redo ?? null);
+  const spreadsSelected = useAlbum((s) => s.selection.length > 0);
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -66,6 +75,7 @@ export function App() {
     follow(followPreviews, "preview updates");
     follow(() => followMarks(setNotice), "marks");
     follow(followFiles, "photo files");
+    follow(followAlbums, "album saving");
     return () => {
       unmounted = true;
       for (const stop of stops) stop();
@@ -84,6 +94,12 @@ export function App() {
     };
     const photos = usePhotos.getState;
     const marks = useMarks.getState;
+    const album = useAlbum.getState;
+    const toDesign = (then: () => void) => () => {
+      goTo("design");
+      then();
+    };
+    const onDesign = page === "design";
     const photoCommands =
       projectName && hasPhotos
         ? buildPhotoCommands({
@@ -106,6 +122,31 @@ export function App() {
             }),
           })
         : [];
+    // Ctrl+Z belongs to the album on the Design page, so marks' undo shows no shortcut there.
+    const photoList = onDesign
+      ? photoCommands.map((c) =>
+          c.id === "photos.undo" || c.id === "photos.redo" ? { ...c, shortcut: undefined } : c,
+        )
+      : photoCommands;
+    const albumCommands = projectName
+      ? buildAlbumCommands({
+          newAlbum: toDesign(() => album().setDialog("wizard")),
+          albums: albums ?? [],
+          openAlbum: (id) => toDesign(() => void album().open(id))(),
+          open: albumId && albumName ? { id: albumId, name: albumName } : null,
+          undoLabel: albumUndo,
+          redoLabel: albumRedo,
+          undo: toDesign(() => void album().undo()),
+          redo: toDesign(() => void album().redo()),
+          hasSelection: spreadsSelected,
+          addSpread: toDesign(() => void album().addSpread()),
+          duplicate: toDesign(() => void album().duplicateSelected()),
+          remove: toDesign(() => void album().deleteSelected()),
+          versions: toDesign(() => album().setDialog("versions")),
+          closeAlbum: toDesign(() => void album().close()),
+          keys: onDesign,
+        })
+      : [];
     const appCommands = buildPaletteCommands({
       goTo,
       openSettings: () => setSettingsOpen(true),
@@ -118,14 +159,36 @@ export function App() {
       projectName,
       recent: recent.filter((r) => r.exists),
     });
-    return [...photoCommands, ...appCommands];
-  }, [goTo, setSettingsOpen, openLogs, projectName, recent, hasPhotos, undoLabel, redoLabel]);
+    return [...photoList, ...albumCommands, ...appCommands];
+  }, [
+    goTo,
+    setSettingsOpen,
+    openLogs,
+    projectName,
+    recent,
+    hasPhotos,
+    undoLabel,
+    redoLabel,
+    page,
+    albums,
+    albumId,
+    albumName,
+    albumUndo,
+    albumRedo,
+    spreadsSelected,
+  ]);
 
   return (
     <div className="grid h-screen grid-cols-[13.5rem_1fr] grid-rows-[1fr_auto] bg-canvas text-ink">
       <Sidebar />
       <main className="min-w-0 overflow-auto">
-        {page === "library" ? <LibraryPage /> : <EmptyPage page={pageById(page)} />}
+        {page === "library" ? (
+          <LibraryPage />
+        ) : page === "design" ? (
+          <DesignPage />
+        ) : (
+          <EmptyPage page={pageById(page)} />
+        )}
       </main>
       <StatusBar info={info} project={project} notice={notice} />
       <CommandPalette commands={commands} />

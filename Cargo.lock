@@ -2810,6 +2810,7 @@ version = "0.1.0"
 dependencies = [
  "album-catalog",
  "album-core",
+ "album-doc",
  "album-jobs",
  "album-library",
  "album-mcp",

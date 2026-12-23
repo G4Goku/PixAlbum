@@ -10,18 +10,20 @@ mod state;
 use std::sync::Arc;
 
 use album_catalog::{RecentList, SettingsFile};
+use album_doc::{Saver, UserPresets};
 use album_jobs::{Jobs, Pool, default_threads};
 use album_library::{Previews, SidecarWriter};
 use commands::{
-    app as app_cmd, cameras, files, jobs, library, marks, mcp as mcp_cmd, photos, project,
+    album_versions, albums, app as app_cmd, cameras, files, jobs, library, marks, mcp as mcp_cmd,
+    photos, project,
 };
 use events::{
-    FilesCheckedEvent, JobProgressEvent, LibraryChangedEvent, MarksChangedEvent,
+    AlbumSavedEvent, FilesCheckedEvent, JobProgressEvent, LibraryChangedEvent, MarksChangedEvent,
     PreviewsReadyEvent, SidecarProblemEvent,
 };
 use mcp::McpServer;
-use state::AppState;
-use tauri::{AppHandle, Manager};
+use state::{AlbumServices, AppState};
+use tauri::{AppHandle, Manager, RunEvent};
 use tauri_specta::{Builder, Event, collect_commands, collect_events};
 
 /// Where the generated TypeScript bindings live (`@pixalbum/bindings`).
@@ -67,6 +69,22 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             mcp_cmd::mcp_info,
             mcp_cmd::mcp_set_enabled,
             mcp_cmd::mcp_new_token,
+            albums::albums_list,
+            albums::album_create,
+            albums::album_open,
+            albums::album_current,
+            albums::album_close,
+            albums::album_edit,
+            albums::album_undo,
+            albums::album_redo,
+            albums::album_delete,
+            album_versions::album_versions,
+            album_versions::album_version_save,
+            album_versions::album_version_restore,
+            album_versions::presets_list,
+            album_versions::preset_save,
+            album_versions::preset_delete,
+            album_versions::album_catalog,
         ])
         .events(collect_events![
             JobProgressEvent,
@@ -74,7 +92,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             FilesCheckedEvent,
             PreviewsReadyEvent,
             MarksChangedEvent,
-            SidecarProblemEvent
+            SidecarProblemEvent,
+            AlbumSavedEvent
         ])
 }
 
@@ -128,12 +147,20 @@ pub fn run() {
                 responder.respond(protocol::respond(&app, &request));
             });
         })
-        .run(tauri::generate_context!())
-        .expect("error while running PixAlbum");
+        .build(tauri::generate_context!())
+        .expect("error while building PixAlbum")
+        .run(|app, event| {
+            if let RunEvent::Exit = event
+                && let Some(state) = app.try_state::<AppState>()
+            {
+                // The last album change reaches the disk before the process ends.
+                albums::close_album(&state);
+            }
+        });
 }
 
 /// Recent projects, settings, background jobs (reported to the UI), preview making on a shared
-/// pool, and the XMP sidecar writer.
+/// pool, the XMP sidecar writer, the album saver and the user's print sizes.
 fn app_state(app: &AppHandle) -> tauri::Result<AppState> {
     let config_dir = app.path().app_config_dir()?;
     let recent_file = config_dir.join("recent-projects.json");
@@ -169,12 +196,36 @@ fn app_state(app: &AppHandle) -> tauri::Result<AppState> {
             tracing::warn!(%err, "could not tell the UI about sidecar problems");
         }
     }))?;
+    let handle = app.clone();
+    let saver = Saver::start(Arc::new(
+        move |id: &str, revision: u32, result: &album_doc::Result<()>| {
+            if result.is_ok()
+                && let Some(state) = handle.try_state::<AppState>()
+                && let Some(open) = state.album().as_mut()
+                && open.session.album().id == id
+            {
+                open.session.mark_saved(revision);
+            }
+            let event = AlbumSavedEvent {
+                id: id.to_owned(),
+                revision,
+                problem: result.as_ref().err().map(ToString::to_string),
+            };
+            if let Err(err) = event.emit(&handle) {
+                tracing::warn!(%err, "could not tell the UI an album was saved");
+            }
+        },
+    ))?;
     Ok(AppState::new(
         RecentList::load(recent_file),
         SettingsFile::load(config_dir.join("settings.json")),
         jobs,
         previews,
         sidecars,
+        AlbumServices {
+            saver,
+            presets: UserPresets::new(config_dir.join("presets.json")),
+        },
         cache_dir,
     ))
 }

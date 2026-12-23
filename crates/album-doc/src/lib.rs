@@ -10,6 +10,7 @@ mod history;
 mod migrate;
 mod model;
 mod preset;
+mod saver;
 mod session;
 mod store;
 #[cfg(test)]
@@ -31,6 +32,7 @@ pub use model::{
 pub use preset::{
     Binding, ColorSpace, FileFormat, Preset, PresetGroup, Size, Unit, builtin_presets,
 };
+pub use saver::{OnSaved, Saver, now_ms};
 pub use session::AlbumSession;
 pub use store::{AlbumStore, AlbumSummary, Opened};
 pub use user_presets::UserPresets;

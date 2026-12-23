@@ -9,7 +9,8 @@ export function PageHeader({
   context,
   actions,
 }: {
-  title: string;
+  /** The page name, or something richer such as an editable album name. */
+  title: ReactNode;
   context?: ReactNode;
   /** Buttons for this page, left of the palette button. */
   actions?: ReactNode;

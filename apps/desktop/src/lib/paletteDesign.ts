@@ -1,0 +1,69 @@
+import type { PaletteCommand } from "./palette";
+
+export interface AlbumActions {
+  newAlbum: () => void;
+  /** The project's albums, last changed first. */
+  albums: readonly { id: string; name: string }[];
+  openAlbum: (id: string) => void;
+  /** The open album, or null on the album list. */
+  open: { id: string; name: string } | null;
+  undoLabel: string | null;
+  redoLabel: string | null;
+  undo: () => void;
+  redo: () => void;
+  hasSelection: boolean;
+  addSpread: () => void;
+  duplicate: () => void;
+  remove: () => void;
+  versions: () => void;
+  closeAlbum: () => void;
+  /** The Design page's keys work now, so their shortcuts are shown. */
+  keys: boolean;
+}
+
+const ALBUMS_IN_PALETTE = 5;
+
+/** The palette's Album group, offered while a project is open. */
+export function buildAlbumCommands(a: AlbumActions): PaletteCommand[] {
+  const cmd = (
+    id: string,
+    label: string,
+    run: () => void,
+    shortcut?: string,
+    keywords?: string[],
+  ): PaletteCommand => ({
+    id: `album.${id}`,
+    group: "Album",
+    label,
+    run,
+    shortcut: a.keys ? shortcut : undefined,
+    keywords,
+  });
+
+  const list = a.albums
+    .filter((album) => album.id !== a.open?.id)
+    .slice(0, ALBUMS_IN_PALETTE)
+    .map((album, i) =>
+      cmd(`open.${i}`, `Open ${album.name}`, () => a.openAlbum(album.id), undefined, ["album"]),
+    );
+  const create = cmd("new", "New album", a.newAlbum, undefined, ["create", "book", "event"]);
+  if (!a.open) return [create, ...list];
+
+  const commands: PaletteCommand[] = [];
+  if (a.undoLabel) commands.push(cmd("undo", `Undo: ${a.undoLabel}`, a.undo, "Mod+Z"));
+  if (a.redoLabel) commands.push(cmd("redo", `Redo: ${a.redoLabel}`, a.redo, "Mod+Shift+Z"));
+  commands.push(cmd("spread.add", "Add spread", a.addSpread, undefined, ["page", "insert"]));
+  if (a.hasSelection) {
+    commands.push(
+      cmd("spread.duplicate", "Duplicate selected spreads", a.duplicate, "Mod+D", ["copy"]),
+      cmd("spread.delete", "Delete selected spreads", a.remove, "Delete", ["remove"]),
+    );
+  }
+  commands.push(
+    cmd("versions", "Show versions", a.versions, undefined, ["history", "restore", "save version"]),
+    cmd("close", `Close ${a.open.name}`, a.closeAlbum, undefined, ["all albums", "album list"]),
+    create,
+    ...list,
+  );
+  return commands;
+}
