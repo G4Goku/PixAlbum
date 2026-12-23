@@ -131,7 +131,10 @@ export async function deleteSelected(): Promise<void> {
 export async function duplicateSelected(): Promise<void> {
   const chosen = selectedElements();
   if (chosen.length === 0) return;
-  await addElements(copies(chosen, DUPLICATE_OFFSET), `Duplicated ${subject(chosen)}`);
+  await addElements(
+    copies(chosen, DUPLICATE_OFFSET, shownElements()),
+    `Duplicated ${subject(chosen)}`,
+  );
 }
 
 const STACK_LABEL: Record<Stack, string> = {

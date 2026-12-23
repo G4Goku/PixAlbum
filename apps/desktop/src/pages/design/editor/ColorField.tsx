@@ -8,12 +8,14 @@ export function ColorField({
   label,
   value,
   swatches,
+  disabled,
   onPreview,
   onChange,
 }: {
   label: string;
   value: string;
   swatches: readonly string[];
+  disabled?: boolean;
   onPreview: (color: string) => void;
   onChange: (color: string) => void;
 }) {
@@ -35,20 +37,22 @@ export function ColorField({
         ref={ref}
         type="color"
         aria-label={label}
+        disabled={disabled}
         value={value.toLowerCase()}
         onChange={(e) => onPreview(e.target.value.toUpperCase())}
-        className="h-6 w-8 shrink-0 cursor-pointer rounded border border-line bg-transparent p-0"
+        className="h-6 w-8 shrink-0 cursor-pointer rounded border border-line bg-transparent p-0 disabled:cursor-not-allowed disabled:opacity-40"
       />
       <div className="flex flex-wrap gap-1">
         {swatches.map((c) => (
           <button
             key={c}
             type="button"
+            disabled={disabled}
             title={`${c}, from this spread's photos`}
             aria-label={`${label} ${c}`}
             onClick={() => onChange(c)}
             style={{ background: c }}
-            className="size-4 rounded-sm border border-line hover:outline hover:outline-gold"
+            className="size-4 rounded-sm border border-line hover:outline hover:outline-gold disabled:opacity-40 disabled:hover:outline-none"
           />
         ))}
       </div>

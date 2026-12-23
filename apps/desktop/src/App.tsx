@@ -14,6 +14,7 @@ import { buildPhotoCommands } from "./lib/palettePhotos";
 import { measureGrid } from "./lib/scrollBench";
 import { useShortcuts } from "./lib/shortcuts";
 import { DesignPage } from "./pages/design/DesignPage";
+import { useSpreadCommands } from "./pages/design/editor/useSpreadCommands";
 import { LibraryPage } from "./pages/library/LibraryPage";
 import { followAlbums, useAlbum } from "./store/album";
 import { followFiles } from "./store/files";
@@ -42,6 +43,7 @@ export function App() {
   const albumUndo = useAlbum((s) => s.view?.undo ?? null);
   const albumRedo = useAlbum((s) => s.view?.redo ?? null);
   const spreadsSelected = useAlbum((s) => s.selection.length > 0);
+  const spreadCommands = useSpreadCommands(page === "design");
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -159,7 +161,7 @@ export function App() {
       projectName,
       recent: recent.filter((r) => r.exists),
     });
-    return [...photoList, ...albumCommands, ...appCommands];
+    return [...photoList, ...spreadCommands, ...albumCommands, ...appCommands];
   }, [
     goTo,
     setSettingsOpen,
@@ -176,6 +178,7 @@ export function App() {
     albumUndo,
     albumRedo,
     spreadsSelected,
+    spreadCommands,
   ]);
 
   return (

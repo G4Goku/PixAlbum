@@ -13,8 +13,8 @@ export function CommandPalette({ commands }: { commands: PaletteCommand[] }) {
       onOpenChange={setOpen}
       label="Command palette"
       loop
-      overlayClassName="fixed inset-0 bg-black/55"
-      contentClassName="fixed top-[16vh] left-1/2 w-[min(34rem,92vw)] -translate-x-1/2 overflow-hidden rounded-xl border border-line bg-raised shadow-[0_24px_64px_rgba(0,0,0,0.55)]"
+      overlayClassName="fixed inset-0 z-50 bg-black/55"
+      contentClassName="fixed top-[16vh] left-1/2 z-50 w-[min(34rem,92vw)] -translate-x-1/2 overflow-hidden rounded-xl border border-line bg-raised shadow-[0_24px_64px_rgba(0,0,0,0.55)]"
     >
       <Command.Input
         placeholder="Go to a page or run a command"

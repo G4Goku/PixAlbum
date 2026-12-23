@@ -1,0 +1,87 @@
+import type { DrawTool } from "./editor/create";
+import type { PaletteCommand } from "./palette";
+
+/** What the open spread allows now. */
+export interface SpreadState {
+  /** Selected elements. */
+  selected: number;
+  canGroup: boolean;
+  /** Some selected element is in a group. */
+  grouped: boolean;
+  allLocked: boolean;
+  allHidden: boolean;
+  canPaste: boolean;
+  canPasteStyle: boolean;
+  /** What the panel left of the canvas lists. */
+  tab: "photos" | "layers";
+}
+
+export interface SpreadActions {
+  tool: (tool: DrawTool) => void;
+  selectAll: () => void;
+  copy: () => void;
+  cut: () => void;
+  paste: () => void;
+  duplicate: () => void;
+  remove: () => void;
+  group: () => void;
+  ungroup: () => void;
+  lock: () => void;
+  hide: () => void;
+  copyStyle: () => void;
+  pasteStyle: () => void;
+  front: () => void;
+  back: () => void;
+  showTab: (tab: "photos" | "layers") => void;
+}
+
+const TOOLS: { tool: DrawTool; label: string; key: string; keywords: string[] }[] = [
+  { tool: "frame", label: "Add a photo frame", key: "F", keywords: ["image", "picture"] },
+  { tool: "text", label: "Add text", key: "T", keywords: ["caption", "title", "words"] },
+  { tool: "rect", label: "Add a rectangle", key: "R", keywords: ["shape", "box"] },
+  { tool: "ellipse", label: "Add an ellipse", key: "E", keywords: ["shape", "circle"] },
+  { tool: "line", label: "Add a line", key: "L", keywords: ["shape", "rule"] },
+];
+
+/** The palette's commands for the spread open in the editor, in the Album group. */
+export function buildSpreadCommands(s: SpreadState, a: SpreadActions): PaletteCommand[] {
+  const cmd = (
+    id: string,
+    label: string,
+    run: () => void,
+    shortcut?: string,
+    keywords?: string[],
+  ): PaletteCommand => ({ id: `spread.${id}`, group: "Album", label, run, shortcut, keywords });
+
+  const commands = TOOLS.map(({ tool, label, key, keywords }) =>
+    cmd(`tool.${tool}`, label, () => a.tool(tool), key, keywords),
+  );
+  commands.push(cmd("selectAll", "Select all elements", a.selectAll, "Mod+A"));
+  if (s.canPaste) commands.push(cmd("paste", "Paste", a.paste, "Mod+V"));
+  if (s.selected > 0) {
+    commands.push(
+      cmd("copy", "Copy selection", a.copy, "Mod+C"),
+      cmd("cut", "Cut selection", a.cut, "Mod+X"),
+      cmd("duplicate", "Duplicate selection", a.duplicate, "Mod+D"),
+      cmd("delete", "Delete selection", a.remove, "Delete", ["remove"]),
+      cmd("copyStyle", "Copy style", a.copyStyle, "Mod+Alt+C", ["format", "look"]),
+    );
+    if (s.canPasteStyle) {
+      commands.push(cmd("pasteStyle", "Paste style", a.pasteStyle, "Mod+Alt+V", ["format"]));
+    }
+    if (s.canGroup) commands.push(cmd("group", "Group selection", a.group, "Mod+G"));
+    if (s.grouped) commands.push(cmd("ungroup", "Ungroup", a.ungroup, "Mod+Shift+G"));
+    commands.push(
+      cmd("lock", s.allLocked ? "Unlock selection" : "Lock selection", a.lock, "Mod+Shift+L"),
+      cmd("hide", s.allHidden ? "Show selection" : "Hide selection", a.hide, "Mod+Shift+H"),
+      cmd("front", "Bring to front", a.front, "Mod+]", ["order", "arrange"]),
+      cmd("back", "Send to back", a.back, "Mod+[", ["order", "arrange"]),
+    );
+  }
+  commands.push(
+    s.tab === "photos"
+      ? cmd("layers", "Show layers", () => a.showTab("layers"), undefined, ["stack", "order"])
+      : cmd("photos", "Show photos", () => a.showTab("photos"), undefined, ["place"]),
+  );
+  return commands;
+}

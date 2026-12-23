@@ -46,3 +46,22 @@ export function shape(
 }
 
 export const r = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
+
+export function text(id: number, rect: Rect, more: Partial<Element> = {}): Element {
+  return {
+    kind: "text",
+    id,
+    rect,
+    text: "Hello",
+    font: "Poppins",
+    sizePt: 18,
+    color: "#151417",
+    align: "left",
+    weight: 400,
+    italic: false,
+    lineHeight: 1.2,
+    letterSpacing: 0,
+    ...common,
+    ...more,
+  } as Element;
+}

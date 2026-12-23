@@ -13,8 +13,8 @@ import { useProject } from "../../../store/project";
 import { SaveState, UndoRedo } from "../AlbumEditor";
 import { ArrangePanel } from "./ArrangePanel";
 import { EditorStage } from "./EditorStage";
+import { LeftPanel } from "./LeftPanel";
 import { PhotoDragGhost } from "./PhotoDragGhost";
-import { PhotosPanel } from "./PhotosPanel";
 import { SpreadStrip } from "./SpreadStrip";
 
 const NO_ELEMENTS: never[] = [];
@@ -34,7 +34,10 @@ export function SpreadEditor({ view, spreadId }: { view: AlbumView; spreadId: nu
       {engine.ck && index >= 0 ? (
         <>
           <div className="flex min-h-0 flex-1">
-            <PhotosPanel album={view.album} />
+            <LeftPanel
+              album={view.album}
+              elements={view.album.spreads[index]?.elements ?? NO_ELEMENTS}
+            />
             <EditorStage ck={engine.ck} album={view.album} index={index} />
             <ArrangePanel
               preset={view.album.preset}

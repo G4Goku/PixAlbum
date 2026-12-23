@@ -1,0 +1,71 @@
+import { useMemo } from "react";
+import type { DrawTool } from "../../../lib/editor/create";
+import { grouped } from "../../../lib/editor/layers";
+import type { PaletteCommand } from "../../../lib/palette";
+import { buildSpreadCommands } from "../../../lib/paletteSpread";
+import { useAlbum } from "../../../store/album";
+import {
+  copySelected,
+  copyStyle,
+  cutSelected,
+  pasteElements,
+  pasteStyle,
+  useClipboard,
+} from "../../../store/clipboard";
+import { useEditor } from "../../../store/editor";
+import {
+  deleteSelected,
+  duplicateSelected,
+  restackSelected,
+  selectAll,
+  useElements,
+} from "../../../store/elements";
+import { groupSelected, toggleFlag, ungroupSelected, useLayers } from "../../../store/layers";
+
+const ACTIONS = {
+  tool: (tool: DrawTool) => useElements.getState().setTool(tool),
+  selectAll,
+  copy: () => void copySelected(),
+  cut: () => void cutSelected(),
+  paste: () => void pasteElements(),
+  duplicate: () => void duplicateSelected(),
+  remove: () => void deleteSelected(),
+  group: () => void groupSelected(),
+  ungroup: () => void ungroupSelected(),
+  lock: () => void toggleFlag("locked"),
+  hide: () => void toggleFlag("hidden"),
+  copyStyle: () => void copyStyle(),
+  pasteStyle: () => void pasteStyle(),
+  front: () => void restackSelected("front"),
+  back: () => void restackSelected("back"),
+  showTab: (tab: "photos" | "layers") => useLayers.getState().setTab(tab),
+};
+
+/** The palette's commands for the spread open in the editor; none elsewhere. */
+export function useSpreadCommands(onDesign: boolean): PaletteCommand[] {
+  const view = useAlbum((s) => s.view);
+  const spreadId = useEditor((s) => s.spreadId);
+  const selection = useElements((s) => s.selection);
+  const copied = useClipboard((s) => s.elements.length > 0);
+  const look = useClipboard((s) => s.look !== null);
+  const tab = useLayers((s) => s.tab);
+  return useMemo(() => {
+    const spread = view?.album.spreads.find((s) => s.id === spreadId);
+    if (!onDesign || !spread) return [];
+    const ids = new Set(selection);
+    const chosen = spread.elements.filter((e) => ids.has(e.id));
+    return buildSpreadCommands(
+      {
+        selected: chosen.length,
+        canGroup: grouped(spread.elements, selection) !== null,
+        grouped: chosen.some((e) => e.group !== null),
+        allLocked: chosen.length > 0 && chosen.every((e) => e.locked),
+        allHidden: chosen.length > 0 && chosen.every((e) => e.hidden),
+        canPaste: copied,
+        canPasteStyle: look && chosen.some((e) => !e.locked),
+        tab,
+      },
+      ACTIONS,
+    );
+  }, [onDesign, view, spreadId, selection, copied, look, tab]);
+}

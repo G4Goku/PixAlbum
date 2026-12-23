@@ -49,14 +49,7 @@ export function PhotosPanel({ album }: { album: Album }) {
   const list = lists[show];
 
   return (
-    <aside
-      aria-label="Photos"
-      className="flex w-52 shrink-0 flex-col border-line border-r bg-canvas"
-    >
-      <div className="flex items-baseline justify-between px-3 pt-3">
-        <h2 className="font-medium text-ink text-sm">Photos</h2>
-        <span className="text-dim text-xs tabular-nums">{ids.length}</span>
-      </div>
+    <>
       <div role="radiogroup" aria-label="Show" className="mx-3 mt-2 flex rounded-lg bg-panel p-0.5">
         {SHOWS.map(({ show: s, name }) => (
           // biome-ignore lint/a11y/useSemanticElements: a segmented control, styled as one row.
@@ -92,7 +85,7 @@ export function PhotosPanel({ album }: { album: Album }) {
           ))}
         </ul>
       )}
-    </aside>
+    </>
   );
 }
 

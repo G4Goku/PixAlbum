@@ -12,29 +12,18 @@ import {
   AlignStartHorizontal,
   AlignStartVertical,
   AlignVerticalDistributeCenter,
-  ArrowDown,
-  ArrowDownToLine,
-  ArrowUp,
-  ArrowUpToLine,
-  Copy,
-  Trash2,
 } from "lucide-react";
 import { type ComponentType, useMemo } from "react";
 import { lengthText } from "../../../lib/album";
-import { type AlignHow, pageBoxes, type Stack, subject } from "../../../lib/editor/align";
+import { type AlignHow, pageBoxes, subject } from "../../../lib/editor/align";
 import { spreadGuides } from "../../../lib/editor/guides";
-import { shortcutKeys } from "../../../lib/shortcuts";
-import {
-  alignSelected,
-  deleteSelected,
-  distributeSelected,
-  duplicateSelected,
-  restackSelected,
-  useElements,
-} from "../../../store/elements";
+import { alignSelected, distributeSelected, useElements } from "../../../store/elements";
 import { BackgroundSection } from "./BackgroundSection";
+import { OrderSection } from "./OrderSection";
 import { PanelSection } from "./PanelSection";
 import { PhotoSection } from "./PhotoSection";
+import { ShadowSection } from "./ShadowSection";
+import { StyleSection } from "./StyleSection";
 import { TextSection } from "./TextSection";
 import { type SpacingKind, useSpacing } from "./useSpacing";
 import { useSwatches } from "./useSwatches";
@@ -50,24 +39,16 @@ const ALIGN: { how: AlignHow; name: string; Icon: Icon }[] = [
   { how: "bottom", name: "Bottom edges", Icon: AlignEndHorizontal },
 ];
 
-const ORDER: { how: Stack; name: string; keys: string; Icon: Icon }[] = [
-  { how: "front", name: "Bring to front", keys: "Mod+]", Icon: ArrowUpToLine },
-  { how: "forward", name: "Bring forward", keys: "]", Icon: ArrowUp },
-  { how: "backward", name: "Send backward", keys: "[", Icon: ArrowDown },
-  { how: "back", name: "Send to back", keys: "Mod+[", Icon: ArrowDownToLine },
-];
-
 /** Slider ranges in millimetres. */
 const MAX: Record<SpacingKind, number> = { gap: 30, margin: 40 };
 
 const BUTTON =
   "flex items-center justify-center rounded-lg p-2 text-mist hover:bg-raised hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
 
-const keys = (shortcut: string) => shortcutKeys(shortcut).join("+");
-
 /**
- * Beside the canvas: the selection's photo or text, then align, distribute and stack it,
- * duplicate or delete it, and set the gap and margin of its layout (or the whole spread's).
+ * Beside the canvas: the selection's photo or text, its style and shadow, then align,
+ * distribute and stack it, duplicate, delete, group, lock or hide it, and set the gap and margin
+ * of its layout (or the whole spread's).
  * With nothing selected it starts with the spread's background.
  */
 export function ArrangePanel({
@@ -98,6 +79,8 @@ export function ArrangePanel({
       {chosen.length === 0 && spread && <BackgroundSection spread={spread} swatches={swatches} />}
       <PhotoSection chosen={chosen} />
       <TextSection chosen={chosen} swatches={swatches} />
+      <StyleSection chosen={chosen} swatches={swatches} unit={preset.unit} />
+      <ShadowSection chosen={chosen} swatches={swatches} unit={preset.unit} />
       <PanelSection
         title="Align"
         hint={chosen.length === 1 ? "To its page" : chosen.length > 1 ? "To each other" : undefined}
@@ -140,43 +123,7 @@ export function ArrangePanel({
           </button>
         </div>
       </PanelSection>
-      <PanelSection title="Order">
-        <div className="grid grid-cols-6">
-          {ORDER.map(({ how, name, keys: k, Icon }) => (
-            <button
-              key={how}
-              type="button"
-              disabled={chosen.length === 0}
-              onClick={() => void restackSelected(how)}
-              title={`${name} (${keys(k)})`}
-              aria-label={name}
-              className={BUTTON}
-            >
-              <Icon className="size-4" aria-hidden="true" />
-            </button>
-          ))}
-          <button
-            type="button"
-            disabled={chosen.length === 0}
-            onClick={() => void duplicateSelected()}
-            title={`Duplicate (${keys("Mod+D")})`}
-            aria-label="Duplicate"
-            className={BUTTON}
-          >
-            <Copy className="size-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            disabled={chosen.length === 0}
-            onClick={() => void deleteSelected()}
-            title="Delete (Del)"
-            aria-label="Delete"
-            className={BUTTON}
-          >
-            <Trash2 className="size-4" aria-hidden="true" />
-          </button>
-        </div>
-      </PanelSection>
+      <OrderSection elements={elements} chosen={chosen} />
       <SpacingSection
         elements={elements}
         pages={pages}
