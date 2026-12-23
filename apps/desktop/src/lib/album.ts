@@ -15,7 +15,7 @@ export function sizeText(wMm: number, hMm: number, unit: Unit): string {
 }
 
 /** Rust `f64` fields arrive as `number | null` (NaN becomes null); presets are checked, so 0. */
-function mm(v: number | null): number {
+export function mm(v: number | null): number {
   return v ?? 0;
 }
 

@@ -1,12 +1,13 @@
 import { useEffect } from "react";
 import { typingOrDialog } from "../../lib/keys";
 import { spreadIds, useAlbum } from "../../store/album";
+import { useEditor } from "../../store/editor";
 
 /**
  * Keys of an open album: Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, ←/→ move between spreads
  * (Shift extends), Home/End, Ctrl+A select all, Esc clears the selection, Ctrl+Enter adds a
  * spread after the selection, Ctrl+D duplicates, Delete removes, Alt+←/→ moves the selected
- * spreads.
+ * spreads, Enter opens the current spread in the editor.
  */
 export function useDesignKeys(enabled: boolean): void {
   useEffect(() => {
@@ -63,6 +64,10 @@ function handle(e: KeyboardEvent): boolean {
     const order = spreadIds(a.view);
     const id = key === "Home" ? order[0] : order[order.length - 1];
     if (id !== undefined) a.select(id, e.shiftKey ? "range" : "only");
+    return true;
+  }
+  if (key === "Enter" && !e.shiftKey && a.cursor !== null) {
+    useEditor.getState().openSpread(a.cursor);
     return true;
   }
   if (key === "Delete" || key === "Backspace") {

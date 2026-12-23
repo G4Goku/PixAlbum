@@ -86,7 +86,7 @@ Done when: a 40-spread album can be designed by hand at 60 fps with 30 photos on
 - [x] 0 Docs
 - [x] 1 Model and element edits: element types moved to `element.rs` with constructors and `check()`; every element has opacity, shadow, locked, hidden and group; text has weight, italic, line height, letter spacing; shapes a corner radius. Backgrounds: colour, gradient, photo, procedural texture (`Background::check`). `edit_elements.rs`: add (fresh ids; redo is an insert), insert, remove, update by id, arrange, with plain labels, 500 elements per spread. Random undo/redo sequences include element edits; the Step 4 file stays as a fixture (`album-v1-step4.json`) and still loads.
 - [x] 2 Render core and parity goldens: shared SkSL textures in `assets/shaders/` (paper, linen, canvas, speckle; hash noise without `sin`, so wasm and native agree); `crates/album-render` (skia-safe 0.153.3: backgrounds, frames with crop, radius, inner border, shadow, opacity, rotation; shapes; SSIM; PNG) and `packages/renderer` (CanvasKit 0.42.0, the same steps). `fixtures/render/`: parity album (9 spreads), two generated test photos, crop cases, manifest, goldens (498 × 198 px). Measured CanvasKit vs skia-safe SSIM: 0.9986–1.0000 (textures identical); thresholds 0.995 both sides.
-- [ ] 3 Editor canvas
+- [x] 3 Editor canvas: CanvasKit loads on first use (`lib/canvaskit.ts`, wasm via Vite `?url`; CSP adds `'wasm-unsafe-eval'` to `script-src` and `'self'` to `connect-src`, to fetch the wasm). `SpreadEditor`: bar (all spreads, previous/next, save state, zoom −/%/+, guides, undo/redo), rulers in the preset's unit, one WebGL canvas drawn only when something changed (one `GrDirectContext`, surface remade on resize, a lost context remounts it), SVG overlay dimming the bleed with bleed, safe, fold and gutter guides. Ctrl+wheel zooms at the pointer, wheel and Shift+wheel scroll, Space-drag or middle-drag pans; Ctrl+0 fit, Ctrl+1 actual size, Ctrl+=/- zoom, Ctrl+; guides, PageUp/PageDown/Home/End, Esc back. `ImageCache`: previews resized to 256/512/1024/2048 for the zoom, GPU textures, 300 MB least-recently-drawn budget, the old image shown until a remade preview arrives. Spread strip: CPU thumbnails by the same renderer (`lib/editor/thumbs.ts`, a few per frame, redrawn only when that spread changes), drag to reorder (also between thumbnails), add after the open spread. The grid opens a spread on double-click or Enter. Editor-only `emptyFill` shows frames with no photo. Checked in the app on a 12-photo scratch project.
 - [ ] 4 Elements
 - [ ] 5 Photos
 - [ ] 6 Text and backgrounds
@@ -95,6 +95,8 @@ Done when: a 40-spread album can be designed by hand at 60 fps with 30 photos on
 
 ## Notes
 - **This machine cannot reach Windows' certificate-revocation servers** (`CRYPT_E_REVOCATION_OFFLINE`), so Cargo downloads need `CARGO_HTTP_CHECK_REVOKE=false` and skia-bindings' `curl` download fails. The Skia archive was fetched with `curl --ssl-no-revoke` and `SKIA_BINARIES_URL=file://…/skia-binaries-{key}.tar.gz` pointed at it. Without prebuilt binaries skia-bindings falls back to a source build, which needs LLVM. CI and normal networks download the binaries by themselves.
+
+- In `pnpm dev`, a change to `packages/renderer` hot-reloads `store/editor.ts` and leaves two editor stores (keys stop opening spreads); reload the window (F5). Production builds are unaffected.
 
 ## Results
 (Filled in at the end of the step.)

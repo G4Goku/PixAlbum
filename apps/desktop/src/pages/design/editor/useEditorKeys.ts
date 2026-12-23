@@ -1,0 +1,61 @@
+import { useEffect } from "react";
+import { typingOrDialog } from "../../../lib/keys";
+import { useAlbum } from "../../../store/album";
+import { actualSize, stepSpread, useEditor, zoomStep } from "../../../store/editor";
+
+/**
+ * Keys of the spread editor: Ctrl+0 fits, Ctrl+1 shows actual size, Ctrl+= and Ctrl+- zoom,
+ * Ctrl+; shows or hides guides, PageUp/PageDown and Home/End move between spreads, Esc goes
+ * back to all spreads, Ctrl+Z undoes and Ctrl+Shift+Z or Ctrl+Y redoes.
+ */
+export function useEditorKeys(enabled: boolean): void {
+  useEffect(() => {
+    if (!enabled) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || typingOrDialog(e)) return;
+      if (handle(e)) e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [enabled]);
+}
+
+function handle(e: KeyboardEvent): boolean {
+  const editor = useEditor.getState();
+  const album = useAlbum.getState();
+  const key = e.key;
+  const lower = key.toLowerCase();
+  if (e.altKey) return false;
+  if (e.ctrlKey || e.metaKey) {
+    if ((lower === "z" && e.shiftKey) || (lower === "y" && !e.shiftKey)) {
+      void album.redo();
+      return true;
+    }
+    if (lower === "z") {
+      void album.undo();
+      return true;
+    }
+    if (key === "0") editor.setView(null);
+    else if (key === "1") actualSize();
+    else if (key === "=" || key === "+") zoomStep(1);
+    else if (key === "-" || key === "_") zoomStep(-1);
+    else if (key === ";") editor.toggleGuides();
+    else return false;
+    return true;
+  }
+  if (key === "PageUp" || key === "PageDown") {
+    stepSpread(key === "PageUp" ? -1 : 1);
+    return true;
+  }
+  if (key === "Home" || key === "End") {
+    const spreads = album.view?.album.spreads ?? [];
+    const target = key === "Home" ? spreads[0] : spreads[spreads.length - 1];
+    if (target) editor.openSpread(target.id);
+    return true;
+  }
+  if (key === "Escape") {
+    editor.closeSpread();
+    return true;
+  }
+  return false;
+}

@@ -3,7 +3,6 @@ import { LayoutPanelLeft, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import { PageHeader } from "../../components/PageHeader";
-import { Toast } from "../../components/Toast";
 import { spreadAspect, spreadsText } from "../../lib/album";
 import { formatOpened } from "../../lib/time";
 import { useAlbum } from "../../store/album";
@@ -16,8 +15,6 @@ const goldButton =
 export function AlbumList({ projectName }: { projectName: string }) {
   const list = useAlbum((s) => s.list);
   const error = useAlbum((s) => s.error);
-  const message = useAlbum((s) => s.message);
-  const messageKey = useAlbum((s) => s.messageKey);
   const setDialog = useAlbum((s) => s.setDialog);
   const [doomed, setDoomed] = useState<AlbumSummary | null>(null);
   const newAlbum = (
@@ -61,7 +58,6 @@ export function AlbumList({ projectName }: { projectName: string }) {
         )}
       </div>
       <DeleteDialog album={doomed} onClose={() => setDoomed(null)} />
-      <Toast message={message} messageKey={messageKey} />
     </section>
   );
 }

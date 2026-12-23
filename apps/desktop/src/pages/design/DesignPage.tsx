@@ -1,20 +1,29 @@
 import { useEffect } from "react";
 import { EmptyPage } from "../../components/EmptyPage";
+import { Toast } from "../../components/Toast";
 import { pageById } from "../../lib/pages";
 import { useAlbum } from "../../store/album";
+import { useEditor } from "../../store/editor";
 import { useProject } from "../../store/project";
 import { AlbumEditor } from "./AlbumEditor";
 import { AlbumList } from "./AlbumList";
+import { SpreadEditor } from "./editor/SpreadEditor";
+import { useEditorKeys } from "./editor/useEditorKeys";
 import { NewAlbumWizard } from "./NewAlbumWizard";
 import { useDesignKeys } from "./useDesignKeys";
 import { VersionsDialog } from "./VersionsDialog";
 
-/** Design: the project's albums, or the open album's spreads. Needs an open project. */
+/** Design: the project's albums, the open album's spreads, or one spread in the editor. */
 export function DesignPage() {
   const project = useProject((s) => s.current);
   const path = project?.path ?? null;
   const view = useAlbum((s) => s.view);
-  useDesignKeys(view !== null);
+  const spreadId = useEditor((s) => s.spreadId);
+  const message = useAlbum((s) => s.message);
+  const messageKey = useAlbum((s) => s.messageKey);
+  const editing = view !== null && spreadId !== null;
+  useDesignKeys(view !== null && !editing);
+  useEditorKeys(editing);
 
   useEffect(() => {
     if (!path) return;
@@ -24,11 +33,19 @@ export function DesignPage() {
   }, [path]);
 
   if (!project) return <EmptyPage page={pageById("design")} />;
+  // One toast for the list, the spreads and the editor, so switching never shows an old one.
   return (
-    <>
-      {view ? <AlbumEditor view={view} /> : <AlbumList projectName={project.name} />}
+    <div className="relative h-full">
+      {view && spreadId !== null ? (
+        <SpreadEditor view={view} spreadId={spreadId} />
+      ) : view ? (
+        <AlbumEditor view={view} />
+      ) : (
+        <AlbumList projectName={project.name} />
+      )}
       <NewAlbumWizard />
       <VersionsDialog />
-    </>
+      <Toast message={message} messageKey={messageKey} raised={editing} />
+    </div>
   );
 }

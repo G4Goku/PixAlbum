@@ -39,11 +39,11 @@
     "security": {
       "csp": {
         "default-src": "'self'",
-        "script-src": "'self'",
+        "script-src": "'self' 'wasm-unsafe-eval'",
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' data: blob: pxa: http://pxa.localhost",
         "font-src": "'self' data:",
-        "connect-src": "ipc: http://ipc.localhost pxa: http://pxa.localhost",
+        "connect-src": "'self' ipc: http://ipc.localhost pxa: http://pxa.localhost",
         "object-src": "'none'",
         "base-uri": "'none'",
         "frame-ancestors": "'none'"

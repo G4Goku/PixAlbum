@@ -27,6 +27,8 @@ export type ImageSource = (photoId: number) => Image | null;
 export interface DrawOptions {
   /** Fills frames whose photo is not loaded yet (the editor); export leaves them empty. */
   pendingFill?: string;
+  /** Fills frames with no photo in them (the editor); export leaves them empty. */
+  emptyFill?: string;
 }
 
 /** CanvasKit objects made while drawing, deleted together at the end. */
@@ -257,6 +259,8 @@ function drawFrame(
     } else if (options.pendingFill) {
       canvas.drawRRect(rounded(ck, 0, 0, w, h, radius), s.paint(options.pendingFill));
     }
+  } else if (options.emptyFill) {
+    canvas.drawRRect(rounded(ck, 0, 0, w, h, radius), s.paint(options.emptyFill));
   }
   const border = frame.border;
   const bw = num(border?.widthMm);

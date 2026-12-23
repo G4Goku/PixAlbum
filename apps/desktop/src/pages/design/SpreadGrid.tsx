@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { Fragment, useEffect } from "react";
 import { spreadAspect } from "../../lib/album";
 import { useAlbum } from "../../store/album";
+import { useEditor } from "../../store/editor";
 import { SpreadShape } from "./SpreadShape";
 import { useSpreadDrag } from "./useSpreadDrag";
 
@@ -11,7 +12,7 @@ function spreadHeight(aspect: number): number {
   return aspect >= 2.6 ? 112 : 136;
 }
 
-/** Every spread of the album, in order: select, drag to reorder, add at the end. */
+/** Every spread of the album, in order: select, drag to reorder, add at the end, double-click to edit. */
 export function SpreadGrid({ view }: { view: AlbumView }) {
   const selection = useAlbum((s) => s.selection);
   const cursor = useAlbum((s) => s.cursor);
@@ -19,6 +20,7 @@ export function SpreadGrid({ view }: { view: AlbumView }) {
   const clearSelection = useAlbum((s) => s.clearSelection);
   const drop = useAlbum((s) => s.drop);
   const addSpread = useAlbum((s) => s.addSpread);
+  const openSpread = useEditor((s) => s.openSpread);
   const { preset, spreads } = view.album;
   const order = spreads.map((s) => s.id);
   const aspect = spreadAspect(preset);
@@ -76,6 +78,7 @@ export function SpreadGrid({ view }: { view: AlbumView }) {
                   e.shiftKey ? "range" : e.ctrlKey || e.metaKey ? "toggle" : "only",
                 );
               }}
+              onDoubleClick={() => openSpread(spread.id)}
               className={`group flex select-none flex-col gap-2 outline-none ${moving ? "opacity-40" : ""}`}
             >
               <div

@@ -1,0 +1,123 @@
+/**
+ * The spread editor's own state: which spread is open, the view (zoom and pan), the canvas size
+ * and whether guides show. The album itself lives in `store/album.ts`.
+ */
+
+import type { Preset } from "@pixalbum/bindings";
+import { spreadBox } from "@pixalbum/renderer";
+import { useMemo } from "react";
+import { create } from "zustand";
+import {
+  ACTUAL_SIZE,
+  fitView,
+  minZoom,
+  type View,
+  ZOOM_STEP,
+  zoomAt,
+} from "../lib/editor/viewport";
+import { useAlbum } from "./album";
+
+interface Size {
+  w: number;
+  h: number;
+}
+
+interface EditorState {
+  /** The spread open in the editor; null shows all spreads. */
+  spreadId: number | null;
+  /** Null fits the spread to the canvas (and keeps fitting as the window resizes). */
+  view: View | null;
+  /** The canvas area in CSS pixels. */
+  size: Size;
+  guides: boolean;
+  openSpread: (id: number) => void;
+  closeSpread: () => void;
+  setView: (view: View | null) => void;
+  setSize: (size: Size) => void;
+  toggleGuides: () => void;
+}
+
+export const useEditor = create<EditorState>()((set) => ({
+  spreadId: null,
+  view: null,
+  size: { w: 0, h: 0 },
+  guides: true,
+  openSpread: (id) => {
+    // The grid's selection follows, so "All spreads" shows where the editor was.
+    useAlbum.getState().select(id, "only");
+    // Spreads of an album share one size: moving between them keeps the zoom.
+    set((s) => ({ spreadId: id, view: s.spreadId === null ? null : s.view }));
+  },
+  closeSpread: () => set({ spreadId: null, view: null }),
+  setView: (view) => set({ view }),
+  setSize: (size) => set((s) => (s.size.w === size.w && s.size.h === size.h ? s : { size })),
+  toggleGuides: () => set((s) => ({ guides: !s.guides })),
+}));
+
+/** The view on screen: the one set, or the one that fits the spread. */
+export function currentView(): { view: View; fit: View } | null {
+  const album = useAlbum.getState().view?.album;
+  const { view, size } = useEditor.getState();
+  if (!album || size.w <= 0 || size.h <= 0) return null;
+  const fit = fitView(size, spreadBox(album.preset));
+  return { view: view ?? fit, fit };
+}
+
+/** The view on screen for a spread of `preset`, kept current (a hook). */
+export function useShownView(preset: Preset): { view: View; fit: View } {
+  const size = useEditor((s) => s.size);
+  const stored = useEditor((s) => s.view);
+  const fit = useMemo(() => fitView(size, spreadBox(preset)), [size, preset]);
+  return { view: stored ?? fit, fit };
+}
+
+/** Zooms to `zoom` CSS px per mm about a canvas point (default: the canvas centre). */
+export function zoomTo(zoom: number, at?: { x: number; y: number }): void {
+  const current = currentView();
+  if (!current) return;
+  const { size, setView } = useEditor.getState();
+  const p = at ?? { x: size.w / 2, y: size.h / 2 };
+  setView(zoomAt(current.view, zoom, p.x, p.y, minZoom(current.fit)));
+}
+
+/** One zoom step in (1) or out (-1). */
+export function zoomStep(dir: 1 | -1): void {
+  const current = currentView();
+  if (current) zoomTo(current.view.zoom * ZOOM_STEP ** dir);
+}
+
+/** 100 %: the spread at its printed size on a 96 dpi screen. */
+export function actualSize(): void {
+  zoomTo(ACTUAL_SIZE);
+}
+
+/** The open spread's position in the album, or -1. */
+export function openSpreadIndex(spreadId: number | null): number {
+  const album = useAlbum.getState().view?.album;
+  return spreadId === null || !album ? -1 : album.spreads.findIndex((s) => s.id === spreadId);
+}
+
+/** Opens the spread `delta` places from the open one (PageUp / PageDown), if there is one. */
+export function stepSpread(delta: number): void {
+  const album = useAlbum.getState().view?.album;
+  const { spreadId, openSpread } = useEditor.getState();
+  if (!album || spreadId === null) return;
+  const next = album.spreads[openSpreadIndex(spreadId) + delta];
+  if (next) openSpread(next.id);
+}
+
+// A different album (or none) closes the editor; a deleted spread falls back to its neighbour.
+useAlbum.subscribe((s, prev) => {
+  const { spreadId, closeSpread, openSpread } = useEditor.getState();
+  if (spreadId === null) return;
+  if (s.view?.album.id !== prev.view?.album.id) {
+    closeSpread();
+    return;
+  }
+  const spreads = s.view?.album.spreads ?? [];
+  if (spreads.some((sp) => sp.id === spreadId)) return;
+  const before = prev.view?.album.spreads.findIndex((sp) => sp.id === spreadId) ?? -1;
+  const fallback = spreads[Math.min(Math.max(before, 0), spreads.length - 1)];
+  if (fallback) openSpread(fallback.id);
+  else closeSpread();
+});

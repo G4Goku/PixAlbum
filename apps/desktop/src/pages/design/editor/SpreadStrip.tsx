@@ -1,0 +1,251 @@
+import {
+  type Album_Serialize as Album,
+  type AlbumView_Serialize as AlbumView,
+  events,
+  type Spread_Serialize as Spread,
+} from "@pixalbum/bindings";
+import { spreadBox } from "@pixalbum/renderer";
+import type { CanvasKit } from "canvaskit-wasm";
+import { Plus } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { inApp } from "../../../lib/app";
+import { Thumbs } from "../../../lib/editor/thumbs";
+import { useAlbum } from "../../../store/album";
+import { useEditor } from "../../../store/editor";
+import { useSpreadDrag } from "../useSpreadDrag";
+
+/** Thumbnail height in CSS pixels. */
+const THUMB_H = 56;
+/** Time each frame may spend drawing thumbnails, in milliseconds. */
+const FRAME_BUDGET = 8;
+
+/** Thumbnails waiting to be drawn, a few each frame; the latest request per spread wins. */
+class ThumbQueue {
+  private readonly jobs = new Map<number, () => void>();
+  private frame = 0;
+
+  add(id: number, job: () => void): void {
+    this.jobs.delete(id);
+    this.jobs.set(id, job);
+    if (!this.frame) this.frame = requestAnimationFrame(this.run);
+  }
+
+  remove(id: number): void {
+    this.jobs.delete(id);
+  }
+
+  dispose(): void {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.jobs.clear();
+  }
+
+  private readonly run = () => {
+    this.frame = 0;
+    const start = performance.now();
+    for (const [id, job] of this.jobs) {
+      this.jobs.delete(id);
+      job();
+      if (performance.now() - start > FRAME_BUDGET) break;
+    }
+    if (this.jobs.size > 0) this.frame = requestAnimationFrame(this.run);
+  };
+}
+
+/**
+ * Every spread along the bottom of the editor, drawn by the same renderer as the canvas: click
+ * to open one, drag to reorder, add one after the open spread.
+ */
+export function SpreadStrip({
+  ck,
+  view,
+  spreadId,
+}: {
+  ck: CanvasKit;
+  view: AlbumView;
+  spreadId: number;
+}) {
+  const drop = useAlbum((s) => s.drop);
+  const openSpread = useEditor((s) => s.openSpread);
+  const { album } = view;
+  const order = album.spreads.map((s) => s.id);
+  const box = spreadBox(album.preset);
+  const width = Math.round((box.w / box.h) * THUMB_H);
+  const dpr = window.devicePixelRatio || 1;
+  // Made in the effect, so a remount (React's dev check included) never keeps disposed ones.
+  const [tools, setTools] = useState<{ thumbs: Thumbs; queue: ThumbQueue } | null>(null);
+  const [fresh, setFresh] = useState(0);
+  const { drag, pressSpread, area, takeDragged } = useSpreadDrag(
+    order,
+    [spreadId],
+    () => {},
+    (ids, gap) => void drop(ids, gap),
+  );
+
+  useEffect(() => {
+    const thumbs = new Thumbs(ck);
+    const queue = new ThumbQueue();
+    setTools({ thumbs, queue });
+    const unlisten = inApp
+      ? events.previewsReadyEvent.listen((e) => {
+          if (thumbs.refresh(e.payload.ids)) setFresh((n) => n + 1);
+        })
+      : null;
+    return () => {
+      void unlisten?.then((stop) => stop());
+      queue.dispose();
+      thumbs.dispose();
+      setTools(null);
+    };
+  }, [ck]);
+
+  useEffect(() => {
+    document
+      .querySelector(`[data-spread-id="${spreadId}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [spreadId]);
+
+  const add = async () => {
+    const a = useAlbum.getState();
+    await a.addSpread();
+    const added = useAlbum.getState().cursor;
+    if (added !== null && added !== spreadId) openSpread(added);
+  };
+
+  const mark = (
+    <div
+      aria-hidden="true"
+      className="-mx-[7px] w-[2px] shrink-0 self-start rounded-full bg-gold"
+      style={{ height: THUMB_H + 6 }}
+    />
+  );
+
+  return (
+    <div
+      role="listbox"
+      aria-label="Spreads"
+      data-scroll="x"
+      className={`flex h-[100px] shrink-0 items-start gap-3 overflow-x-auto overflow-y-hidden border-line border-t bg-canvas px-4 pt-3 ${
+        drag ? "cursor-grabbing" : ""
+      }`}
+      {...area}
+    >
+      {album.spreads.map((spread, i) => {
+        const open = spread.id === spreadId;
+        return (
+          <Fragment key={spread.id}>
+            {drag?.gap === i && mark}
+            {/* biome-ignore lint/a11y/useKeyWithClickEvents: PageUp and PageDown move between spreads (useEditorKeys) */}
+            <div
+              role="option"
+              aria-selected={open}
+              aria-label={`Spread ${i + 1}`}
+              tabIndex={-1}
+              data-spread-index={i}
+              data-spread-id={spread.id}
+              onPointerDown={(e) => pressSpread(e, spread.id)}
+              onClick={() => {
+                if (!takeDragged()) openSpread(spread.id);
+              }}
+              className={`group flex shrink-0 select-none flex-col items-center gap-1 outline-none ${
+                drag?.ids.includes(spread.id) ? "opacity-40" : ""
+              }`}
+            >
+              <div
+                className={`rounded-[3px] p-[3px] ${
+                  open
+                    ? "shadow-[0_0_0_2px_var(--color-gold)]"
+                    : "group-hover:shadow-[0_0_0_1px_var(--color-line)]"
+                }`}
+              >
+                {tools ? (
+                  <StripThumb
+                    album={album}
+                    index={i}
+                    spread={spread}
+                    thumbs={tools.thumbs}
+                    queue={tools.queue}
+                    width={width}
+                    dpr={dpr}
+                    fresh={fresh}
+                  />
+                ) : (
+                  <div className="bg-white" style={{ width, height: THUMB_H }} />
+                )}
+              </div>
+              <span className={`text-[11px] tabular-nums ${open ? "text-ink" : "text-dim"}`}>
+                {i + 1}
+              </span>
+            </div>
+          </Fragment>
+        );
+      })}
+      {drag?.gap === album.spreads.length && mark}
+      <button
+        type="button"
+        data-spread-end=""
+        title="Add a spread after this one"
+        aria-label="Add spread"
+        onClick={() => void add()}
+        className="flex shrink-0 items-center justify-center rounded-[3px] border border-line border-dashed text-dim hover:border-mist/60 hover:text-mist"
+        style={{ width: Math.min(width, THUMB_H) + 6, height: THUMB_H + 6 }}
+      >
+        <Plus className="size-5" strokeWidth={1.5} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+/** One spread's thumbnail, drawn again only when that spread (or the album size) changes. */
+function StripThumb({
+  album,
+  index,
+  spread,
+  thumbs,
+  queue,
+  width,
+  dpr,
+  fresh,
+}: {
+  album: Album;
+  index: number;
+  spread: Spread;
+  thumbs: Thumbs;
+  queue: ThumbQueue;
+  width: number;
+  dpr: number;
+  /** Bumped when better photos arrived. */
+  fresh: number;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const latest = useRef({ album, index });
+  latest.current = { album, index };
+  const content = useMemo(
+    () => JSON.stringify(spread) + JSON.stringify(album.preset),
+    [spread, album.preset],
+  );
+  const id = spread.id;
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `content` and `fresh` say when to draw again
+  useEffect(() => {
+    let live = true;
+    const job = () => {
+      const canvas = ref.current;
+      if (!live || !canvas) return;
+      const { album, index } = latest.current;
+      const missing = thumbs.draw(album, index, canvas, Math.round(THUMB_H * dpr));
+      if (missing.length > 0) {
+        void thumbs.load(missing).then(() => {
+          if (live) queue.add(id, job);
+        });
+      }
+    };
+    queue.add(id, job);
+    return () => {
+      live = false;
+      queue.remove(id);
+    };
+  }, [content, fresh, dpr, id, thumbs, queue]);
+
+  return <canvas ref={ref} className="block bg-white" style={{ width, height: THUMB_H }} />;
+}
