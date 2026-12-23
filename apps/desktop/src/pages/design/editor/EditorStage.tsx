@@ -1,12 +1,16 @@
 import type { Album_Serialize as Album } from "@pixalbum/bindings";
 import type { CanvasKit } from "canvaskit-wasm";
-import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { panBy, type View } from "../../../lib/editor/viewport";
 import { typingOrDialog } from "../../../lib/keys";
 import { currentView, useEditor, useShownView, zoomTo } from "../../../store/editor";
+import { useElements } from "../../../store/elements";
 import { EditorCanvas } from "./EditorCanvas";
 import { GuidesOverlay } from "./GuidesOverlay";
 import { RULER, Ruler } from "./Rulers";
+import { SelectionOverlay } from "./SelectionOverlay";
+import { ToolRail } from "./ToolRail";
+import { useCanvasPointer } from "./useCanvasPointer";
 
 /** A context lost more often than this is given up on. */
 const MAX_RESTARTS = 3;
@@ -29,6 +33,20 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
   const [failure, setFailure] = useState<string | null>(null);
   const pan = useRef<{ x: number; y: number; from: View } | null>(null);
   const [panning, setPanning] = useState(false);
+  const canvas = useCanvasPointer(area, album.preset, view);
+  const tool = useElements((s) => s.tool);
+  const preview = useElements((s) => s.preview);
+  // A change under way is drawn in place of the saved elements.
+  const shown = useMemo(
+    () =>
+      preview
+        ? {
+            ...album,
+            spreads: album.spreads.map((s, i) => (i === index ? { ...s, elements: preview } : s)),
+          }
+        : album,
+    [album, index, preview],
+  );
 
   useEffect(() => {
     const el = area.current;
@@ -68,9 +86,16 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
     else setFailure("The editor needs WebGL graphics, and this computer did not provide them.");
   };
 
+  // Space-drag and the middle button pan; everything else is element work on the canvas.
+  const stopPan = () => {
+    if (!pan.current) return false;
+    pan.current = null;
+    setPanning(false);
+    return true;
+  };
   const pointer = {
     onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
-      if (!(e.button === 1 || (e.button === 0 && space))) return;
+      if (!(e.button === 1 || (e.button === 0 && space))) return canvas.onPointerDown(e);
       e.preventDefault();
       e.currentTarget.setPointerCapture(e.pointerId);
       pan.current = { x: e.clientX, y: e.clientY, from: view };
@@ -79,21 +104,29 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
     onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
       const p = pan.current;
       if (p) useEditor.getState().setView(panBy(p.from, e.clientX - p.x, e.clientY - p.y));
+      else canvas.onPointerMove(e);
     },
-    onPointerUp: () => {
-      pan.current = null;
-      setPanning(false);
+    onPointerUp: (e: PointerEvent<HTMLDivElement>) => {
+      if (!stopPan()) canvas.onPointerUp(e);
     },
     onPointerCancel: () => {
-      pan.current = null;
-      setPanning(false);
+      if (!stopPan()) canvas.onPointerCancel();
     },
+    onPointerLeave: canvas.onPointerLeave,
   };
 
   const spread = album.spreads[index];
+  const elements = preview ?? spread?.elements ?? [];
+  const cursor = panning
+    ? "cursor-grabbing"
+    : space
+      ? "cursor-grab"
+      : tool !== "select"
+        ? "cursor-crosshair"
+        : "";
   return (
     <div
-      className="grid min-h-0 flex-1"
+      className="grid min-h-0 min-w-0 flex-1"
       style={{ gridTemplateColumns: `${RULER}px 1fr`, gridTemplateRows: `${RULER}px 1fr` }}
     >
       <div
@@ -110,9 +143,7 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
       </div>
       <div
         ref={area}
-        className={`relative overflow-hidden bg-panel ${
-          panning ? "cursor-grabbing" : space ? "cursor-grab" : ""
-        }`}
+        className={`relative touch-none overflow-hidden bg-panel ${cursor}`}
         {...pointer}
       >
         {failure ? (
@@ -125,7 +156,7 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
               <EditorCanvas
                 key={restarts}
                 ck={ck}
-                album={album}
+                album={shown}
                 index={index}
                 view={view}
                 size={size}
@@ -133,6 +164,8 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
                 onFailed={onFailed}
               />
               <GuidesOverlay preset={album.preset} view={view} size={size} guides={guides} />
+              <SelectionOverlay elements={elements} view={view} size={size} />
+              <ToolRail />
             </>
           )
         )}

@@ -9,6 +9,11 @@ function amount(mm: number, unit: Unit): number {
   return Number((mm / MM_PER[unit]).toFixed(unit === "mm" ? 0 : 1));
 }
 
+/** One length in `unit`: "4 mm", "0.16 in", "0.4 cm". */
+export function lengthText(mm: number, unit: Unit): string {
+  return `${Number((mm / MM_PER[unit]).toFixed(unit === "in" ? 2 : 1))} ${unit}`;
+}
+
 /** "12 × 12 in", "297 × 210 mm". */
 export function sizeText(wMm: number, hMm: number, unit: Unit): string {
   return `${amount(wMm, unit)} × ${amount(hMm, unit)} ${unit}`;

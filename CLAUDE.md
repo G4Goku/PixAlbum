@@ -56,10 +56,10 @@ apps/desktop/            React UI (Vite, Tailwind v4, cmdk, Zustand)
   src/components/        Sidebar, StatusBar, CommandPalette, SettingsDialog (+ XmpSetting, ClaudeCodeSetting), Dialog (`data-autofocus`), EmptyPage, PageHeader, Toast, Logo
   src/pages/library/     Library: project start, import intro, toolbar, virtual grid, loupe, compare, filmstrip, keys
   src/pages/design/      Design: album list, album editor (spread grid, pointer drag), New album wizard (event, size, custom size, style), versions dialog, keys
-  src/pages/design/editor/ Spread editor: SpreadEditor (bar), EditorStage (rulers, wheel/pan), EditorCanvas (WebGL, CanvasKit), GuidesOverlay, SpreadStrip, useEditorKeys
-  src/lib/editor/        Editor helpers: viewport (zoom/pan), rulers, guides, needs (image sizes), imageCache (GPU textures), thumbs (strip)
+  src/pages/design/editor/ Spread editor: SpreadEditor (bar), EditorStage (rulers, wheel/pan), EditorCanvas (WebGL, CanvasKit), GuidesOverlay, SelectionOverlay (handles, marquee, smart guides), useCanvasPointer (select, move, resize, rotate, draw), ToolRail, ArrangePanel + useSpacing, SpreadStrip, useEditorKeys + elementKeys
+  src/lib/editor/        Editor helpers: viewport (zoom/pan), rulers, guides, needs (image sizes), imageCache (GPU textures), thumbs (strip), geometry, hit, transform, snap, align, reflow (gap/margin), create
   src/lib/               pages, palette, shortcuts, Tauri calls (app.ts), selection, filter chips, grid layout, claudeCode (command masking), scrollBench (grid frame times), album (sizes, custom presets, spread moves), albumWizard, paletteDesign, keys (shared key guard), canvaskit (loader)
-  src/store/             Zustand stores: ui, project, jobs, library (import), photos (list, selection, view), marks (undo/redo, toast), files (missing check, relink), album (open album, selection, save state, versions), editor (open spread, view, guides)
+  src/store/             Zustand stores: ui, project, jobs, library (import), photos (list, selection, view), marks (undo/redo, toast), files (missing check, relink), album (open album, selection, save state, versions), editor (open spread, view, guides), elements (selection, tool, live preview, nudge)
   src/styles/theme.css   Brand tokens (@theme)
   public/splash.html     Copied from brand/splash (do not edit here)
   src-tauri/             Tauri app crate `pixalbum`: lib.rs (setup, command/event list), commands/{app,project,jobs,library,photos,marks,cameras,files,mcp,albums,album_versions}.rs, mcp.rs (MCP server start/stop, AppHost), events.rs, protocol.rs (pxa://), state.rs, splash.rs

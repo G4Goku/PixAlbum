@@ -9,8 +9,11 @@ import { shortcutKeys } from "../../../lib/shortcuts";
 import { useAlbum } from "../../../store/album";
 import { stepSpread, useEditor, useShownView, zoomStep } from "../../../store/editor";
 import { SaveState, UndoRedo } from "../AlbumEditor";
+import { ArrangePanel } from "./ArrangePanel";
 import { EditorStage } from "./EditorStage";
 import { SpreadStrip } from "./SpreadStrip";
+
+const NO_ELEMENTS: never[] = [];
 
 const ICON_BUTTON =
   "rounded-lg p-2 text-mist hover:bg-raised hover:text-ink disabled:cursor-not-allowed disabled:opacity-40";
@@ -25,7 +28,13 @@ export function SpreadEditor({ view, spreadId }: { view: AlbumView; spreadId: nu
       <EditorBar view={view} index={index} />
       {engine.ck && index >= 0 ? (
         <>
-          <EditorStage ck={engine.ck} album={view.album} index={index} />
+          <div className="flex min-h-0 flex-1">
+            <EditorStage ck={engine.ck} album={view.album} index={index} />
+            <ArrangePanel
+              preset={view.album.preset}
+              elements={view.album.spreads[index]?.elements ?? NO_ELEMENTS}
+            />
+          </div>
           <SpreadStrip ck={engine.ck} view={view} spreadId={spreadId} />
         </>
       ) : (

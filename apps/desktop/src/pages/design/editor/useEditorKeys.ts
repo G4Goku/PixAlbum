@@ -2,21 +2,32 @@ import { useEffect } from "react";
 import { typingOrDialog } from "../../../lib/keys";
 import { useAlbum } from "../../../store/album";
 import { actualSize, stepSpread, useEditor, zoomStep } from "../../../store/editor";
+import { endNudge } from "../../../store/elements";
+import { elementKey, elementKeyUp } from "./elementKeys";
 
 /**
  * Keys of the spread editor: Ctrl+0 fits, Ctrl+1 shows actual size, Ctrl+= and Ctrl+- zoom,
  * Ctrl+; shows or hides guides, PageUp/PageDown and Home/End move between spreads, Esc goes
- * back to all spreads, Ctrl+Z undoes and Ctrl+Shift+Z or Ctrl+Y redoes.
+ * back to all spreads, Ctrl+Z undoes and Ctrl+Shift+Z or Ctrl+Y redoes. Element keys
+ * (`elementKey`) come first.
  */
 export function useEditorKeys(enabled: boolean): void {
   useEffect(() => {
     if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || typingOrDialog(e)) return;
-      if (handle(e)) e.preventDefault();
+      if (elementKey(e) || handle(e)) e.preventDefault();
     };
+    const onBlur = () => void endNudge();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keyup", elementKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", elementKeyUp);
+      window.removeEventListener("blur", onBlur);
+      void endNudge();
+    };
   }, [enabled]);
 }
 
@@ -28,11 +39,11 @@ function handle(e: KeyboardEvent): boolean {
   if (e.altKey) return false;
   if (e.ctrlKey || e.metaKey) {
     if ((lower === "z" && e.shiftKey) || (lower === "y" && !e.shiftKey)) {
-      void album.redo();
+      void endNudge().then(() => album.redo());
       return true;
     }
     if (lower === "z") {
-      void album.undo();
+      void endNudge().then(() => album.undo());
       return true;
     }
     if (key === "0") editor.setView(null);
