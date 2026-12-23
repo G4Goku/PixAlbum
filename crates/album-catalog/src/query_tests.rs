@@ -30,6 +30,7 @@ fn lists_in_columns_with_upright_aspect() {
     assert_eq!(list.flag, [1, 0, -1, 0]);
     assert_eq!(list.label, [1, 3, 0, 0]);
     assert_eq!(list.state, [0, 0, 0, 0]);
+    assert_eq!(names(catalog.conn(), &list.missing), ["DSC_1001.jpg"]);
 }
 
 #[test]

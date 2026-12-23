@@ -1,4 +1,4 @@
-//! User-visible jobs (import, previews): progress that the UI and MCP clients can show.
+//! User-visible jobs (import, previews, relink): progress that the UI and MCP clients can show.
 //! Progress reports are throttled to 10 a second; the start and the end are always reported.
 
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
@@ -20,7 +20,7 @@ const KEEP_FINISHED: usize = 20;
 pub enum JobKind {
     Import,
     Previews,
-    MissingCheck,
+    Relink,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
@@ -347,7 +347,7 @@ mod tests {
     #[test]
     fn dropping_an_unfinished_job_reports_it_failed() {
         let (jobs, seen) = recorder();
-        drop(jobs.start(JobKind::MissingCheck, 0, "Checking files"));
+        drop(jobs.start(JobKind::Relink, 0, "Looking for missing photos"));
         assert_eq!(seen.lock().unwrap().last().unwrap().state, JobState::Failed);
         assert!(!jobs.cancel(99));
     }

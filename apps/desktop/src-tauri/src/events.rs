@@ -19,6 +19,13 @@ pub struct LibraryChangedEvent {
     pub photo_count: u32,
 }
 
+/// How many of the project's photos cannot be found, after a file check or a relink.
+#[derive(Debug, Clone, Serialize, Type, Event)]
+pub struct FilesCheckedEvent {
+    pub project: String,
+    pub missing: u32,
+}
+
 /// Previews and thumbnails of these photos are ready: the UI can swap in the real images.
 #[derive(Debug, Clone, Serialize, Type, Event)]
 pub struct PreviewsReadyEvent {

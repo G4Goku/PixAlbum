@@ -12,6 +12,7 @@ import { buildPaletteCommands } from "./lib/palette";
 import { buildPhotoCommands } from "./lib/palettePhotos";
 import { useShortcuts } from "./lib/shortcuts";
 import { LibraryPage } from "./pages/library/LibraryPage";
+import { followFiles } from "./store/files";
 import { followJobs } from "./store/jobs";
 import { followLibrary, followPreviews, useLibrary } from "./store/library";
 import { followMarks, useMarks } from "./store/marks";
@@ -63,6 +64,7 @@ export function App() {
     follow(followLibrary, "library changes");
     follow(followPreviews, "preview updates");
     follow(() => followMarks(setNotice), "marks");
+    follow(followFiles, "photo files");
     return () => {
       unmounted = true;
       for (const stop of stops) stop();

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { PageHeader } from "../../components/PageHeader";
 import { countLine } from "../../lib/filter";
 import { importRunning } from "../../lib/library";
+import { useFiles } from "../../store/files";
 import { useJobs } from "../../store/jobs";
 import { useLibrary } from "../../store/library";
 import { useMarks } from "../../store/marks";
@@ -15,6 +16,7 @@ import { ImportIntro } from "./ImportIntro";
 import { LibraryToolbar } from "./LibraryToolbar";
 import { Loupe } from "./Loupe";
 import { MarkToast } from "./MarkToast";
+import { MissingBanner } from "./MissingBanner";
 import { PhotoGrid } from "./PhotoGrid";
 import { useLibraryKeys } from "./useLibraryKeys";
 
@@ -31,6 +33,7 @@ export function LibraryHome({ project }: { project: ProjectInfo }) {
     usePhotos.getState().openProject(project.path);
     // Undo belongs to the project it was made in; the app clears its history too.
     useMarks.getState().reset();
+    useFiles.getState().opened(project.path);
   }, [project.path]);
   // An import error belongs to the project it happened in.
   // biome-ignore lint/correctness/useExhaustiveDependencies: clear when the project changes
@@ -66,6 +69,7 @@ export function LibraryHome({ project }: { project: ProjectInfo }) {
       ) : (
         <>
           <LibraryToolbar />
+          <MissingBanner />
           {error && (
             <p role="alert" className="px-8 pt-2 text-ember text-xs">
               {error}

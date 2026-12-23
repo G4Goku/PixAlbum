@@ -4,6 +4,7 @@ mod cameras;
 mod civil;
 mod db;
 mod error;
+mod files;
 mod filter;
 mod marks;
 mod photos;
@@ -21,6 +22,9 @@ pub use cameras::{
 };
 pub use db::{Catalog, SCHEMA_VERSION};
 pub use error::{CatalogError, Result};
+pub use files::{
+    MissingPhoto, PhotoFile, missing_count, missing_photos, photo_files, relink_photos, set_missing,
+};
 pub use filter::{FILTER_HELP, Filter, FilterError, parse as parse_filter};
 pub use marks::{MarkSet, Marks, photo_paths, read_marks, write_marks};
 pub use photos::{Camera, NewPhoto, PhotoWriter, count_photos};

@@ -130,12 +130,15 @@ export async function defaultProjectParent(): Promise<string> {
 }
 
 /** Folder picker for the New Project dialog. Returns null when cancelled. */
-export async function pickFolder(defaultPath: string): Promise<string | null> {
+export async function pickFolder(
+  defaultPath: string,
+  title = "Choose where to save the project",
+): Promise<string | null> {
   if (!inApp) return null;
   const path = await openDialog({
     directory: true,
     defaultPath: defaultPath || undefined,
-    title: "Choose where to save the project",
+    title,
   });
   return typeof path === "string" ? path : null;
 }

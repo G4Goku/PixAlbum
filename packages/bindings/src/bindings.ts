@@ -61,6 +61,16 @@ export const commands = {
 	 * same moment. With `apply` false it only says what it would do.
 	 */
 	camerasMatch: (keep: number, shift: number, apply: boolean, options?: InvokeOptions) => __TAURI_INVOKE<TimeShift>("cameras_match", { keep, shift, apply }, options),
+	/**
+	 * Looks for every photo's file in the background. `FilesCheckedEvent` reports the missing
+	 * count; `LibraryChangedEvent` follows when any photo went missing or came back.
+	 */
+	filesCheck: (options?: InvokeOptions) => __TAURI_INVOKE<null>("files_check", undefined, options),
+	/**
+	 * Searches `folder` (and its subfolders) for the project's missing photos and returns the job
+	 * id. Found photos are pointed at their new place; files are only read.
+	 */
+	filesRelink: (folder: string, options?: InvokeOptions) => __TAURI_INVOKE<number>("files_relink", { folder }, options),
 	/** Settings the Rust side needs, such as XMP write-back. */
 	settingsGet: (options?: InvokeOptions) => __TAURI_INVOKE<Settings_Serialize>("settings_get", undefined, options),
 	/** Saves the settings. Turning XMP write-back on affects marks made from then on. */
@@ -69,6 +79,7 @@ export const commands = {
 
 /** Events */
 export const events = {
+	filesCheckedEvent: makeEvent<FilesCheckedEvent, FilesCheckedEvent>("files-checked-event"),
 	jobProgressEvent: makeEvent<JobProgressEvent, JobProgressEvent>("job-progress-event"),
 	libraryChangedEvent: makeEvent<LibraryChangedEvent, LibraryChangedEvent>("library-changed-event"),
 	marksChangedEvent: makeEvent<MarksChangedEvent, MarksChangedEvent>("marks-changed-event"),
@@ -156,13 +167,19 @@ export type ErrorCode = "io" | "invalid_input" | "not_found" |
 /**  A file type or feature this version cannot handle yet. */
 "unsupported" | "internal";
 
+/**  How many of the project's photos cannot be found, after a file check or a relink. */
+export type FilesCheckedEvent = {
+	project: string,
+	missing: number,
+};
+
 /**  What crosses the IPC boundary: `{ code, message }`. Commands return `Result<T, IpcError>`. */
 export type IpcError = {
 	code: ErrorCode,
 	message: string,
 };
 
-export type JobKind = "import" | "previews" | "missing_check";
+export type JobKind = "import" | "previews" | "relink";
 
 export type JobProgress = {
 	id: number,
@@ -263,6 +280,8 @@ export type PhotoColumns = {
 	label: number[],
 	/**  Preview state: 0 none, 1 embedded thumbnail, 2 thumbnail, 3 preview. */
 	state: number[],
+	/**  Ids of the listed photos whose files cannot be found (usually none, so not a column). */
+	missing: number[],
 };
 
 /**  What the loupe's info panel shows about one photo. */

@@ -1,3 +1,4 @@
+import { FileX } from "lucide-react";
 import { memo } from "react";
 import { fitBox } from "../../lib/grid";
 import { FlagMark, labelColor, PhotoImage, Stars } from "./PhotoImage";
@@ -9,6 +10,8 @@ export interface TileProps {
   flag: number;
   label: number;
   state: number;
+  /** The file cannot be found. */
+  missing: boolean;
   /** Cell edge in px. */
   cell: number;
   selected: boolean;
@@ -75,6 +78,13 @@ export const PhotoTile = memo(function PhotoTile(p: TileProps) {
           </span>
           <Stars rating={p.rating} className="absolute bottom-1.5 left-2" />
         </>
+      )}
+      {p.missing && (
+        <FileX
+          className="absolute right-1.5 bottom-1.5 size-3.5 text-ember"
+          role="img"
+          aria-label="File missing"
+        />
       )}
     </div>
   );

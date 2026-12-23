@@ -36,6 +36,8 @@ pub struct PhotoColumns {
     pub label: Vec<u8>,
     /// Preview state: 0 none, 1 embedded thumbnail, 2 thumbnail, 3 preview.
     pub state: Vec<u8>,
+    /// Ids of the listed photos whose files cannot be found (usually none, so not a column).
+    pub missing: Vec<u32>,
 }
 
 pub const LABELS: [&str; 5] = ["red", "yellow", "green", "blue", "purple"];
@@ -85,7 +87,8 @@ pub fn list_photos(
 ) -> Result<PhotoColumns> {
     let f = filter::parse(filter)?;
     let sql = format!(
-        "SELECT p.id, p.width, p.height, p.orientation, p.rating, p.flag, p.label, p.preview_state \
+        "SELECT p.id, p.width, p.height, p.orientation, p.rating, p.flag, p.label, p.preview_state, \
+                p.missing \
          FROM photos p WHERE {} ORDER BY {}",
         f.sql,
         order_by(sort, descending)
@@ -95,14 +98,17 @@ pub fn list_photos(
     let mut out = PhotoColumns::default();
     while let Some(r) = rows.next()? {
         let id: i64 = r.get(0)?;
-        out.ids
-            .push(u32::try_from(id).map_err(|_| CatalogError::IdRange(id))?);
+        let id = u32::try_from(id).map_err(|_| CatalogError::IdRange(id))?;
+        out.ids.push(id);
         out.aspect.push(aspect(r.get(1)?, r.get(2)?, r.get(3)?));
         out.rating.push(r.get(4)?);
         out.flag.push(r.get(5)?);
         out.label
             .push(label_code(r.get::<_, Option<String>>(6)?.as_deref()));
         out.state.push(r.get(7)?);
+        if r.get::<_, bool>(8)? {
+            out.missing.push(id);
+        }
     }
     Ok(out)
 }

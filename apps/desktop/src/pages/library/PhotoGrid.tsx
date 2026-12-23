@@ -50,6 +50,7 @@ export function PhotoGrid({ list }: { list: PhotoColumns }) {
     );
   }, [list, columns, first, last]);
   usePrioritize(waiting);
+  const missing = useMemo(() => new Set(list.missing), [list]);
 
   const onPress = useCallback((id: number, e: React.MouseEvent) => {
     usePhotos.getState().click(id, { range: e.shiftKey, toggle: e.ctrlKey || e.metaKey });
@@ -87,6 +88,7 @@ export function PhotoGrid({ list }: { list: PhotoColumns }) {
                   flag={list.flag[i] ?? 0}
                   label={list.label[i] ?? 0}
                   state={list.state[i] ?? 0}
+                  missing={missing.has(id)}
                   cell={cell}
                   selected={selection.ids.has(id)}
                   focused={selection.focus === id}
