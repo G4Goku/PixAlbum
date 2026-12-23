@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::catalog::styles;
+use crate::edit_elements as elements;
 use crate::error::{DocError, Result};
 use crate::model::{Album, Background, Element, MAX_SPREADS, Spread};
 
@@ -58,6 +59,32 @@ pub enum Edit {
     ReplaceAll {
         album: Box<Album>,
     },
+    /// Adds elements on top of the spread's others; they get new ids.
+    AddElements {
+        spread: u32,
+        elements: Vec<Element>,
+    },
+    /// Puts elements in before position `at` of the spread's stack (0 = bottom). Their ids must
+    /// not be in use.
+    InsertElements {
+        spread: u32,
+        at: u32,
+        elements: Vec<Element>,
+    },
+    RemoveElements {
+        spread: u32,
+        ids: Vec<u32>,
+    },
+    /// Replaces elements by id, keeping their place in the stack.
+    UpdateElements {
+        spread: u32,
+        elements: Vec<Element>,
+    },
+    /// Puts the spread's elements in this stacking order, bottom first (every id once).
+    ArrangeElements {
+        spread: u32,
+        order: Vec<u32>,
+    },
 }
 
 /// What applying an edit did.
@@ -98,6 +125,15 @@ pub fn apply(album: &mut Album, edit: &Edit) -> Result<Option<Applied>> {
         Edit::SetBackground { spread, background } => set_background(album, *spread, background),
         Edit::SetStyle { style } => set_style(album, style),
         Edit::ReplaceAll { album: new } => replace_all(album, new),
+        Edit::AddElements { spread, elements } => elements::add(album, *spread, elements),
+        Edit::InsertElements {
+            spread,
+            at,
+            elements,
+        } => elements::insert(album, *spread, *at, elements.clone()),
+        Edit::RemoveElements { spread, ids } => elements::remove(album, *spread, ids),
+        Edit::UpdateElements { spread, elements } => elements::update(album, *spread, elements),
+        Edit::ArrangeElements { spread, order } => elements::arrange(album, *spread, order),
     }
 }
 
@@ -161,6 +197,22 @@ fn insert(album: &mut Album, at: u32, spreads: Vec<Spread>) -> Result<Option<App
         return Ok(None);
     }
     room_for(album, spreads.len())?;
+    for element in spreads.iter().flat_map(|s| &s.elements) {
+        element.check()?;
+    }
+    if let Some(bad) = spreads
+        .iter()
+        .find(|s| s.elements.len() > elements::MAX_ELEMENTS)
+    {
+        return invalid(format!(
+            "A spread holds at most {} elements (spread id {}).",
+            elements::MAX_ELEMENTS,
+            bad.id
+        ));
+    }
+    for spread in &spreads {
+        spread.background.check()?;
+    }
     let mut used: HashSet<u32> = album
         .spreads
         .iter()
@@ -296,11 +348,7 @@ fn set_background(
     spread: u32,
     background: &Background,
 ) -> Result<Option<Applied>> {
-    let Background::Color { color } = background;
-    let hex = color.strip_prefix('#').unwrap_or("");
-    if hex.len() != 6 || !hex.chars().all(|c| c.is_ascii_hexdigit()) {
-        return invalid(format!("{color:?} is not a colour like #F7F1EB."));
-    }
+    background.check()?;
     let Some(i) = album.spread_index(spread) else {
         return invalid(format!("No spread with id {spread}."));
     };

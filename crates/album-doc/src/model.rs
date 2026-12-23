@@ -10,6 +10,10 @@ use std::collections::HashSet;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+pub use crate::element::{
+    Crop, Element, PhotoFrame, PhotoRef, Rect, Shadow, Shape, ShapeKind, Stroke, TextAlign, TextBox,
+};
+use crate::element::{check_color, within};
 use crate::error::{DocError, Result};
 use crate::preset::Preset;
 
@@ -61,6 +65,75 @@ pub struct Spread {
 pub enum Background {
     /// A flat colour, `#RRGGBB`.
     Color { color: String },
+    /// From one colour to another. `angle` is the direction it runs toward, in degrees, as in
+    /// CSS: 90 runs left to right, 180 top to bottom.
+    Gradient {
+        from: String,
+        to: String,
+        angle: f64,
+    },
+    /// A photo filling the bleed box over a flat colour; `opacity` fades it toward the colour.
+    Image {
+        photo: PhotoRef,
+        crop: Crop,
+        opacity: f64,
+        color: String,
+    },
+    /// A procedural texture (no image files): `ink` marks on `color`, at `scale` (1 = natural).
+    Texture {
+        texture: Texture,
+        color: String,
+        ink: String,
+        scale: f64,
+    },
+}
+
+/// Textures drawn by shaders in `assets/shaders/`, the same code in the editor and export.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Texture {
+    Paper,
+    Linen,
+    Canvas,
+    Speckle,
+}
+
+impl Background {
+    /// Rejects colours that are not `#RRGGBB` and numbers out of range.
+    pub fn check(&self) -> Result<()> {
+        match self {
+            Self::Color { color } => check_color(color),
+            Self::Gradient { from, to, angle } => {
+                check_color(from)?;
+                check_color(to)?;
+                within("Angle", *angle, -360.0, 360.0)
+            }
+            Self::Image {
+                photo,
+                crop,
+                opacity,
+                color,
+            } => {
+                if photo.fp.len() > 128 {
+                    return Err(DocError::Invalid(
+                        "A photo fingerprint is at most 128 characters.".into(),
+                    ));
+                }
+                within("Crop centre", crop.cx, 0.0, 1.0)?;
+                within("Crop centre", crop.cy, 0.0, 1.0)?;
+                within("Zoom", crop.zoom, 1.0, 20.0)?;
+                within("Opacity", *opacity, 0.0, 1.0)?;
+                check_color(color)
+            }
+            Self::Texture {
+                color, ink, scale, ..
+            } => {
+                check_color(color)?;
+                check_color(ink)?;
+                within("Texture scale", *scale, 0.25, 4.0)
+            }
+        }
+    }
 }
 
 impl Default for Background {
@@ -69,146 +142,6 @@ impl Default for Background {
             color: DEFAULT_BACKGROUND.into(),
         }
     }
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-pub enum Element {
-    Photo(PhotoFrame),
-    Text(TextBox),
-    Shape(Shape),
-}
-
-impl Element {
-    pub fn id(&self) -> u32 {
-        match self {
-            Self::Photo(e) => e.id,
-            Self::Text(e) => e.id,
-            Self::Shape(e) => e.id,
-        }
-    }
-
-    pub(crate) fn set_id(&mut self, id: u32) {
-        match self {
-            Self::Photo(e) => e.id = id,
-            Self::Text(e) => e.id = id,
-            Self::Shape(e) => e.id = id,
-        }
-    }
-}
-
-/// A rectangle in millimetres, from the top-left of the spread's trim box.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Type)]
-pub struct Rect {
-    pub x: f64,
-    pub y: f64,
-    pub w: f64,
-    pub h: f64,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct PhotoFrame {
-    pub id: u32,
-    pub rect: Rect,
-    /// Degrees, clockwise.
-    #[serde(default)]
-    pub rotation: f64,
-    /// Empty frames are placeholders.
-    #[serde(default)]
-    pub photo: Option<PhotoRef>,
-    #[serde(default)]
-    pub crop: Crop,
-    #[serde(default)]
-    pub border: Option<Stroke>,
-    #[serde(default)]
-    pub radius_mm: f64,
-    #[serde(default = "opaque")]
-    pub opacity: f64,
-}
-
-/// A catalog photo: its id in this project and its fingerprint, so it can be found again if the
-/// catalog is rebuilt.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
-pub struct PhotoRef {
-    pub id: u32,
-    pub fp: String,
-}
-
-/// Which part of the upright photo shows: the centre (0–1 across and down) and the zoom
-/// (1 = just fills the frame).
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Type)]
-pub struct Crop {
-    pub cx: f64,
-    pub cy: f64,
-    pub zoom: f64,
-}
-
-impl Default for Crop {
-    fn default() -> Self {
-        Self {
-            cx: 0.5,
-            cy: 0.5,
-            zoom: 1.0,
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct Stroke {
-    pub width_mm: f64,
-    pub color: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct TextBox {
-    pub id: u32,
-    pub rect: Rect,
-    #[serde(default)]
-    pub rotation: f64,
-    pub text: String,
-    pub font: String,
-    pub size_pt: f64,
-    pub color: String,
-    #[serde(default)]
-    pub align: TextAlign,
-}
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub enum TextAlign {
-    #[default]
-    Left,
-    Center,
-    Right,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct Shape {
-    pub id: u32,
-    pub rect: Rect,
-    #[serde(default)]
-    pub rotation: f64,
-    pub shape: ShapeKind,
-    #[serde(default)]
-    pub fill: Option<String>,
-    #[serde(default)]
-    pub stroke: Option<Stroke>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub enum ShapeKind {
-    Rectangle,
-    Ellipse,
-    Line,
-}
-
-fn opaque() -> f64 {
-    1.0
 }
 
 impl Spread {

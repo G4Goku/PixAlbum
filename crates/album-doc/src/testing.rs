@@ -14,19 +14,15 @@ pub(crate) fn album(n: u32) -> Album {
     };
     let mut album = Album::new("a1".into(), spec, 0.0).unwrap();
     let id = album.take_id();
-    album.spreads[0].elements.push(Element::Shape(Shape {
-        id,
-        rect: Rect {
-            x: 1.0,
-            y: 1.0,
-            w: 10.0,
-            h: 0.0,
-        },
-        rotation: 0.0,
-        shape: ShapeKind::Line,
-        fill: None,
-        stroke: None,
-    }));
+    let rect = Rect {
+        x: 1.0,
+        y: 1.0,
+        w: 10.0,
+        h: 0.0,
+    };
+    album.spreads[0]
+        .elements
+        .push(Element::Shape(Shape::new(id, rect, ShapeKind::Line)));
     album
 }
 

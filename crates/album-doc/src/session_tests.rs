@@ -2,7 +2,7 @@ use super::*;
 use crate::catalog::styles;
 use crate::edit::Edit;
 use crate::history::HISTORY_LIMIT;
-use crate::model::Background;
+use crate::model::{Background, Element, PhotoFrame, Rect, Shape, ShapeKind};
 use crate::testing::{Rng, album, content};
 
 /// A random edit for the album as it is now; one in ten is refused on purpose.
@@ -13,7 +13,9 @@ fn random_edit(a: &Album, r: &mut Rng) -> Edit {
         let k = 1 + r.below(most.min(n));
         (0..k).map(|_| ids[r.below(n)]).collect()
     };
-    match r.below(10) {
+    let spread = &a.spreads[r.below(n)];
+    let els: Vec<u32> = spread.elements.iter().map(Element::id).collect();
+    match r.below(14) {
         0 => Edit::AddSpreads {
             at: r.below(n + 2) as u32,
             count: 1 + r.below(3) as u32,
@@ -44,6 +46,49 @@ fn random_edit(a: &Album, r: &mut Rng) -> Edit {
             style: styles()[r.below(styles().len())].id.clone(),
         },
         8 => Edit::RemoveSpreads { ids: vec![9_999] },
+        10 => {
+            let rect = Rect {
+                x: r.below(300) as f64,
+                y: r.below(200) as f64,
+                w: 10.0 + r.below(100) as f64,
+                h: 10.0 + r.below(100) as f64,
+            };
+            let element = if r.below(2) == 0 {
+                Element::Photo(PhotoFrame::new(0, rect))
+            } else {
+                Element::Shape(Shape::new(0, rect, ShapeKind::Ellipse))
+            };
+            Edit::AddElements {
+                spread: spread.id,
+                elements: vec![element; 1 + r.below(2)],
+            }
+        }
+        11 if !els.is_empty() => Edit::RemoveElements {
+            spread: spread.id,
+            ids: vec![els[r.below(els.len())]],
+        },
+        12 if !els.is_empty() => {
+            let mut e = spread.elements[r.below(els.len())].clone();
+            match &mut e {
+                Element::Photo(f) => f.rect.x += 1.0 + r.below(5) as f64,
+                Element::Text(t) => t.opacity = 0.5,
+                Element::Shape(s) => s.hidden = !s.hidden,
+            }
+            Edit::UpdateElements {
+                spread: spread.id,
+                elements: vec![e],
+            }
+        }
+        13 if els.len() > 1 => {
+            let mut order = els.clone();
+            for i in (1..order.len()).rev() {
+                order.swap(i, r.below(i + 1));
+            }
+            Edit::ArrangeElements {
+                spread: spread.id,
+                order,
+            }
+        }
         _ => {
             let mut other = a.clone();
             other.spreads.reverse();

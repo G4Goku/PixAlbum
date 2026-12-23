@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 
 use album_doc::{
     Album, Background, DocError, Element, NewAlbum, PhotoFrame, PhotoRef, Rect, SCHEMA_VERSION,
-    Shape, ShapeKind, Stroke, TextAlign, TextBox, album_from_json, album_to_json, builtin_presets,
+    Shadow, Shape, ShapeKind, Stroke, TextAlign, TextBox, Texture, album_from_json, album_to_json,
+    builtin_presets,
 };
 
 fn fixtures() -> PathBuf {
@@ -35,64 +36,76 @@ fn sample() -> Album {
     };
     first.template = Some("s3-hero-left".into());
     first.chapter = Some("ceremony".into());
+    let mut frame = PhotoFrame::new(
+        ids[0],
+        Rect {
+            x: 20.0,
+            y: 20.0,
+            w: 264.8,
+            h: 264.8,
+        },
+    );
+    frame.photo = Some(PhotoRef {
+        id: 412,
+        fp: "2f9c0e7a41b3d5e8".into(),
+    });
+    frame.crop = album_doc::Crop {
+        cx: 0.5,
+        cy: 0.4,
+        zoom: 1.2,
+    };
+    frame.border = Some(Stroke {
+        width_mm: 0.6,
+        color: "#C9A24A".into(),
+    });
+    frame.shadow = Some(Shadow {
+        dx_mm: 1.0,
+        dy_mm: 1.5,
+        blur_mm: 3.0,
+        color: "#000000".into(),
+        opacity: 0.35,
+    });
+    let mut text = TextBox::new(
+        ids[1],
+        Rect {
+            x: 330.0,
+            y: 250.0,
+            w: 250.0,
+            h: 20.0,
+        },
+        "ഒരുമിച്ച് · Together",
+        "Noto Sans Malayalam",
+        14.0,
+    );
+    text.align = TextAlign::Center;
+    text.letter_spacing = 0.5;
+    text.group = Some(ids[1]);
+    let mut line = Shape::new(
+        ids[2],
+        Rect {
+            x: 330.0,
+            y: 240.0,
+            w: 250.0,
+            h: 0.0,
+        },
+        ShapeKind::Line,
+    );
+    line.stroke = Some(Stroke {
+        width_mm: 0.3,
+        color: "#C9A24A".into(),
+    });
+    line.group = Some(ids[1]);
     first.elements = vec![
-        Element::Photo(PhotoFrame {
-            id: ids[0],
-            rect: Rect {
-                x: 20.0,
-                y: 20.0,
-                w: 264.8,
-                h: 264.8,
-            },
-            rotation: 0.0,
-            photo: Some(PhotoRef {
-                id: 412,
-                fp: "2f9c0e7a41b3d5e8".into(),
-            }),
-            crop: album_doc::Crop {
-                cx: 0.5,
-                cy: 0.4,
-                zoom: 1.2,
-            },
-            border: Some(Stroke {
-                width_mm: 0.6,
-                color: "#C9A24A".into(),
-            }),
-            radius_mm: 0.0,
-            opacity: 1.0,
-        }),
-        Element::Text(TextBox {
-            id: ids[1],
-            rect: Rect {
-                x: 330.0,
-                y: 250.0,
-                w: 250.0,
-                h: 20.0,
-            },
-            rotation: 0.0,
-            text: "ഒരുമിച്ച് · Together".into(),
-            font: "Noto Serif Malayalam".into(),
-            size_pt: 14.0,
-            color: "#151417".into(),
-            align: TextAlign::Center,
-        }),
-        Element::Shape(Shape {
-            id: ids[2],
-            rect: Rect {
-                x: 330.0,
-                y: 240.0,
-                w: 250.0,
-                h: 0.0,
-            },
-            rotation: 0.0,
-            shape: ShapeKind::Line,
-            fill: None,
-            stroke: Some(Stroke {
-                width_mm: 0.3,
-                color: "#C9A24A".into(),
-            }),
-        }),
+        Element::Photo(frame),
+        Element::Text(text),
+        Element::Shape(line),
     ];
+    album.spreads[1].background = Background::Texture {
+        texture: Texture::Linen,
+        color: "#F3ECE2".into(),
+        ink: "#D9CBB5".into(),
+        scale: 1.0,
+    };
     album.revision = 7;
     album
 }

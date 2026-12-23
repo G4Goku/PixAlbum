@@ -58,7 +58,17 @@
             "color": "#C9A24A"
           },
           "radiusMm": 0.0,
-          "opacity": 1.0
+          "opacity": 1.0,
+          "shadow": {
+            "dxMm": 1.0,
+            "dyMm": 1.5,
+            "blurMm": 3.0,
+            "color": "#000000",
+            "opacity": 0.35
+          },
+          "locked": false,
+          "hidden": false,
+          "group": null
         },
         {
           "kind": "text",
@@ -71,10 +81,19 @@
           },
           "rotation": 0.0,
           "text": "ഒരുമിച്ച് · Together",
-          "font": "Noto Serif Malayalam",
+          "font": "Noto Sans Malayalam",
           "sizePt": 14.0,
           "color": "#151417",
-          "align": "center"
+          "align": "center",
+          "weight": 400,
+          "italic": false,
+          "lineHeight": 1.2,
+          "letterSpacing": 0.5,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": 4
         },
         {
           "kind": "shape",
@@ -91,7 +110,13 @@
           "stroke": {
             "widthMm": 0.3,
             "color": "#C9A24A"
-          }
+          },
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": 4
         }
       ],
       "template": "s3-hero-left",
@@ -100,8 +125,11 @@
     {
       "id": 2,
       "background": {
-        "kind": "color",
-        "color": "#FFFFFF"
+        "kind": "texture",
+        "texture": "linen",
+        "color": "#F3ECE2",
+        "ink": "#D9CBB5",
+        "scale": 1.0
       },
       "elements": []
     }

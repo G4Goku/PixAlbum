@@ -5,6 +5,8 @@
 mod atomic;
 mod catalog;
 mod edit;
+mod edit_elements;
+mod element;
 mod error;
 mod history;
 mod migrate;
@@ -22,12 +24,14 @@ pub use catalog::{
     AlbumCatalog, EventType, OTHER_EVENT, StyleFamily, catalog, event_name, events, styles,
 };
 pub use edit::{Applied, Edit, apply};
+pub use edit_elements::MAX_ELEMENTS;
 pub use error::{DocError, Result};
 pub use history::{HISTORY_LIMIT, History, Step};
 pub use migrate::{album_from_json, album_from_value, album_to_json};
 pub use model::{
     Album, Background, Crop, DEFAULT_BACKGROUND, Element, MAX_SPREADS, NewAlbum, PhotoFrame,
-    PhotoRef, Rect, SCHEMA_VERSION, Shape, ShapeKind, Spread, Stroke, TextAlign, TextBox,
+    PhotoRef, Rect, SCHEMA_VERSION, Shadow, Shape, ShapeKind, Spread, Stroke, TextAlign, TextBox,
+    Texture,
 };
 pub use preset::{
     Binding, ColorSpace, FileFormat, Preset, PresetGroup, Size, Unit, builtin_presets,

@@ -84,7 +84,7 @@ Done when: a 40-spread album can be designed by hand at 60 fps with 30 photos on
 
 ## Tasks
 - [x] 0 Docs
-- [ ] 1 Model and element edits
+- [x] 1 Model and element edits: element types moved to `element.rs` with constructors and `check()`; every element has opacity, shadow, locked, hidden and group; text has weight, italic, line height, letter spacing; shapes a corner radius. Backgrounds: colour, gradient, photo, procedural texture (`Background::check`). `edit_elements.rs`: add (fresh ids; redo is an insert), insert, remove, update by id, arrange, with plain labels, 500 elements per spread. Random undo/redo sequences include element edits; the Step 4 file stays as a fixture (`album-v1-step4.json`) and still loads.
 - [ ] 2 Render core and parity goldens
 - [ ] 3 Editor canvas
 - [ ] 4 Elements

@@ -316,7 +316,16 @@ export type AppInfo = {
 
 export type Background = 
 /**  A flat colour, `#RRGGBB`. */
-{ kind: "color"; color: string };
+{ kind: "color"; color: string } | 
+/**
+ *  From one colour to another. `angle` is the direction it runs toward, in degrees, as in
+ *  CSS: 90 runs left to right, 180 top to bottom.
+ */
+{ kind: "gradient"; from: string; to: string; angle: number | null } | 
+/**  A photo filling the bleed box over a flat colour; `opacity` fades it toward the colour. */
+{ kind: "image"; photo: PhotoRef; crop: Crop; opacity: number | null; color: string } | 
+/**  A procedural texture (no image files): `ink` marks on `color`, at `scale` (1 = natural). */
+{ kind: "texture"; texture: Texture; color: string; ink: string; scale: number | null };
 
 export type Binding = 
 /**  Thick pages that open flat; photos may cross the fold. */
@@ -360,7 +369,7 @@ export type ColorSpace = "srgb" | "adobeRgb";
 
 /**
  *  Which part of the upright photo shows: the centre (0–1 across and down) and the zoom
- *  (1 = just fills the frame).
+ *  (1 = just fills the frame; below 1 the whole photo fits, with empty bands).
  */
 export type Crop = {
 	cx: number | null,
@@ -382,7 +391,18 @@ export type Edit_Deserialize = { op: "rename"; name: string } |
 /**  Puts all spreads in this order (every id once). */
 { op: "reorder"; order: number[] } | { op: "setBackground"; spread: number; background: Background } | { op: "setStyle"; style: string } | 
 /**  Replaces the whole album (restoring a version). Its id stays; ids never go backwards. */
-{ op: "replaceAll"; album: Album_Deserialize };
+{ op: "replaceAll"; album: Album_Deserialize } | 
+/**  Adds elements on top of the spread's others; they get new ids. */
+{ op: "addElements"; spread: number; elements: Element_Deserialize[] } | 
+/**
+ *  Puts elements in before position `at` of the spread's stack (0 = bottom). Their ids must
+ *  not be in use.
+ */
+{ op: "insertElements"; spread: number; at: number; elements: Element_Deserialize[] } | { op: "removeElements"; spread: number; ids: number[] } | 
+/**  Replaces elements by id, keeping their place in the stack. */
+{ op: "updateElements"; spread: number; elements: Element_Deserialize[] } | 
+/**  Puts the spread's elements in this stacking order, bottom first (every id once). */
+{ op: "arrangeElements"; spread: number; order: number[] };
 
 export type Edit_Serialize = { op: "rename"; name: string } | 
 /**  Adds `count` blank spreads before position `at` (0-based; past the end appends). */
@@ -396,7 +416,18 @@ export type Edit_Serialize = { op: "rename"; name: string } |
 /**  Puts all spreads in this order (every id once). */
 { op: "reorder"; order: number[] } | { op: "setBackground"; spread: number; background: Background } | { op: "setStyle"; style: string } | 
 /**  Replaces the whole album (restoring a version). Its id stays; ids never go backwards. */
-{ op: "replaceAll"; album: Album_Serialize };
+{ op: "replaceAll"; album: Album_Serialize } | 
+/**  Adds elements on top of the spread's others; they get new ids. */
+{ op: "addElements"; spread: number; elements: Element_Serialize[] } | 
+/**
+ *  Puts elements in before position `at` of the spread's stack (0 = bottom). Their ids must
+ *  not be in use.
+ */
+{ op: "insertElements"; spread: number; at: number; elements: Element_Serialize[] } | { op: "removeElements"; spread: number; ids: number[] } | 
+/**  Replaces elements by id, keeping their place in the stack. */
+{ op: "updateElements"; spread: number; elements: Element_Serialize[] } | 
+/**  Puts the spread's elements in this stacking order, bottom first (every id once). */
+{ op: "arrangeElements"; spread: number; order: number[] };
 
 export type Element = Element_Serialize | Element_Deserialize;
 
@@ -646,27 +677,39 @@ export type PhotoFrame = PhotoFrame_Serialize | PhotoFrame_Deserialize;
 export type PhotoFrame_Deserialize = {
 	id: number,
 	rect: Rect,
-	/**  Degrees, clockwise. */
+	/**  Degrees, clockwise, about the centre. */
 	rotation?: number | null,
 	/**  Empty frames are placeholders. */
 	photo?: PhotoRef | null,
 	crop?: Crop,
+	/**  Drawn inside the frame's edge. */
 	border?: Stroke | null,
 	radiusMm?: number | null,
 	opacity?: number | null,
+	shadow?: Shadow | null,
+	locked?: boolean,
+	hidden?: boolean,
+	/**  Elements with the same group move and select together. */
+	group?: number | null,
 };
 
 export type PhotoFrame_Serialize = {
 	id: number,
 	rect: Rect,
-	/**  Degrees, clockwise. */
+	/**  Degrees, clockwise, about the centre. */
 	rotation: number | null,
 	/**  Empty frames are placeholders. */
 	photo: PhotoRef | null,
 	crop: Crop,
+	/**  Drawn inside the frame's edge. */
 	border: Stroke | null,
 	radiusMm: number | null,
 	opacity: number | null,
+	shadow: Shadow | null,
+	locked: boolean,
+	hidden: boolean,
+	/**  Elements with the same group move and select together. */
+	group: number | null,
 };
 
 /**  What the loupe's info panel shows about one photo. */
@@ -720,7 +763,7 @@ export type PhotoInfo_Serialize = {
 
 /**
  *  A catalog photo: its id in this project and its fingerprint, so it can be found again if the
- *  catalog is rebuilt.
+ *  catalog is rebuilt. An empty fingerprint is filled in by the app from the catalog.
  */
 export type PhotoRef = {
 	id: number,
@@ -814,9 +857,20 @@ export type Settings_Serialize = {
 	xmpWriteBack: boolean,
 };
 
+/**  A soft drop shadow behind the element. */
+export type Shadow = {
+	dxMm: number | null,
+	dyMm: number | null,
+	blurMm: number | null,
+	color: string,
+	opacity: number | null,
+};
+
 export type Shape = Shape_Serialize | Shape_Deserialize;
 
-export type ShapeKind = "rectangle" | "ellipse" | "line";
+export type ShapeKind = "rectangle" | "ellipse" | 
+/**  From the rect's left-middle to its right-middle; rotate it for other angles. */
+"line";
 
 export type Shape_Deserialize = {
 	id: number,
@@ -825,6 +879,13 @@ export type Shape_Deserialize = {
 	shape: ShapeKind,
 	fill?: string | null,
 	stroke?: Stroke | null,
+	/**  Corner radius of rectangles. */
+	radiusMm?: number | null,
+	opacity?: number | null,
+	shadow?: Shadow | null,
+	locked?: boolean,
+	hidden?: boolean,
+	group?: number | null,
 };
 
 export type Shape_Serialize = {
@@ -834,6 +895,13 @@ export type Shape_Serialize = {
 	shape: ShapeKind,
 	fill: string | null,
 	stroke: Stroke | null,
+	/**  Corner radius of rectangles. */
+	radiusMm: number | null,
+	opacity: number | null,
+	shadow: Shadow | null,
+	locked: boolean,
+	hidden: boolean,
+	group: number | null,
 };
 
 /**
@@ -894,10 +962,23 @@ export type TextBox_Deserialize = {
 	rect: Rect,
 	rotation?: number | null,
 	text: string,
+	/**  A family from the bundled fonts (`assets/fonts/fonts.json`). */
 	font: string,
 	sizePt: number | null,
 	color: string,
 	align?: TextAlign,
+	/**  400 regular, 700 bold. */
+	weight?: number,
+	italic?: boolean,
+	/**  Line spacing as a multiple of the font size. */
+	lineHeight?: number | null,
+	/**  Extra space between letters, in points. */
+	letterSpacing?: number | null,
+	opacity?: number | null,
+	shadow?: Shadow | null,
+	locked?: boolean,
+	hidden?: boolean,
+	group?: number | null,
 };
 
 export type TextBox_Serialize = {
@@ -905,11 +986,27 @@ export type TextBox_Serialize = {
 	rect: Rect,
 	rotation: number | null,
 	text: string,
+	/**  A family from the bundled fonts (`assets/fonts/fonts.json`). */
 	font: string,
 	sizePt: number | null,
 	color: string,
 	align: TextAlign,
+	/**  400 regular, 700 bold. */
+	weight: number,
+	italic: boolean,
+	/**  Line spacing as a multiple of the font size. */
+	lineHeight: number | null,
+	/**  Extra space between letters, in points. */
+	letterSpacing: number | null,
+	opacity: number | null,
+	shadow: Shadow | null,
+	locked: boolean,
+	hidden: boolean,
+	group: number | null,
 };
+
+/**  Textures drawn by shaders in `assets/shaders/`, the same code in the editor and export. */
+export type Texture = "paper" | "linen" | "canvas" | "speckle";
 
 /**  How to line up one camera with another from two photos of the same moment. */
 export type TimeShift = {

@@ -62,19 +62,15 @@ fn check_finds_repeated_and_stray_ids() {
 #[test]
 fn json_shape_is_tagged_and_compact() {
     let mut spread = Spread::blank(7);
-    spread.elements.push(Element::Shape(Shape {
-        id: 8,
-        rect: Rect {
-            x: 1.0,
-            y: 2.0,
-            w: 3.0,
-            h: 4.0,
-        },
-        rotation: 0.0,
-        shape: ShapeKind::Line,
-        fill: None,
-        stroke: None,
-    }));
+    let rect = Rect {
+        x: 1.0,
+        y: 2.0,
+        w: 3.0,
+        h: 4.0,
+    };
+    spread
+        .elements
+        .push(Element::Shape(Shape::new(8, rect, ShapeKind::Line)));
     let value = serde_json::to_value(&spread).unwrap();
     assert_eq!(
         value["background"],

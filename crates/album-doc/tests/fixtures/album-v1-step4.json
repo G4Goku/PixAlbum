@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "id": "a1b2c3d4",
+  "name": "Anu & Rahul",
+  "event": "wedding-kerala",
+  "style": "royal-heritage",
+  "preset": {
+    "id": "square-12",
+    "name": "12 × 12 square",
+    "group": "square",
+    "binding": "layflat",
+    "page": {
+      "w": 304.8,
+      "h": 304.8
+    },
+    "pagesPerSpread": 2,
+    "bleedMm": 5.0,
+    "safeMm": 8.0,
+    "gutterMm": 6.0,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  "spreads": [
+    {
+      "id": 1,
+      "background": {
+        "kind": "color",
+        "color": "#F7F1EB"
+      },
+      "elements": [
+        {
+          "kind": "photo",
+          "id": 3,
+          "rect": {
+            "x": 20.0,
+            "y": 20.0,
+            "w": 264.8,
+            "h": 264.8
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 412,
+            "fp": "2f9c0e7a41b3d5e8"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.4,
+            "zoom": 1.2
+          },
+          "border": {
+            "widthMm": 0.6,
+            "color": "#C9A24A"
+          },
+          "radiusMm": 0.0,
+          "opacity": 1.0
+        },
+        {
+          "kind": "text",
+          "id": 4,
+          "rect": {
+            "x": 330.0,
+            "y": 250.0,
+            "w": 250.0,
+            "h": 20.0
+          },
+          "rotation": 0.0,
+          "text": "ഒരുമിച്ച് · Together",
+          "font": "Noto Serif Malayalam",
+          "sizePt": 14.0,
+          "color": "#151417",
+          "align": "center"
+        },
+        {
+          "kind": "shape",
+          "id": 5,
+          "rect": {
+            "x": 330.0,
+            "y": 240.0,
+            "w": 250.0,
+            "h": 0.0
+          },
+          "rotation": 0.0,
+          "shape": "line",
+          "fill": null,
+          "stroke": {
+            "widthMm": 0.3,
+            "color": "#C9A24A"
+          }
+        }
+      ],
+      "template": "s3-hero-left",
+      "chapter": "ceremony"
+    },
+    {
+      "id": 2,
+      "background": {
+        "kind": "color",
+        "color": "#FFFFFF"
+      },
+      "elements": []
+    }
+  ],
+  "nextId": 6,
+  "revision": 7,
+  "createdMs": 1798000000000.0,
+  "modifiedMs": 1798000000000.0
+}
