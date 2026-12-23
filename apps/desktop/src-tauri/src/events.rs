@@ -17,3 +17,10 @@ pub struct LibraryChangedEvent {
     pub project: String,
     pub photo_count: u32,
 }
+
+/// Previews and thumbnails of these photos are ready: the UI can swap in the real images.
+#[derive(Debug, Clone, Serialize, Type, Event)]
+pub struct PreviewsReadyEvent {
+    pub project: String,
+    pub ids: Vec<u32>,
+}

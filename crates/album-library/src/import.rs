@@ -271,7 +271,7 @@ fn now_ms() -> i64 {
 }
 
 /// 2031 → "2,031". The status bar is not localised yet.
-fn grouped(n: u32) -> String {
+pub(crate) fn grouped(n: u32) -> String {
     let digits = n.to_string();
     let mut out = String::new();
     for (i, c) in digits.chars().enumerate() {

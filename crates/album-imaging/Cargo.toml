@@ -1,6 +1,6 @@
 [package]
 name = "album-imaging"
-description = "Photo formats, fingerprints and metadata (EXIF, XMP) for PixAlbum"
+description = "Photo formats, fingerprints, metadata (EXIF, XMP) and preview rendering for PixAlbum"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,8 +12,10 @@ testkit = []
 
 [dependencies]
 blake3.workspace = true
+fast_image_resize.workspace = true
 image.workspace = true
 kamadak-exif.workspace = true
+moxcms.workspace = true
 quick-xml.workspace = true
 thiserror.workspace = true
 tracing.workspace = true

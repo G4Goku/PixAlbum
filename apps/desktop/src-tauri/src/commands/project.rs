@@ -48,6 +48,7 @@ pub async fn project_current(state: State<'_, AppState>) -> Result<Option<Projec
 pub async fn project_close(app: AppHandle, state: State<'_, AppState>) -> Result<(), IpcError> {
     // Imports and previews belong to the project; they stop at their next checkpoint.
     state.jobs().cancel_all();
+    state.previews().set_project(None);
     if let Some(project) = state.project().take() {
         tracing::info!(path = %project.root().display(), "project closed");
     }
@@ -89,7 +90,11 @@ fn activate(app: &AppHandle, state: &AppState, project: Project) -> Result<Proje
     }
     set_title(app, Some(&info.name));
     state.jobs().cancel_all();
+    let previews = state.previews();
+    previews.set_project(Some((info.path.clone(), project.catalog_path())));
     *state.project() = Some(project);
+    // Picks up previews left unfinished last time, for example when the app closed mid-way.
+    previews.ensure();
     Ok(info)
 }
 

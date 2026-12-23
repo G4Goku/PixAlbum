@@ -9,11 +9,14 @@ interface JobsState {
   upsert: (job: JobProgress) => void;
   /** Returns an error message, or null. */
   cancel: (id: number) => Promise<string | null>;
+  /** Forgets ended jobs, e.g. when another project opens: their summaries belong to the old one. */
+  clearEnded: () => void;
 }
 
 export const useJobs = create<JobsState>()((set) => ({
   jobs: [],
   upsert: (job) => set((s) => ({ jobs: upsertJob(s.jobs, job) })),
+  clearEnded: () => set((s) => ({ jobs: s.jobs.filter((j) => j.state === "running") })),
   cancel: async (id) => {
     if (!inApp) return null;
     try {

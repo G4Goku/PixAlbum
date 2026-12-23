@@ -38,12 +38,15 @@ export const commands = {
 	 * Originals are only read: nothing is written next to them.
 	 */
 	importStart: (paths: string[], recursive: boolean, options?: InvokeOptions) => __TAURI_INVOKE<number>("import_start", { paths, recursive }, options),
+	/** The photos now on screen: their thumbnails are made next. Replaces the previous list. */
+	thumbsPrioritize: (ids: number[], options?: InvokeOptions) => __TAURI_INVOKE<null>("thumbs_prioritize", { ids }, options),
 };
 
 /** Events */
 export const events = {
 	jobProgressEvent: makeEvent<JobProgressEvent, JobProgressEvent>("job-progress-event"),
 	libraryChangedEvent: makeEvent<LibraryChangedEvent, LibraryChangedEvent>("library-changed-event"),
+	previewsReadyEvent: makeEvent<PreviewsReadyEvent, PreviewsReadyEvent>("previews-ready-event"),
 };
 
 /** Built-in Tauri events */
@@ -130,6 +133,12 @@ export type JobState = "running" | "done" | "cancelled" | "failed";
 export type LibraryChangedEvent = {
 	project: string,
 	photoCount: number,
+};
+
+/**  Previews and thumbnails of these photos are ready: the UI can swap in the real images. */
+export type PreviewsReadyEvent = {
+	project: string,
+	ids: number[],
 };
 
 /**  What the UI and MCP show about the open project. */

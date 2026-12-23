@@ -1,6 +1,6 @@
 import type { JobProgress } from "@pixalbum/bindings";
 import { describe, expect, it } from "vitest";
-import { currentJob, jobLine, upsertJob } from "./jobs";
+import { currentJob, jobLine, lastImport, upsertJob } from "./jobs";
 
 const job = (id: number, state: JobProgress["state"], done = 0, total = 0): JobProgress => ({
   id,
@@ -27,6 +27,14 @@ describe("jobs", () => {
     expect(currentJob([])).toBeNull();
     expect(currentJob([job(1, "running"), job(2, "done")])?.id).toBe(1);
     expect(currentJob([job(1, "done"), job(2, "failed")])?.id).toBe(2);
+  });
+
+  it("keeps a running import in view while previews run, and remembers its summary", () => {
+    const previews: JobProgress = { ...job(2, "running"), kind: "previews" };
+    expect(currentJob([job(1, "running"), previews])?.id).toBe(1);
+    expect(currentJob([job(1, "done"), previews])?.id).toBe(2);
+    expect(lastImport([job(1, "done"), previews])?.message).toBe("2,031 added");
+    expect(lastImport([job(1, "running")])).toBeNull();
   });
 
   it("describes progress with counts, and ended jobs by their summary", () => {

@@ -31,7 +31,9 @@ Direct dependencies; versions as locked in `Cargo.lock` / `pnpm-lock.yaml`. Chec
 | tauri-plugin-opener | 2.7 | Apache-2.0 OR MIT | Opens the log folder |
 | tauri-plugin-dialog (+ rfd 0.18, MIT) | 2.9 | Apache-2.0 OR MIT | Native folder pickers |
 | rusqlite (+ libsqlite3-sys 0.41, MIT) | 0.44 | MIT | Catalog database; bundles SQLite (public domain) |
-| image (+ zune-jpeg 0.5, png 0.18, tiff 0.11, image-webp 0.2, moxcms 0.8) | 0.25 | MIT OR Apache-2.0 (tiff: MIT; zune-jpeg: also Zlib; moxcms: BSD-3-Clause OR Apache-2.0) | Pure-Rust decoders: no NASM/CMake |
+| image (+ zune-jpeg 0.5, png 0.18, tiff 0.11, image-webp 0.2) | 0.25 | MIT OR Apache-2.0 (tiff: MIT; zune-jpeg: also Zlib) | Pure-Rust decoders: no NASM/CMake |
+| moxcms (+ pxfm 0.2) | 0.8 | BSD-3-Clause OR Apache-2.0 | ICC → sRGB for previews; pure Rust, used instead of lcms2 |
+| fast_image_resize | 6.2 | MIT OR Apache-2.0 | SIMD Lanczos resizing for previews |
 | kamadak-exif (+ mutate_once 0.1, BSD-2-Clause) | 0.6 | BSD-2-Clause | EXIF reading; its writer builds test photos |
 | quick-xml | 0.43 | MIT | XMP rating, label, keywords |
 | blake3 | 1.8 | CC0-1.0 OR Apache-2.0 | Photo fingerprints |
@@ -73,7 +75,7 @@ No GPL or AGPL anywhere in the tree.
 - `r-efi` offers MIT OR Apache-2.0 OR LGPL-2.1; we take MIT/Apache.
 - MPL-2.0 (file-level copyleft; fine to ship unmodified, and any changes to those files must stay open): `cssparser`, `cssparser-macros`, `selectors`, `dtoa-short`, `option-ext` (Rust, via Tauri). Also `lightningcss`, a dev-only build tool that Tailwind uses.
 - Unicode-3.0 (ICU data crates), BlueOak-1.0.0 (`graceful-fs`, dev-only), 0BSD, CC0, BSD-3-Clause AND MIT (`brotli`, via Tauri): permissive.
-- Re-checked 2026-12-23 after adding rusqlite and the dialog plugin (447 external crates), and again after the import crates (image, kamadak-exif, quick-xml, blake3: 470 external crates). New since then: BSD-2-Clause (`kamadak-exif`, `mutate_once`) and BSD-3-Clause OR Apache-2.0 (`moxcms`, `pxfm`, via image), all permissive.
+- Re-checked 2026-12-23 after adding rusqlite and the dialog plugin (447 external crates), and again after the import crates (image, kamadak-exif, quick-xml, blake3: 470 external crates). New since then: BSD-2-Clause (`kamadak-exif`, `mutate_once`) and BSD-3-Clause OR Apache-2.0 (`moxcms`, `pxfm`), all permissive. Adding fast_image_resize (473 crates) brought only MIT OR Apache-2.0 crates.
 - Re-run the check when dependencies change: `cargo metadata --format-version 1` (group by `license`) and `pnpm licenses list -r`.
 
 ## Sources

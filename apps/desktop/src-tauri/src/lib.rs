@@ -2,14 +2,19 @@
 
 mod commands;
 mod events;
+mod protocol;
 mod splash;
 mod state;
 
+use std::sync::Arc;
+
 use album_catalog::RecentList;
-use album_jobs::Jobs;
+use album_jobs::{Jobs, Pool, default_threads};
+use album_library::Previews;
 use commands::{app as app_cmd, jobs, library, project};
-use events::{JobProgressEvent, LibraryChangedEvent};
-use tauri::Manager;
+use events::{JobProgressEvent, LibraryChangedEvent, PreviewsReadyEvent};
+use state::AppState;
+use tauri::{AppHandle, Manager};
 use tauri_specta::{Builder, Event, collect_commands, collect_events};
 
 /// Where the generated TypeScript bindings live (`@pixalbum/bindings`).
@@ -36,8 +41,13 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             jobs::jobs_list,
             jobs::job_cancel,
             library::import_start,
+            library::thumbs_prioritize,
         ])
-        .events(collect_events![JobProgressEvent, LibraryChangedEvent])
+        .events(collect_events![
+            JobProgressEvent,
+            LibraryChangedEvent,
+            PreviewsReadyEvent
+        ])
 }
 
 /// Writes `packages/bindings/src/bindings.ts`.
@@ -72,19 +82,52 @@ pub fn run() {
             let guard = album_core::logging::init(&log_dir, "pixalbum")?;
             app.manage(guard);
             tracing::info!(version = %app.package_info().version, "PixAlbum starting");
-            let recent_file = app.path().app_config_dir()?.join("recent-projects.json");
-            let handle = app.handle().clone();
-            let jobs = Jobs::new(move |progress| {
-                if let Err(err) = JobProgressEvent(progress.clone()).emit(&handle) {
-                    tracing::warn!(%err, "could not send job progress to the UI");
-                }
-            });
-            app.manage(state::AppState::new(RecentList::load(recent_file), jobs));
+            app.manage(app_state(app.handle())?);
             splash::start(app.handle());
             Ok(())
         })
+        .register_asynchronous_uri_scheme_protocol(protocol::SCHEME, |ctx, request, responder| {
+            let app = ctx.app_handle().clone();
+            // Off the webview thread: reading a preview must never stall the window.
+            tauri::async_runtime::spawn_blocking(move || {
+                responder.respond(protocol::respond(&app, &request));
+            });
+        })
         .run(tauri::generate_context!())
         .expect("error while running PixAlbum");
+}
+
+/// Recent projects, background jobs (reported to the UI) and preview making on a shared pool.
+fn app_state(app: &AppHandle) -> tauri::Result<AppState> {
+    let recent_file = app.path().app_config_dir()?.join("recent-projects.json");
+    let cache_dir = app.path().app_cache_dir()?.join("previews");
+    let handle = app.clone();
+    let jobs = Jobs::new(move |progress| {
+        if let Err(err) = JobProgressEvent(progress.clone()).emit(&handle) {
+            tracing::warn!(%err, "could not send job progress to the UI");
+        }
+    });
+    let handle = app.clone();
+    let on_ready = Arc::new(move |project: &str, ids: &[i64]| {
+        let event = PreviewsReadyEvent {
+            project: project.to_owned(),
+            ids: ids
+                .iter()
+                .filter_map(|&id| u32::try_from(id).ok())
+                .collect(),
+        };
+        if let Err(err) = event.emit(&handle) {
+            tracing::warn!(%err, "could not tell the UI about new previews");
+        }
+    });
+    let pool = Arc::new(Pool::new(default_threads()));
+    let previews = Previews::new(pool, jobs.clone(), cache_dir.clone(), on_ready);
+    Ok(AppState::new(
+        RecentList::load(recent_file),
+        jobs,
+        previews,
+        cache_dir,
+    ))
 }
 
 #[cfg(test)]

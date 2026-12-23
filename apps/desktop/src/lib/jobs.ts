@@ -12,10 +12,22 @@ export function upsertJob(jobs: JobProgress[], job: JobProgress): JobProgress[] 
   return jobs.map((j, k) => (k === i ? job : j));
 }
 
-/** The job the status bar shows: the newest running one, else the newest that ended. */
+/**
+ * The job the status bar shows: a running import (the user started it and may want to cancel
+ * it), else the newest running job, else the newest that ended.
+ */
 export function currentJob(jobs: JobProgress[]): JobProgress | null {
   const running = jobs.filter((j) => j.state === "running");
-  return running.at(-1) ?? jobs.at(-1) ?? null;
+  return running.find((j) => j.kind === "import") ?? running.at(-1) ?? jobs.at(-1) ?? null;
+}
+
+/** The last import that ended, for its summary ("2,031 added, 12 already in the project"). */
+export function lastImport(jobs: JobProgress[]): JobProgress | null {
+  for (let i = jobs.length - 1; i >= 0; i--) {
+    const job = jobs[i] as JobProgress;
+    if (job.kind === "import" && job.state !== "running") return job;
+  }
+  return null;
 }
 
 /** "Reading photos 120 of 2,000", or the summary once the job has ended. */

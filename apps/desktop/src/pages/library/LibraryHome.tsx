@@ -2,6 +2,7 @@ import type { ProjectInfo } from "@pixalbum/bindings";
 import { ImagePlus, Images } from "lucide-react";
 import { useEffect } from "react";
 import { PageHeader } from "../../components/PageHeader";
+import { lastImport } from "../../lib/jobs";
 import { importRunning, photoCountLine } from "../../lib/library";
 import { useJobs } from "../../store/jobs";
 import { useLibrary } from "../../store/library";
@@ -12,6 +13,7 @@ export function LibraryHome({ project }: { project: ProjectInfo }) {
   const importSubfolders = useUi((s) => s.importSubfolders);
   const setImportSubfolders = useUi((s) => s.setImportSubfolders);
   const importing = useJobs((s) => importRunning(s.jobs));
+  const lastResult = useJobs((s) => (importing ? null : lastImport(s.jobs)));
   const error = useLibrary((s) => s.importError);
   const pickAndImport = useLibrary((s) => s.pickAndImport);
   const clearImportError = useLibrary((s) => s.clearImportError);
@@ -67,6 +69,13 @@ export function LibraryHome({ project }: { project: ProjectInfo }) {
           {importing && (
             <p className="mt-4 text-dim text-xs">
               Progress shows in the status bar, where you can also cancel.
+            </p>
+          )}
+          {lastResult && (
+            <p
+              className={`mt-4 text-sm ${lastResult.state === "failed" ? "text-ember" : "text-mist"}`}
+            >
+              Last import: {lastResult.message}
             </p>
           )}
         </div>

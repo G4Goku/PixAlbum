@@ -58,12 +58,12 @@ apps/desktop/            React UI (Vite, Tailwind v4, cmdk, Zustand)
   src/store/             Zustand UI store
   src/styles/theme.css   Brand tokens (@theme)
   public/splash.html     Copied from brand/splash (do not edit here)
-  src-tauri/             Tauri app crate `pixalbum`: lib.rs (setup, command/event list), commands/{app,project,jobs,library}.rs, events.rs, state.rs, splash.rs
+  src-tauri/             Tauri app crate `pixalbum`: lib.rs (setup, command/event list), commands/{app,project,jobs,library}.rs, events.rs, protocol.rs (pxa://), state.rs, splash.rs
 crates/album-core/       Shared core: error (IpcError), info (AppInfo), logging
 crates/album-catalog/    Project bundle (.pxa), SQLite catalog + migrations, recent projects
 crates/album-jobs/       Priority worker pool, user-visible jobs with throttled progress
-crates/album-imaging/    Format sniffing, fingerprint, EXIF/XMP reading, embedded thumbnails; `testkit` feature makes test JPEGs
-crates/album-library/    Work shared by the app and MCP: import (later previews, marking, relink)
+crates/album-imaging/    Format sniffing, fingerprint, EXIF/XMP, preview rendering (resize, orientation, ICC→sRGB); `testkit` makes test JPEGs
+crates/album-library/    Work shared by the app and MCP: import, previews (later marking, relink)
 packages/bindings/       Generated `bindings.ts` (tauri-specta), never edit by hand
 brand/                   Logo, icons, splash source, generator (brand/src/generate.mjs)
 docs/                    STATUS, ACTION_PLAN, steps/, architecture/, product/

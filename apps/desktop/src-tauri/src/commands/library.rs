@@ -1,4 +1,5 @@
-//! Library commands: importing photos. Browsing and marking arrive in later increments.
+//! Library commands: importing photos and putting on-screen thumbnails first. Browsing and
+//! marking arrive in later increments.
 
 use std::path::{Path, PathBuf};
 use std::thread;
@@ -36,11 +37,7 @@ pub async fn import_start(
             open.catalog_path(),
         )
     };
-    let cache_dir = app
-        .path()
-        .app_cache_dir()
-        .map_err(Error::internal)?
-        .join("previews");
+    let cache_dir = state.cache_dir().to_path_buf();
     let job = state
         .jobs()
         .try_start(JobKind::Import, 0, "Starting import")
@@ -75,7 +72,10 @@ fn run_import(
         opts.recursive,
         "import started"
     );
+    let previews = app.state::<AppState>().previews().clone();
     let notify = |photo_count| {
+        // Thumbnails start with the first batch, not after the whole import.
+        previews.ensure();
         let event = LibraryChangedEvent {
             project: project.to_owned(),
             photo_count,
@@ -97,4 +97,12 @@ fn run_import(
             job.fail(format!("Import failed: {err}"));
         }
     }
+}
+
+/// The photos now on screen: their thumbnails are made next. Replaces the previous list.
+#[tauri::command]
+pub async fn thumbs_prioritize(state: State<'_, AppState>, ids: Vec<u32>) -> Result<(), IpcError> {
+    let ids: Vec<i64> = ids.into_iter().map(i64::from).collect();
+    state.previews().prioritize(&ids);
+    Ok(())
 }

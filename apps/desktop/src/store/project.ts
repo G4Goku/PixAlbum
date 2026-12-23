@@ -3,6 +3,7 @@ import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { create } from "zustand";
 import { errorMessage, inApp } from "../lib/app";
 import { withPhotoCount } from "../lib/library";
+import { useJobs } from "./jobs";
 
 const DESKTOP_ONLY = "Projects need the PixAlbum desktop app.";
 const LAST_PARENT_KEY = "pixalbum.lastProjectParent";
@@ -36,8 +37,11 @@ export const useProject = create<ProjectState>()((set, get) => {
       return DESKTOP_ONLY;
     }
     set({ busy: true, error: null });
+    const before = get().current?.path;
     try {
       await action();
+      // Summaries of ended jobs belong to the project that was open before.
+      if (get().current?.path !== before) useJobs.getState().clearEnded();
       return null;
     } catch (err) {
       const error = errorMessage(err);

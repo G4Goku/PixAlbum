@@ -7,7 +7,7 @@ use rusqlite::{Connection, params};
 use crate::error::Result;
 
 /// One photo as import found it.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct NewPhoto {
     /// The folder's absolute path.
     pub folder: String,

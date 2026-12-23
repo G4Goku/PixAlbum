@@ -16,6 +16,7 @@ tracing.workspace = true
 
 [dev-dependencies]
 album-imaging = { workspace = true, features = ["testkit"] }
+image.workspace = true
 rusqlite.workspace = true
 tempfile.workspace = true
 
