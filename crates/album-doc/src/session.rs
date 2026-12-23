@@ -43,8 +43,17 @@ impl AlbumSession {
         self.dirty
     }
 
-    pub fn mark_saved(&mut self) {
-        self.dirty = false;
+    /// What to write: copies, so the store can save without holding the session.
+    pub fn to_save(&self) -> (Album, History) {
+        (self.album.clone(), self.history.clone())
+    }
+
+    /// Records that the album at `revision` is on disk. A change made while it was being
+    /// written keeps the album unsaved.
+    pub fn mark_saved(&mut self, revision: u32) {
+        if self.album.revision == revision {
+            self.dirty = false;
+        }
     }
 
     /// Applies `edits` as one undo step, labelled `label` or after what the edits did.

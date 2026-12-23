@@ -13,7 +13,11 @@ const MIGRATIONS: [Migration; (SCHEMA_VERSION - 1) as usize] = [];
 
 /// Reads an album file of this or any older format, checking what readers rely on.
 pub fn album_from_json(bytes: &[u8]) -> Result<Album> {
-    let mut value: Value = serde_json::from_slice(bytes).map_err(DocError::damaged)?;
+    album_from_value(serde_json::from_slice(bytes).map_err(DocError::damaged)?)
+}
+
+/// Same as [`album_from_json`], for an album already parsed (such as one inside a version).
+pub fn album_from_value(mut value: Value) -> Result<Album> {
     let found = value
         .get("schema")
         .and_then(Value::as_u64)

@@ -131,7 +131,9 @@ fn labels_revision_and_saved_state() {
     assert_eq!(session.album().revision, 1);
     assert_eq!(session.album().modified_ms, 5.0);
     assert!(session.is_dirty());
-    session.mark_saved();
+    session.mark_saved(0);
+    assert!(session.is_dirty(), "revision 0 is not the current one");
+    session.mark_saved(1);
     assert!(!session.is_dirty());
 
     assert_eq!(
