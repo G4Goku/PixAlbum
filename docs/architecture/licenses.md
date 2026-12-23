@@ -50,6 +50,7 @@ Direct dependencies; versions as locked in `Cargo.lock` / `pnpm-lock.yaml`. Chec
 | axum (+ axum-core; matchit: MIT AND BSD-3-Clause; httpdate) | 0.8 | MIT | Serves the MCP endpoint on 127.0.0.1 |
 | tokio (+ tokio-macros) | 1.55 | MIT | Already under Tauri; the MCP server uses it directly |
 | getrandom | 0.4 | MIT OR Apache-2.0 | The MCP token |
+| skia-safe, skia-bindings | 0.153 | MIT | Export renderer (`album-render`: Step 5 parity, Step 6 export). Downloads prebuilt Skia binaries, which bundle Skia and its libraries (see "Skia and CanvasKit" below) |
 
 ### Rust dev-only (tests, not shipped)
 | Crate | Version | Licence |
@@ -69,6 +70,7 @@ Direct dependencies; versions as locked in `Cargo.lock` / `pnpm-lock.yaml`. Chec
 | @tanstack/react-virtual (+ @tanstack/virtual-core) | 3.15 | MIT | Virtual photo grid and filmstrip |
 | lucide-react | 1.95 | ISC | Icons |
 | @fontsource/poppins | 5.3 | OFL-1.1 | Brand font |
+| canvaskit-wasm | 0.42 | BSD-3-Clause | Editor canvas (Skia in WebAssembly), through `@pixalbum/renderer`; bundles the libraries below |
 
 ### JS dev tools (not shipped)
 | Package | Version | Licence |
@@ -79,6 +81,18 @@ Direct dependencies; versions as locked in `Cargo.lock` / `pnpm-lock.yaml`. Chec
 | typescript | 6.0 | Apache-2.0 |
 | @biomejs/biome | 2.6 | MIT OR Apache-2.0 |
 | vitest | 5.1 | MIT |
+
+### Skia and CanvasKit (bundled inside skia-bindings and canvaskit-wasm)
+Skia itself is BSD-3-Clause. Its builds include third-party libraries, all permissive:
+- HarfBuzz: MIT ("Old MIT");
+- ICU and its data: Unicode-3.0;
+- FreeType: FreeType License (FTL), BSD-style; we use it under FTL, not its GPL-2.0 option. FTL asks for a credit line in the documentation, for the About box: "Portions of this software are copyright © The FreeType Project (www.freetype.org). All rights reserved.";
+- libpng: libpng licence; zlib: Zlib; expat: MIT; libjpeg-turbo: IJG and BSD-3-Clause; libwebp: BSD-3-Clause; Wuffs: Apache-2.0.
+
+Check the binaries' licence files again when either version changes.
+
+### Fonts (bundled, Step 5)
+All SIL Open Font License 1.1, from the families' upstream repositories; each family's `OFL.txt` sits next to its files in `assets/fonts/`. The list is in `assets/fonts/fonts.json` (filled in when the fonts are added).
 
 ### Transitive dependencies to note
 No GPL or AGPL anywhere in the tree.

@@ -31,7 +31,8 @@ apps/cli/             headless CLI: import, analyze, build, export, `mcp` (stdio
 crates/album-*/       Rust core crates listed above
 packages/renderer/    TS CanvasKit renderer (mirrors crates/album-render)
 packages/bindings/    generated TS types and commands (tauri-specta)
-assets/               fonts, ornaments, textures, templates, styles, blueprints, presets
+assets/               fonts/ (OFL files + fonts.json), shaders/ (SkSL shared by both renderers),
+                      ornaments, templates, styles, blueprints, presets
 fixtures/             small test photos, golden renders (large sets stay out of git)
 models/               downloaded ONNX models (gitignored)
 docs/                 plans, specs, step files
@@ -87,7 +88,9 @@ Anu-Rahul-Wedding.pxa/          a folder (zipped only for transfer)
 **Editor ↔ export parity:**
 - The UI draws proxies with CanvasKit; export draws originals with skia-safe. Both use the same engine, the same bundled fonts, and the same SkSL shaders (photo adjustments compiled to 3D LUTs).
 - Text is laid out with Skia Paragraph on both sides, which handles Indic shaping (HarfBuzz + ICU).
-- A CI parity test renders fixture documents with CanvasKit (Node, CPU) and skia-safe and compares them with DSSIM.
+- Both renderers follow one written specification (drawing order, crop maths, text units) in `docs/steps/step-05-editor.md`; the crop maths share a case table (`fixtures/render/crop-cases.json`).
+- Parity test: skia-safe renders reference PNGs from fixture documents into `fixtures/render/` (refreshed with `UPDATE_GOLDENS=1`). `cargo test -p album-render` checks skia-safe against them and Vitest checks CanvasKit (Node, CPU raster) against the same files, using SSIM (our own small implementation; `dssim` is AGPL). The goldens also serve export golden-image tests.
+- Versions: `canvaskit-wasm` and `skia-safe` are pinned to the nearest Skia milestones available (CanvasKit releases are irregular); the parity test catches drift.
 
 ## 6. Concurrency & jobs
 - tokio for IO and IPC; a rayon pool for CPU work; one ONNX session pool per model with a GPU queue.

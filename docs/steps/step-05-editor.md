@@ -1,0 +1,97 @@
+# Step 5 — Spread editor
+
+Goal: designing by hand feels fast and precise, and what the editor shows is what prints.
+Done when: a 40-spread album can be designed by hand at 60 fps with 30 photos on a spread, and the parity test (editor vs export renderer) passes. Size: XL.
+
+## Decisions
+- **Bundled fonts** (owner): a curated set of about 14 families (~8 MB), all OFL, committed in `assets/fonts/` with `fonts.json` (family → files, scripts, sample text):
+  - serifs: Playfair Display, Cormorant Garamond, Lora;
+  - sans: Montserrat, Poppins;
+  - scripts: Great Vibes, Allura;
+  - Indic, as Noto Sans: Malayalam, Tamil, Devanagari, Telugu, Kannada, Bengali, Gujarati, Gurmukhi;
+  - Regular and Bold, plus Italic where the family has one.
+- **Two renderers, one specification.**
+  - `packages/renderer` (TS, CanvasKit) draws in the editor.
+  - `crates/album-render` (Rust, skia-safe) draws for export (Step 6).
+  - They follow the same drawing order and crop maths (shared test vectors), and use the same SkSL shaders (`assets/shaders/`) and font files.
+- **Versions:**
+  - `canvaskit-wasm` 0.42.0 (2026-08-18);
+  - `skia-safe` at the nearest milestone, 0.153.x (m153), with `textlayout`; Windows prebuilt binaries, so no LLVM is needed.
+  - The parity test guards any drift between the two.
+- **Parity through shared goldens.**
+  - skia-safe renders reference PNGs into `fixtures/render/` (refreshed with `UPDATE_GOLDENS=1`).
+  - `cargo test -p album-render` checks skia-safe against them; Vitest checks CanvasKit (Node, CPU raster) against the same files.
+  - Similarity is SSIM, our own small implementation on each side (`dssim` is AGPL).
+  - The goldens also start Step 6's golden-image tests.
+- **Editor drawing:**
+  - one WebGL canvas, redrawn only when something changed;
+  - an SVG overlay for handles, guides, smart guides and rulers;
+  - photos are decoded from the `pxa://` preview with `createImageBitmap`, at the size needed on screen (256, 512, 1024 or 2048 px), and kept as GPU textures in an LRU cache (~300 MB).
+- **Live changes** (drag, resize, crop, sliders) preview locally. On release they become one `album_edit`: one undo step with a plain label.
+- **Model:** new fields and variants are additive and optional, so the schema stays 1 (nothing has shipped).
+- **Navigation:** the Step 4 spread grid stays as "All spreads". Double-click or Enter opens a spread in the editor.
+- **Security:** the CSP gains only `'wasm-unsafe-eval'` in `script-src`, so CanvasKit can compile.
+- **Backgrounds use no third-party art.** Textures (paper, linen, canvas, speckle) are procedural SkSL shaders, the same code on both sides.
+
+## Renderer specification (TS and Rust match step for step)
+1. The surface is the trim box plus bleed, at the chosen pixels per mm, with the origin at the trim box's top-left.
+2. The background fills the bleed box.
+3. Elements draw in order, bottom first, skipping hidden ones. Each one:
+   - rotates about its centre;
+   - gets an opacity layer and a drop shadow;
+   - is clipped to its rounded rect;
+   - draws its content, then its border inside the edge.
+4. Photo crop: the fill scale is `max(fw/iw, fh/ih) × zoom`. A zoom below 1 fits the photo, with letterboxing. The cases are in `fixtures/render/crop-cases.json`, which both sides test.
+5. Text uses Skia Paragraph with only the bundled fonts. 1 pt = 25.4/72 mm, wrapped to the box width.
+6. Shapes are a rectangle (with corner radius), an ellipse or a line, each with fill and stroke.
+7. Guides belong to the overlay and are never rendered.
+
+## Increments (each ends green)
+0. Docs: this file; ACTION_PLAN link; licences; system-design (renderer package, album-render crate, parity, assets).
+1. **Model and element edits** (`album-doc`):
+   - all elements get opacity, shadow, locked, hidden and group; text gets weight, italic, line height and letter spacing; shapes get a corner radius;
+   - backgrounds: colour, gradient, photo, texture;
+   - edits: add, insert, remove, update and arrange elements, with inverses and labels;
+   - tests: round trips, random undo/redo sequences, `check()`, fixture and snapshot.
+2. **Render core** (no text yet):
+   - texture shaders, `packages/renderer`, `crates/album-render`;
+   - the crop-case table and SSIM on both sides;
+   - goldens for backgrounds, frames (fill, fit, crop, rotation, radius, border, shadow, opacity) and shapes.
+3. **Editor canvas:**
+   - CanvasKit in the app (CSP, wasm asset);
+   - layout, zoom and pan, guides, rulers;
+   - image cache with real previews;
+   - spread strip with reorder; opening a spread from the grid.
+4. **Elements:**
+   - select, move, resize, rotate; the frame, text and shape tools;
+   - delete, duplicate, nudge, z-order;
+   - snapping and smart guides, align and distribute, gap and margin reflow.
+5. **Photos:**
+   - the photos panel with Used badges;
+   - drag into a frame or onto empty space;
+   - crop mode; swap, replace, fit and fill.
+6. **Text and backgrounds:**
+   - fonts, the text tool, its editing overlay and inspector;
+   - text goldens (Latin plus Malayalam, Tamil, Devanagari and Bengali);
+   - background panel: colour, gradient, photo, texture, colours from the photos.
+7. **Layers and styles:**
+   - layers panel; group, lock and hide; multi-select;
+   - copy and paste elements and style;
+   - border, radius, shadow and opacity in the inspector; keys and palette commands.
+8. **Performance and check:**
+   - canvas bench (40 spreads, 30 photos on a spread, drag at fit and 200%, p95 frame ≤ 16.7 ms);
+   - fix what falls short, then the walkthrough in the app; docs.
+
+## Tasks
+- [x] 0 Docs
+- [ ] 1 Model and element edits
+- [ ] 2 Render core and parity goldens
+- [ ] 3 Editor canvas
+- [ ] 4 Elements
+- [ ] 5 Photos
+- [ ] 6 Text and backgrounds
+- [ ] 7 Layers and styles
+- [ ] 8 Performance and check
+
+## Results
+(Filled in at the end of the step.)
