@@ -1,4 +1,5 @@
 import type { Tool } from "../../../lib/editor/create";
+import { endCrop, startCrop, useCrop } from "../../../store/crop";
 import {
   deleteSelected,
   duplicateSelected,
@@ -8,6 +9,7 @@ import {
   selectAll,
   useElements,
 } from "../../../store/elements";
+import { selectedFrame } from "../../../store/framePhotos";
 
 /** Arrow-key nudge, in millimetres (with Shift: the larger step). */
 const NUDGE = 1;
@@ -31,10 +33,22 @@ const ARROWS: Record<string, [number, number]> = {
 /**
  * Keys for the open spread's elements: Del deletes, the arrows nudge (Shift for 10 mm),
  * Ctrl+D duplicates, Ctrl+A selects all, [ and ] restack (with Ctrl: to the back or front),
- * V F R E L pick a tool, Esc clears the selection, then the tool. True when the key was used.
+ * V F R E L pick a tool, Esc clears the selection, then the tool. Enter crops the selected
+ * photo; Enter or Esc ends crop mode. True when the key was used.
  */
 export function elementKey(e: KeyboardEvent): boolean {
   const els = useElements.getState();
+  if (e.key === "Escape" || e.key === "Enter") {
+    if (useCrop.getState().frame !== null) {
+      void endCrop();
+      return true;
+    }
+    const frame = e.key === "Enter" && !e.ctrlKey && !e.metaKey ? selectedFrame() : null;
+    if (frame?.photo) {
+      startCrop(frame.id);
+      return true;
+    }
+  }
   const some = els.selection.length > 0;
   const key = e.key;
   const mod = e.ctrlKey || e.metaKey;

@@ -12,6 +12,7 @@ mod history;
 mod migrate;
 mod model;
 mod preset;
+mod refs;
 mod saver;
 mod session;
 mod store;

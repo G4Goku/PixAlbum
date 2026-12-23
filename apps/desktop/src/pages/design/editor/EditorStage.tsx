@@ -1,26 +1,32 @@
 import type { Album_Serialize as Album } from "@pixalbum/bindings";
 import type { CanvasKit } from "canvaskit-wasm";
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
-import { panBy, type View } from "../../../lib/editor/viewport";
+import { panBy, toMm, type View } from "../../../lib/editor/viewport";
 import { typingOrDialog } from "../../../lib/keys";
+import { useCrop, wheelCrop } from "../../../store/crop";
 import { currentView, useEditor, useShownView, zoomTo } from "../../../store/editor";
 import { useElements } from "../../../store/elements";
+import { setDropTarget } from "../../../store/photoDrag";
+import { CropOverlay } from "./CropOverlay";
 import { EditorCanvas } from "./EditorCanvas";
 import { GuidesOverlay } from "./GuidesOverlay";
 import { RULER, Ruler } from "./Rulers";
 import { SelectionOverlay } from "./SelectionOverlay";
 import { ToolRail } from "./ToolRail";
 import { useCanvasPointer } from "./useCanvasPointer";
+import { useCropPointer } from "./useCropPointer";
 
 /** A context lost more often than this is given up on. */
 const MAX_RESTARTS = 3;
 /** Zoom change per wheel pixel with Ctrl held. */
 const WHEEL_ZOOM = 0.002;
+/** How close a dropped photo must be to a frame, in CSS pixels. */
+const DROP_PX = 4;
 
 /**
  * The canvas area: rulers, the spread on its WebGL canvas and the guides over it. Ctrl+wheel
- * zooms at the pointer; the wheel scrolls (Shift for sideways); Space-drag or the middle button
- * pans.
+ * zooms at the pointer; the wheel scrolls (Shift for sideways), or zooms the photo in crop mode;
+ * Space-drag or the middle button pans. Photos dragged from the Photos panel land here.
  */
 export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album; index: number }) {
   const area = useRef<HTMLDivElement>(null);
@@ -34,6 +40,10 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
   const pan = useRef<{ x: number; y: number; from: View } | null>(null);
   const [panning, setPanning] = useState(false);
   const canvas = useCanvasPointer(area, album.preset, view);
+  const crop = useCropPointer(area, view);
+  const cropping = useCrop((s) => s.frame !== null);
+  const viewNow = useRef(view);
+  viewNow.current = view;
   const tool = useElements((s) => s.tool);
   const preview = useElements((s) => s.preview);
   // A change under way is drawn in place of the saved elements.
@@ -64,7 +74,9 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1;
       const dx = e.deltaX * unit;
       const dy = e.deltaY * unit;
-      if (e.ctrlKey || e.metaKey) {
+      if (useCrop.getState().frame !== null && !(e.ctrlKey || e.metaKey)) {
+        wheelCrop(dy || dx);
+      } else if (e.ctrlKey || e.metaKey) {
         const r = el.getBoundingClientRect();
         const at = { x: e.clientX - r.left, y: e.clientY - r.top };
         zoomTo(current.view.zoom * Math.exp(-dy * WHEEL_ZOOM), at);
@@ -81,12 +93,26 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
     };
   }, []);
 
+  useEffect(
+    () =>
+      setDropTarget({
+        locate: (cx, cy) => {
+          const r = area.current?.getBoundingClientRect();
+          if (!r || cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return null;
+          const [x, y] = toMm(viewNow.current, cx - r.left, cy - r.top);
+          return { at: { x, y }, tol: DROP_PX / viewNow.current.zoom };
+        },
+      }),
+    [],
+  );
+
   const onFailed = (lost: boolean) => {
     if (lost && restarts < MAX_RESTARTS) setRestarts((n) => n + 1);
     else setFailure("The editor needs WebGL graphics, and this computer did not provide them.");
   };
 
-  // Space-drag and the middle button pan; everything else is element work on the canvas.
+  // Space-drag and the middle button pan; crop mode takes what it needs; the rest is element
+  // work on the canvas.
   const stopPan = () => {
     if (!pan.current) return false;
     pan.current = null;
@@ -95,7 +121,10 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
   };
   const pointer = {
     onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
-      if (!(e.button === 1 || (e.button === 0 && space))) return canvas.onPointerDown(e);
+      if (!(e.button === 1 || (e.button === 0 && space))) {
+        if (!crop.onPointerDown(e)) canvas.onPointerDown(e);
+        return;
+      }
       e.preventDefault();
       e.currentTarget.setPointerCapture(e.pointerId);
       pan.current = { x: e.clientX, y: e.clientY, from: view };
@@ -104,15 +133,16 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
     onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
       const p = pan.current;
       if (p) useEditor.getState().setView(panBy(p.from, e.clientX - p.x, e.clientY - p.y));
-      else canvas.onPointerMove(e);
+      else if (!crop.onPointerMove(e)) canvas.onPointerMove(e);
     },
     onPointerUp: (e: PointerEvent<HTMLDivElement>) => {
-      if (!stopPan()) canvas.onPointerUp(e);
+      if (!stopPan() && !crop.onPointerUp()) canvas.onPointerUp(e);
     },
     onPointerCancel: () => {
-      if (!stopPan()) canvas.onPointerCancel();
+      if (!stopPan() && !crop.onPointerCancel()) canvas.onPointerCancel();
     },
     onPointerLeave: canvas.onPointerLeave,
+    onDoubleClick: crop.onDoubleClick,
   };
 
   const spread = album.spreads[index];
@@ -121,9 +151,11 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
     ? "cursor-grabbing"
     : space
       ? "cursor-grab"
-      : tool !== "select"
-        ? "cursor-crosshair"
-        : "";
+      : cropping
+        ? "cursor-move"
+        : tool !== "select"
+          ? "cursor-crosshair"
+          : "";
   return (
     <div
       className="grid min-h-0 min-w-0 flex-1"
@@ -164,7 +196,11 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
                 onFailed={onFailed}
               />
               <GuidesOverlay preset={album.preset} view={view} size={size} guides={guides} />
-              <SelectionOverlay elements={elements} view={view} size={size} />
+              {cropping ? (
+                <CropOverlay elements={elements} view={view} size={size} />
+              ) : (
+                <SelectionOverlay elements={elements} view={view} size={size} />
+              )}
               <ToolRail />
             </>
           )

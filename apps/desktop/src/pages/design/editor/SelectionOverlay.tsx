@@ -1,6 +1,7 @@
 import type { Element_Serialize as Element } from "@pixalbum/bindings";
 import {
   type Box,
+  center,
   corners,
   elementBox,
   isLine,
@@ -14,12 +15,15 @@ import {
 import { HANDLES, type Handle } from "../../../lib/editor/transform";
 import { toScreen, type View } from "../../../lib/editor/viewport";
 import { useElements } from "../../../store/elements";
+import { usePhotoDrag } from "../../../store/photoDrag";
 
 const SELECT = "#F8B929";
 const SMART = "#E040FB";
 /** Handle size and the rotate handle's distance above the top edge, in CSS pixels. */
 const HANDLE = 8;
 const ROTATE_GAP = 22;
+/** The photo grip shows on frames at least this big on screen, in CSS pixels. */
+const GRIP_MIN = 56;
 
 /** Where each handle sits on a box (0 to 1 across, 0 to 1 down) and its direction. */
 const SPOT: Record<Handle, [number, number, number]> = {
@@ -58,6 +62,7 @@ export function SelectionOverlay({
   const lines = useElements((s) => s.lines);
   const marquee = useElements((s) => s.marquee);
   const draft = useElements((s) => s.draft);
+  const over = usePhotoDrag((s) => s.drag?.over ?? null);
   const screen = (p: Pt): Pt => {
     const [x, y] = toScreen(view, p.x, p.y);
     return { x, y };
@@ -76,6 +81,13 @@ export function SelectionOverlay({
   const movable = chosen.filter((e) => !e.locked);
   const single = movable.length === 1 && chosen.length === 1 ? (movable[0] as Element) : null;
   const group = movable.length > 1 ? union(movable.map(elementBox)) : null;
+  const target = over !== null ? elements.find((e) => e.id === over) : null;
+  const grip =
+    single?.kind === "photo" &&
+    single.photo &&
+    Math.min(rectOf(single).w, rectOf(single).h) * view.zoom >= GRIP_MIN
+      ? single
+      : null;
 
   return (
     <svg
@@ -100,6 +112,18 @@ export function SelectionOverlay({
       {group && <GroupHandles box={group} screen={screen} />}
       {single && !isLine(single) && <ElementHandles element={single} screen={screen} />}
       {single && isLine(single) && <LineHandles element={single} screen={screen} />}
+      {grip?.kind === "photo" && grip.photo && (
+        <PhotoGrip at={screen(center(rectOf(grip)))} frame={grip.id} photo={grip.photo.id} />
+      )}
+      {target && (
+        <polygon
+          points={points(outline(target))}
+          fill={SELECT}
+          fillOpacity={0.15}
+          stroke={SELECT}
+          strokeWidth={3}
+        />
+      )}
       {marquee && (
         <rect
           {...boxRect(marquee, screen)}
@@ -232,6 +256,41 @@ function GroupHandles({ box, screen }: { box: Box; screen: (p: Pt) => Pt }) {
         <Square key={name} name={name} at={spot(name)} deg={0} />
       ))}
     </>
+  );
+}
+
+/** Drags the frame's photo to another frame (swap) or an empty one (move). */
+function PhotoGrip({ at, frame, photo }: { at: Pt; frame: number; photo: number }) {
+  const arrows =
+    "M0,-6V6M-6,0H6M0,-6l-2.5,2.5M0,-6l2.5,2.5M0,6l-2.5,-2.5M0,6l2.5,-2.5" +
+    "M-6,0l2.5,-2.5M-6,0l2.5,2.5M6,0l-2.5,-2.5M6,0l-2.5,2.5";
+  return (
+    <g
+      data-handle="photo"
+      data-frame={frame}
+      data-photo={photo}
+      transform={`translate(${at.x} ${at.y})`}
+    >
+      <circle
+        r={11}
+        fill="#151417"
+        fillOpacity={0.85}
+        stroke={SELECT}
+        strokeWidth={1.5}
+        pointerEvents="all"
+        style={{ cursor: "grab" }}
+      >
+        <title>Drag the photo to another frame</title>
+      </circle>
+      <path
+        d={arrows}
+        stroke="#F7F1EB"
+        strokeWidth={1.3}
+        fill="none"
+        strokeLinecap="round"
+        pointerEvents="none"
+      />
+    </g>
   );
 }
 

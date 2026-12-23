@@ -1,6 +1,8 @@
 //! Reading photos for the Library view: a filtered, sorted list in columns, and one photo's
 //! details.
 
+use std::collections::HashMap;
+
 use rusqlite::{Connection, OptionalExtension, params_from_iter};
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -136,6 +138,18 @@ pub struct PhotoInfo {
     pub label: Option<String>,
     pub keywords: Vec<String>,
     pub missing: bool,
+}
+
+/// The fingerprints of the photos in `ids` that are in the catalog.
+pub fn fingerprints(conn: &Connection, ids: &[u32]) -> Result<HashMap<u32, String>> {
+    let mut stmt = conn.prepare_cached("SELECT fp FROM photos WHERE id = ?")?;
+    let mut found = HashMap::new();
+    for &id in ids {
+        if let Some(fp) = stmt.query_row([id], |r| r.get::<_, String>(0)).optional()? {
+            found.insert(id, fp);
+        }
+    }
+    Ok(found)
 }
 
 pub fn photo_info(conn: &Connection, id: u32) -> Result<Option<PhotoInfo>> {

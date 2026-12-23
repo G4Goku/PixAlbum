@@ -11,6 +11,16 @@ fn names(conn: &Connection, ids: &[u32]) -> Vec<String> {
 }
 
 #[test]
+fn finds_fingerprints_by_id() {
+    let catalog = seeded();
+    let list = list_photos(catalog.conn(), "", PhotoSort::Name, false).unwrap();
+    let first = list.ids[0];
+    let found = fingerprints(catalog.conn(), &[first, 9999]).unwrap();
+    assert_eq!(found.len(), 1, "an unknown id is left out");
+    assert!(!found[&first].is_empty());
+}
+
+#[test]
 fn lists_in_columns_with_upright_aspect() {
     let catalog = seeded();
     let list = list_photos(catalog.conn(), "", PhotoSort::Time, false).unwrap();

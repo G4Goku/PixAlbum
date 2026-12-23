@@ -40,6 +40,7 @@ import {
 } from "../../../lib/editor/transform";
 import { toMm, type View } from "../../../lib/editor/viewport";
 import { addElements, commitElements, shownElements, useElements } from "../../../store/elements";
+import { startPhotoDrag } from "../../../store/photoDrag";
 
 /** Pointer travel before a press becomes a drag, in CSS pixels. */
 const DRAG_PX = 3;
@@ -116,6 +117,11 @@ export function useCanvasPointer(
     const name = handle?.getAttribute("data-handle") ?? null;
     e.currentTarget.setPointerCapture(e.pointerId);
     if (els.hover !== null) els.show({ hover: null });
+    if (name === "photo") {
+      const frame = Number(handle?.getAttribute("data-frame"));
+      const photo = Number(handle?.getAttribute("data-photo"));
+      return startPhotoDrag(photo, frame, e.clientX, e.clientY);
+    }
 
     if (els.tool !== "select") {
       const targets = targetsWithout(new Set());

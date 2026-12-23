@@ -8,9 +8,13 @@ import { zoomPercent } from "../../../lib/editor/viewport";
 import { shortcutKeys } from "../../../lib/shortcuts";
 import { useAlbum } from "../../../store/album";
 import { stepSpread, useEditor, useShownView, zoomStep } from "../../../store/editor";
+import { followPhotoList, usePhotoList } from "../../../store/photoList";
+import { useProject } from "../../../store/project";
 import { SaveState, UndoRedo } from "../AlbumEditor";
 import { ArrangePanel } from "./ArrangePanel";
 import { EditorStage } from "./EditorStage";
+import { PhotoDragGhost } from "./PhotoDragGhost";
+import { PhotosPanel } from "./PhotosPanel";
 import { SpreadStrip } from "./SpreadStrip";
 
 const NO_ELEMENTS: never[] = [];
@@ -22,6 +26,7 @@ const ICON_BUTTON =
 export function SpreadEditor({ view, spreadId }: { view: AlbumView; spreadId: number }) {
   const engine = useCanvasKit();
   const index = view.album.spreads.findIndex((s) => s.id === spreadId);
+  usePhotosFollowed();
 
   return (
     <section aria-labelledby="page-title" className="relative flex h-full flex-col">
@@ -29,6 +34,7 @@ export function SpreadEditor({ view, spreadId }: { view: AlbumView; spreadId: nu
       {engine.ck && index >= 0 ? (
         <>
           <div className="flex min-h-0 flex-1">
+            <PhotosPanel album={view.album} />
             <EditorStage ck={engine.ck} album={view.album} index={index} />
             <ArrangePanel
               preset={view.album.preset}
@@ -36,6 +42,7 @@ export function SpreadEditor({ view, spreadId }: { view: AlbumView; spreadId: nu
             />
           </div>
           <SpreadStrip ck={engine.ck} view={view} spreadId={spreadId} />
+          <PhotoDragGhost />
         </>
       ) : (
         <p className="flex flex-1 items-center justify-center px-8 text-center text-dim text-sm">
@@ -44,6 +51,25 @@ export function SpreadEditor({ view, spreadId }: { view: AlbumView; spreadId: nu
       )}
     </section>
   );
+}
+
+/** The Photos panel's list, loaded with the editor and kept current while it is open. */
+function usePhotosFollowed(): void {
+  const project = useProject((s) => s.current?.path);
+  useEffect(() => {
+    if (!project) return;
+    void usePhotoList.getState().load();
+    let stop: (() => void) | null = null;
+    let live = true;
+    void followPhotoList().then((s) => {
+      if (live) stop = s;
+      else s();
+    });
+    return () => {
+      live = false;
+      stop?.();
+    };
+  }, [project]);
 }
 
 /** CanvasKit, loaded on first use. */

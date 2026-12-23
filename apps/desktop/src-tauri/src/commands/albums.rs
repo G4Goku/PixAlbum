@@ -2,6 +2,7 @@
 //! returns at once with the new album; the saver writes it in the background and
 //! `AlbumSavedEvent` tells the UI when it is on disk.
 
+use album_catalog::fingerprints;
 use album_core::{Error, IpcError};
 use album_doc::{Album, AlbumStore, AlbumSummary, Edit, NewAlbum, now_ms};
 use serde::Serialize;
@@ -84,13 +85,39 @@ pub async fn album_close(state: State<'_, AppState>) -> Result<(), IpcError> {
 #[tauri::command]
 pub async fn album_edit(
     state: State<'_, AppState>,
-    edits: Vec<Edit>,
+    mut edits: Vec<Edit>,
     label: Option<String>,
 ) -> Result<AlbumView, IpcError> {
+    fill_fingerprints(&state, &mut edits)?;
     Ok(with_album(&state, |open| {
         let message = open.session.edit(&edits, label, now_ms())?;
         Ok(changed(&state, open, message))
     })?)
+}
+
+/// Photos placed from the UI or Claude Code come by id; their fingerprints come from the
+/// catalog, so an album still finds its photos if the catalog is rebuilt.
+fn fill_fingerprints(state: &AppState, edits: &mut [Edit]) -> Result<(), Error> {
+    let refs: Vec<_> = edits
+        .iter_mut()
+        .flat_map(Edit::photo_refs_mut)
+        .filter(|p| p.fp.is_empty())
+        .collect();
+    if refs.is_empty() {
+        return Ok(());
+    }
+    let ids: Vec<u32> = refs.iter().map(|p| p.id).collect();
+    let guard = state.project();
+    let project = guard
+        .as_ref()
+        .ok_or_else(|| Error::Conflict("Open a project to place photos.".into()))?;
+    let found = fingerprints(project.catalog().conn(), &ids).map_err(Error::from)?;
+    for photo in refs {
+        photo.fp = found.get(&photo.id).cloned().ok_or_else(|| {
+            Error::NotFound(format!("Photo {} is not in this project.", photo.id))
+        })?;
+    }
+    Ok(())
 }
 
 #[tauri::command]

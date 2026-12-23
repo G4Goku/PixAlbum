@@ -36,7 +36,9 @@ pub use previews::{
     PREVIEW_READY, PendingPreview, pending_previews, preview_key, set_preview_state,
 };
 pub use project::{BUNDLE_EXT, Project, ProjectInfo, folder_name, looks_cloud_synced};
-pub use query::{LABELS, PhotoColumns, PhotoInfo, PhotoSort, label_code, list_photos, photo_info};
+pub use query::{
+    LABELS, PhotoColumns, PhotoInfo, PhotoSort, fingerprints, label_code, list_photos, photo_info,
+};
 pub use recent::{RecentList, RecentProject};
 pub use rows::{LibraryCounts, PhotoPage, PhotoRow, library_counts, photo_rows};
 pub use settings::{Settings, SettingsFile};

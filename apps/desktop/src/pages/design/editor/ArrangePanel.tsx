@@ -15,7 +15,7 @@ import {
   Copy,
   Trash2,
 } from "lucide-react";
-import { type ComponentType, type ReactNode, useMemo } from "react";
+import { type ComponentType, useMemo } from "react";
 import { lengthText } from "../../../lib/album";
 import { type AlignHow, pageBoxes, type Stack, subject } from "../../../lib/editor/align";
 import { spreadGuides } from "../../../lib/editor/guides";
@@ -28,6 +28,8 @@ import {
   restackSelected,
   useElements,
 } from "../../../store/elements";
+import { PanelSection } from "./PanelSection";
+import { PhotoSection } from "./PhotoSection";
 import { type SpacingKind, useSpacing } from "./useSpacing";
 
 type Icon = ComponentType<{ className?: string }>;
@@ -82,7 +84,8 @@ export function ArrangePanel({
       className="flex w-60 shrink-0 flex-col gap-5 overflow-y-auto border-line border-l bg-canvas p-4"
     >
       <p className="text-ink text-sm">{summary}</p>
-      <Section
+      <PhotoSection chosen={chosen} />
+      <PanelSection
         title="Align"
         hint={chosen.length === 1 ? "To its page" : chosen.length > 1 ? "To each other" : undefined}
       >
@@ -123,8 +126,8 @@ export function ArrangePanel({
             <AlignVerticalDistributeCenter className="size-4" aria-hidden="true" />
           </button>
         </div>
-      </Section>
-      <Section title="Order">
+      </PanelSection>
+      <PanelSection title="Order">
         <div className="grid grid-cols-6">
           {ORDER.map(({ how, name, keys: k, Icon }) => (
             <button
@@ -160,7 +163,7 @@ export function ArrangePanel({
             <Trash2 className="size-4" aria-hidden="true" />
           </button>
         </div>
-      </Section>
+      </PanelSection>
       <SpacingSection
         elements={elements}
         pages={pages}
@@ -184,7 +187,7 @@ function SpacingSection({
 }) {
   const spacing = useSpacing(elements, pages);
   return (
-    <Section title="Spacing" hint={whole ? "Whole spread" : "Selection"}>
+    <PanelSection title="Spacing" hint={whole ? "Whole spread" : "Selection"}>
       {spacing.empty ? (
         <p className="text-dim text-xs">
           {whole
@@ -220,19 +223,7 @@ function SpacingSection({
           );
         })
       )}
-    </Section>
-  );
-}
-
-function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return (
-    <section>
-      <h2 className="mb-1.5 flex justify-between font-medium text-dim text-xs">
-        {title}
-        {hint && <span className="font-normal">{hint}</span>}
-      </h2>
-      {children}
-    </section>
+    </PanelSection>
   );
 }
 
