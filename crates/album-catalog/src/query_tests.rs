@@ -1,0 +1,144 @@
+use super::*;
+use crate::test_photos::seeded;
+
+fn names(conn: &Connection, ids: &[u32]) -> Vec<String> {
+    ids.iter()
+        .map(|id| {
+            conn.query_row("SELECT name FROM photos WHERE id = ?", [id], |r| r.get(0))
+                .unwrap()
+        })
+        .collect()
+}
+
+#[test]
+fn lists_in_columns_with_upright_aspect() {
+    let catalog = seeded();
+    let list = list_photos(catalog.conn(), "", PhotoSort::Time, false).unwrap();
+    assert_eq!(
+        names(catalog.conn(), &list.ids),
+        [
+            "IMG_0401.jpg",
+            "IMG_0402.jpg",
+            "DSC_1000.jpg",
+            "DSC_1001.jpg"
+        ],
+        "by time, photos without a time last"
+    );
+    // Landscape 6000×4000, the same turned upright (orientation 6), then unknown size.
+    assert_eq!(list.aspect, [1500, 666, 1500, 1500]);
+    assert_eq!(list.rating, [5, 3, 0, 1]);
+    assert_eq!(list.flag, [1, 0, -1, 0]);
+    assert_eq!(list.label, [1, 3, 0, 0]);
+    assert_eq!(list.state, [0, 0, 0, 0]);
+}
+
+#[test]
+fn sorts_every_way_and_filters() {
+    let catalog = seeded();
+    let conn = catalog.conn();
+    let order = |filter: &str, sort, descending| {
+        names(
+            conn,
+            &list_photos(conn, filter, sort, descending).unwrap().ids,
+        )
+    };
+    assert_eq!(
+        order("", PhotoSort::Time, true),
+        [
+            "DSC_1000.jpg",
+            "IMG_0402.jpg",
+            "IMG_0401.jpg",
+            "DSC_1001.jpg"
+        ],
+        "newest first, still no time last"
+    );
+    assert_eq!(
+        order("", PhotoSort::Name, false),
+        [
+            "DSC_1000.jpg",
+            "DSC_1001.jpg",
+            "IMG_0401.jpg",
+            "IMG_0402.jpg"
+        ]
+    );
+    assert_eq!(
+        order("", PhotoSort::Rating, true),
+        [
+            "IMG_0401.jpg",
+            "IMG_0402.jpg",
+            "DSC_1001.jpg",
+            "DSC_1000.jpg"
+        ]
+    );
+    assert_eq!(
+        order("", PhotoSort::Imported, true),
+        [
+            "DSC_1001.jpg",
+            "DSC_1000.jpg",
+            "IMG_0402.jpg",
+            "IMG_0401.jpg"
+        ]
+    );
+    assert_eq!(
+        order("rating>=3", PhotoSort::Name, true),
+        ["IMG_0402.jpg", "IMG_0401.jpg"]
+    );
+}
+
+#[test]
+fn bad_filters_are_errors() {
+    let catalog = seeded();
+    let err = list_photos(catalog.conn(), "rating>>3", PhotoSort::Time, false).unwrap_err();
+    assert!(matches!(err, CatalogError::Filter(_)), "{err}");
+    let core: album_core::Error = err.into();
+    assert_eq!(core.code(), album_core::ErrorCode::InvalidInput);
+}
+
+#[test]
+fn photo_details() {
+    let catalog = seeded();
+    let conn = catalog.conn();
+    let list = list_photos(conn, "", PhotoSort::Time, false).unwrap();
+    let first = photo_info(conn, list.ids[0]).unwrap().unwrap();
+    assert_eq!(first.name, "IMG_0401.jpg");
+    assert_eq!(first.folder, "D:/Shoots/Wedding");
+    assert_eq!((first.width, first.height), (6000, 4000));
+    assert_eq!(first.taken.as_deref(), Some("2026-12-20 16:30:00"));
+    assert_eq!(first.camera.as_deref(), Some("Nikon Z 6"));
+    assert_eq!(first.lens.as_deref(), Some("50mm f/1.8"));
+    assert_eq!(
+        (first.iso, first.aperture, first.focal),
+        (Some(400), Some(1.8), Some(50.0))
+    );
+    assert_eq!((first.rating, first.flag), (5, 1));
+    assert_eq!(first.label.as_deref(), Some("red"));
+    assert_eq!(first.keywords, ["Bride"]);
+    assert!(!first.missing);
+
+    let portrait = photo_info(conn, list.ids[1]).unwrap().unwrap();
+    assert_eq!((portrait.width, portrait.height), (4000, 6000));
+
+    let last = photo_info(conn, list.ids[3]).unwrap().unwrap();
+    assert_eq!((last.taken, last.camera), (None, None));
+    assert!(last.missing);
+
+    assert_eq!(photo_info(conn, 9999).unwrap(), None);
+}
+
+#[test]
+fn camera_names_read_naturally() {
+    assert_eq!(
+        camera_name(Some("Canon"), Some("Canon EOS R6")).as_deref(),
+        Some("Canon EOS R6")
+    );
+    assert_eq!(
+        camera_name(Some("NIKON CORPORATION"), Some("NIKON Z 6")).as_deref(),
+        Some("NIKON Z 6")
+    );
+    assert_eq!(camera_name(Some("Sony"), None).as_deref(), Some("Sony"));
+    assert_eq!(
+        camera_name(Some(" "), Some("X100V")).as_deref(),
+        Some("X100V")
+    );
+    assert_eq!(camera_name(None, None), None);
+}

@@ -17,9 +17,3 @@ export function withPhotoCount(
 export function importRunning(jobs: readonly JobProgress[]): boolean {
   return jobs.some((j) => j.kind === "import" && j.state === "running");
 }
-
-/** "1 photo", "2,031 photos". */
-export function photoCountLine(count: number, locale?: string): string {
-  const n = new Intl.NumberFormat(locale).format(count);
-  return `${n} ${count === 1 ? "photo" : "photos"}`;
-}

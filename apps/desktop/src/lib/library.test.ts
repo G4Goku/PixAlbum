@@ -1,6 +1,6 @@
 import type { JobProgress, ProjectInfo } from "@pixalbum/bindings";
 import { describe, expect, it } from "vitest";
-import { importRunning, photoCountLine, withPhotoCount } from "./library";
+import { importRunning, withPhotoCount } from "./library";
 
 const haldi: ProjectInfo = { name: "Haldi", path: "D:/p/Haldi.pxa", photoCount: 0 };
 
@@ -24,10 +24,5 @@ describe("library", () => {
   it("knows when an import is running", () => {
     expect(importRunning([job("import", "done"), job("previews", "running")])).toBe(false);
     expect(importRunning([job("import", "running")])).toBe(true);
-  });
-
-  it("counts photos in words", () => {
-    expect(photoCountLine(1, "en")).toBe("1 photo");
-    expect(photoCountLine(2031, "en")).toBe("2,031 photos");
   });
 });

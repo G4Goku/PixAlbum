@@ -20,6 +20,10 @@ pub enum CatalogError {
         "this project was saved by a newer PixAlbum (format {found}; this version reads up to {known}). Update PixAlbum to open it."
     )]
     TooNew { found: u32, known: u32 },
+    #[error("photo id {0} is out of range")]
+    IdRange(i64),
+    #[error(transparent)]
+    Filter(#[from] crate::filter::FilterError),
 }
 
 pub type Result<T, E = CatalogError> = std::result::Result<T, E>;
@@ -34,6 +38,11 @@ impl From<CatalogError> for Error {
             e @ CatalogError::TooNew { .. } => Error::Unsupported(e.to_string()),
             e @ CatalogError::Manifest(_) => Error::InvalidInput(e.to_string()),
             e @ CatalogError::Db(_) => Error::Internal(e.to_string()),
+            e @ CatalogError::IdRange(_) => Error::Internal(e.to_string()),
+            CatalogError::Filter(e @ crate::filter::FilterError::NotYet(_)) => {
+                Error::Unsupported(e.to_string())
+            }
+            CatalogError::Filter(e) => Error::InvalidInput(e.to_string()),
         }
     }
 }

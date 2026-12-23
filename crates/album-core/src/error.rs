@@ -45,6 +45,18 @@ impl Error {
         }
     }
 
+    /// The text people see. Input, not-found, conflict and unsupported messages are written for
+    /// them already; file and internal errors keep their prefix so they read as faults.
+    pub fn user_message(&self) -> String {
+        match self {
+            Self::InvalidInput(m)
+            | Self::NotFound(m)
+            | Self::Conflict(m)
+            | Self::Unsupported(m) => m.clone(),
+            Self::Io(_) | Self::Internal(_) => self.to_string(),
+        }
+    }
+
     /// Wraps any displayable error as an internal error.
     pub fn internal(err: impl std::fmt::Display) -> Self {
         Self::Internal(err.to_string())
@@ -65,7 +77,7 @@ impl From<Error> for IpcError {
         tracing::warn!(code = ?err.code(), "{err}");
         Self {
             code: err.code(),
-            message: err.to_string(),
+            message: err.user_message(),
         }
     }
 }
@@ -76,11 +88,11 @@ mod tests {
 
     #[test]
     fn error_serialises_as_code_and_message() {
-        let err: IpcError = Error::NotFound("photo p0412".into()).into();
+        let err: IpcError = Error::NotFound("Photo 412 is not in this project.".into()).into();
         let json = serde_json::to_value(&err).unwrap();
         assert_eq!(
             json,
-            serde_json::json!({ "code": "not_found", "message": "not found: photo p0412" })
+            serde_json::json!({ "code": "not_found", "message": "Photo 412 is not in this project." })
         );
     }
 
@@ -88,5 +100,6 @@ mod tests {
     fn io_errors_map_to_io_code() {
         let err: Error = std::io::Error::other("disk full").into();
         assert_eq!(err.code(), ErrorCode::Io);
+        assert_eq!(IpcError::from(err).message, "file error: disk full");
     }
 }

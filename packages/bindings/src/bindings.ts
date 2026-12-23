@@ -40,6 +40,13 @@ export const commands = {
 	importStart: (paths: string[], recursive: boolean, options?: InvokeOptions) => __TAURI_INVOKE<number>("import_start", { paths, recursive }, options),
 	/** The photos now on screen: their thumbnails are made next. Replaces the previous list. */
 	thumbsPrioritize: (ids: number[], options?: InvokeOptions) => __TAURI_INVOKE<null>("thumbs_prioritize", { ids }, options),
+	/**
+	 * The photos matching `filter` (the filter language shared with MCP, e.g. `rating>=3 pick`),
+	 * as parallel columns. An empty filter lists every photo.
+	 */
+	photosList: (filter: string, sort: PhotoSort, descending: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PhotoColumns>("photos_list", { filter, sort, descending }, options),
+	/** What the loupe shows about one photo. */
+	photoDetails: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<PhotoInfo_Serialize>("photo_details", { id }, options),
 };
 
 /** Events */
@@ -134,6 +141,78 @@ export type LibraryChangedEvent = {
 	project: string,
 	photoCount: number,
 };
+
+/**
+ *  The photos of one list, as parallel columns: index `i` of every vector is one photo. Columns
+ *  keep 10,000 photos to a small message.
+ */
+export type PhotoColumns = {
+	ids: number[],
+	/**  Upright width ÷ height × 1000; 1500 when the size is unknown. */
+	aspect: number[],
+	rating: number[],
+	/**  -1 reject, 0 none, 1 pick. */
+	flag: number[],
+	/**  0 none, 1 red, 2 yellow, 3 green, 4 blue, 5 purple. */
+	label: number[],
+	/**  Preview state: 0 none, 1 embedded thumbnail, 2 thumbnail, 3 preview. */
+	state: number[],
+};
+
+/**  What the loupe's info panel shows about one photo. */
+export type PhotoInfo = PhotoInfo_Serialize | PhotoInfo_Deserialize;
+
+/**  What the loupe's info panel shows about one photo. */
+export type PhotoInfo_Deserialize = {
+	id: number,
+	name: string,
+	folder: string,
+	/**  Upright size in pixels; 0 when unknown. */
+	width: number,
+	height: number,
+	/**  Capture time after camera sync, "YYYY-MM-DD HH:MM:SS". */
+	taken?: string | null,
+	camera?: string | null,
+	lens?: string | null,
+	iso?: number | null,
+	shutter?: string | null,
+	aperture?: number | null,
+	focal?: number | null,
+	rating: number,
+	flag: number,
+	label?: string | null,
+	keywords: string[],
+	missing: boolean,
+};
+
+/**  What the loupe's info panel shows about one photo. */
+export type PhotoInfo_Serialize = {
+	id: number,
+	name: string,
+	folder: string,
+	/**  Upright size in pixels; 0 when unknown. */
+	width: number,
+	height: number,
+	/**  Capture time after camera sync, "YYYY-MM-DD HH:MM:SS". */
+	taken: string | null,
+	camera: string | null,
+	lens: string | null,
+	iso: number | null,
+	shutter: string | null,
+	aperture: number | null,
+	focal: number | null,
+	rating: number,
+	flag: number,
+	label: string | null,
+	keywords: string[],
+	missing: boolean,
+};
+
+export type PhotoSort = 
+/**  Capture time; photos without one go last. */
+"time" | "name" | "rating" | 
+/**  Import order. */
+"imported";
 
 /**  Previews and thumbnails of these photos are ready: the UI can swap in the real images. */
 export type PreviewsReadyEvent = {

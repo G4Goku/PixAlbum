@@ -3,8 +3,17 @@ import type { ReactNode } from "react";
 import { useUi } from "../store/ui";
 import { Kbd } from "./Kbd";
 
-/** The top row of every page: its title, optional context beside it, and the palette button. */
-export function PageHeader({ title, context }: { title: string; context?: ReactNode }) {
+/** The top row of every page: its title, optional context beside it, page actions and the palette button. */
+export function PageHeader({
+  title,
+  context,
+  actions,
+}: {
+  title: string;
+  context?: ReactNode;
+  /** Buttons for this page, left of the palette button. */
+  actions?: ReactNode;
+}) {
   const setPaletteOpen = useUi((s) => s.setPaletteOpen);
 
   return (
@@ -15,15 +24,18 @@ export function PageHeader({ title, context }: { title: string; context?: ReactN
         </h1>
         {context}
       </div>
-      <button
-        type="button"
-        onClick={() => setPaletteOpen(true)}
-        className="flex shrink-0 items-center gap-3 rounded-lg border border-line bg-panel px-3 py-1.5 text-dim text-sm hover:text-mist"
-      >
-        <Search className="size-4" aria-hidden="true" />
-        Search
-        <Kbd shortcut="Mod+K" />
-      </button>
+      <div className="flex shrink-0 items-center gap-3">
+        {actions}
+        <button
+          type="button"
+          onClick={() => setPaletteOpen(true)}
+          className="flex shrink-0 items-center gap-3 rounded-lg border border-line bg-panel px-3 py-1.5 text-dim text-sm hover:text-mist"
+        >
+          <Search className="size-4" aria-hidden="true" />
+          Search
+          <Kbd shortcut="Mod+K" />
+        </button>
+      </div>
     </header>
   );
 }

@@ -1,5 +1,5 @@
-//! Library commands: importing photos and putting on-screen thumbnails first. Browsing and
-//! marking arrive in later increments.
+//! Library commands: importing photos and putting on-screen thumbnails first. Browsing is in
+//! `photos.rs`; marking arrives in a later increment.
 
 use std::path::{Path, PathBuf};
 use std::thread;

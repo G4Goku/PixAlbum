@@ -2,6 +2,7 @@ import { commands, events } from "@pixalbum/bindings";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { create } from "zustand";
 import { errorMessage, inApp } from "../lib/app";
+import { usePhotos } from "./photos";
 import { useProject } from "./project";
 import { useUi } from "./ui";
 
@@ -43,10 +44,19 @@ export const useLibrary = create<LibraryState>()((set, get) => ({
   clearImportError: () => set({ importError: null }),
 }));
 
-/** Keeps the open project's photo count in step with imports. Returns the unsubscribe. */
+/** Keeps the photo count and the photo list in step with imports. Returns the unsubscribe. */
 export async function followLibrary(): Promise<() => void> {
   if (!inApp) return () => {};
-  return events.libraryChangedEvent.listen((e) =>
-    useProject.getState().setPhotoCount(e.payload.project, e.payload.photoCount),
+  return events.libraryChangedEvent.listen((e) => {
+    useProject.getState().setPhotoCount(e.payload.project, e.payload.photoCount);
+    usePhotos.getState().libraryChanged(e.payload.project);
+  });
+}
+
+/** Swaps stand-in thumbnails for real ones as previews are made. Returns the unsubscribe. */
+export async function followPreviews(): Promise<() => void> {
+  if (!inApp) return () => {};
+  return events.previewsReadyEvent.listen((e) =>
+    usePhotos.getState().previewsReady(e.payload.project, e.payload.ids),
   );
 }

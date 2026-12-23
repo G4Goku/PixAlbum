@@ -11,7 +11,7 @@ use std::sync::Arc;
 use album_catalog::RecentList;
 use album_jobs::{Jobs, Pool, default_threads};
 use album_library::Previews;
-use commands::{app as app_cmd, jobs, library, project};
+use commands::{app as app_cmd, jobs, library, photos, project};
 use events::{JobProgressEvent, LibraryChangedEvent, PreviewsReadyEvent};
 use state::AppState;
 use tauri::{AppHandle, Manager};
@@ -42,6 +42,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             jobs::job_cancel,
             library::import_start,
             library::thumbs_prioritize,
+            photos::photos_list,
+            photos::photo_details,
         ])
         .events(collect_events![
             JobProgressEvent,

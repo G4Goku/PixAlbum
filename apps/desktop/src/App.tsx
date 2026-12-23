@@ -12,7 +12,7 @@ import { buildPaletteCommands } from "./lib/palette";
 import { useShortcuts } from "./lib/shortcuts";
 import { LibraryPage } from "./pages/library/LibraryPage";
 import { followJobs } from "./store/jobs";
-import { followLibrary, useLibrary } from "./store/library";
+import { followLibrary, followPreviews, useLibrary } from "./store/library";
 import { useProject } from "./store/project";
 import { useUi } from "./store/ui";
 
@@ -55,6 +55,7 @@ export function App() {
     };
     follow(followJobs, "background jobs");
     follow(followLibrary, "library changes");
+    follow(followPreviews, "preview updates");
     return () => {
       unmounted = true;
       for (const stop of stops) stop();

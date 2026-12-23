@@ -57,6 +57,7 @@ Direct dependencies; versions as locked in `Cargo.lock` / `pnpm-lock.yaml`. Chec
 | @tauri-apps/plugin-dialog | 2.9 | Apache-2.0 OR MIT | Folder pickers |
 | cmdk | 1.1 | MIT | Command palette |
 | zustand | 5.1 | MIT | UI state |
+| @tanstack/react-virtual (+ @tanstack/virtual-core) | 3.15 | MIT | Virtual photo grid and filmstrip |
 | lucide-react | 1.95 | ISC | Icons |
 | @fontsource/poppins | 5.3 | OFL-1.1 | Brand font |
 
