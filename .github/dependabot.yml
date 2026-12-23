@@ -1,0 +1,10 @@
+version: 2
+updates:
+  # Keeps action majors current (Node 20 action runtimes are being retired).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

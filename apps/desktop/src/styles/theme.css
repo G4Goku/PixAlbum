@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+/* Brand tokens (brand/brand-guide.md). Surfaces stay photo-neutral; gold marks focus and the active step only. */
+@theme {
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: #151417;
+  --color-panel: #1e1e1e;
+  --color-raised: #2a2a2a;
+  --color-line: #3a3a3a;
+  --color-ink: #f7f1eb;
+  --color-mist: #cfcdd2;
+  --color-dim: #9e9ba3;
+  --color-gold: #f8b929;
+  --color-sunbeam: #ffc93c;
+  --color-ember: #d9822b;
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+    color-scheme: dark;
+  }
+  html[data-density="compact"] {
+    font-size: 14.5px;
+  }
+  body {
+    margin: 0;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  input,
+  textarea {
+    user-select: text;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      /* biome-ignore lint/complexity/noImportantStyles: the reduced-motion override must beat component styles */
+      transition-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: the reduced-motion override must beat component styles */
+      animation-duration: 0.01ms !important;
+    }
+  }
+}

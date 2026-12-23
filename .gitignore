@@ -1,0 +1,22 @@
+# Build output
+target/
+dist/
+node_modules/
+*.tsbuildinfo
+
+# Tauri generated
+apps/desktop/src-tauri/gen/
+
+# Large or local data (never commit photos or model weights)
+models/
+fixtures/photos/
+*.onnx
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+*.log
+
+# Local Claude Code settings
+.claude/settings.local.json

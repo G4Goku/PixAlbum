@@ -1,0 +1,50 @@
+[workspace]
+resolver = "3"
+members = ["apps/desktop/src-tauri", "crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "LicenseRef-Proprietary"
+publish = false
+
+[workspace.dependencies]
+album-core = { path = "crates/album-core" }
+album-catalog = { path = "crates/album-catalog" }
+album-jobs = { path = "crates/album-jobs" }
+rusqlite = { version = "0.44", features = ["bundled"] }
+tempfile = "3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+tracing-appender = "0.2"
+# tauri-specta's Tauri 2 line is a release candidate: keep these three pinned together.
+specta = { version = "=2.0.0-rc.29", features = ["derive"] }
+specta-typescript = "0.0.16"
+tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
+tauri = { version = "2.13", features = ["specta"] }
+tauri-build = { version = "2.8", features = [] }
+tauri-plugin-dialog = "2.9"
+tauri-plugin-opener = "2.7"
+tauri-plugin-single-instance = "2.5"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+
+# Dependencies build optimised even in dev: image work is unusable at opt-level 0.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+# Unwind (the default), not abort: the worker pool catches a panic from one bad photo and carries
+# on, instead of closing the app.
+strip = true

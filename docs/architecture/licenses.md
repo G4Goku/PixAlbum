@@ -1,0 +1,78 @@
+# Licence register
+
+**Rule:** MIT, Apache-2.0, BSD, ISC, Zlib and OFL (fonts) are fine. No GPL or AGPL in the shipped app. LGPL only as a separate process or dynamically linked (e.g. FFmpeg). For AI models, the *weights'* licence must allow commercial use; checking the code's licence is not enough.
+
+## Planned AI models (verify each before shipping)
+| Model | Use | Licence as found | Status |
+|---|---|---|---|
+| YuNet (OpenCV Zoo) | Face detection | MIT (per OpenCV Zoo) | Candidate: confirm the upstream file |
+| SFace (OpenCV Zoo) | Face embeddings, people clusters | Apache-2.0 (per OpenCV Zoo); training data not named | Candidate: confirm |
+| MediaPipe Face Landmarker | Eyes open/closed, smile (blendshapes) | Apache-2.0 (MediaPipe) | Verify the model card; needs TFLite → ONNX conversion |
+| SigLIP 2 / OpenCLIP | Image embeddings, moments, duplicates | Varies per checkpoint | Verify the chosen checkpoint |
+| LAION aesthetic predictor v2 / Aesthetic Predictor v2.5 | Aesthetic score | Not confirmed | Verify; otherwise train our own small head on our own labels |
+| Real-ESRGAN | Upscaling low-PPI photos | BSD-3-Clause | Verify the weights |
+| BiRefNet | Background removal | MIT | Verify the weights |
+| LaMa | Inpainting (v2) | Apache-2.0 | Verify |
+
+## Avoid
+| Item | Why |
+|---|---|
+| InsightFace pretrained models (buffalo_l, antelopev2, SCRFD weights) | Non-commercial research only; commercial use needs a paid licence |
+| Ultralytics YOLO (v5/v8/11) | AGPL-3.0 |
+| BRIA RMBG | Non-commercial licence |
+
+## Libraries
+Direct dependencies; versions as locked in `Cargo.lock` / `pnpm-lock.yaml`. Checked 2026-12-23 with `cargo metadata` and `pnpm licenses list`.
+
+### Rust crates (shipped)
+| Crate | Version | Licence | Notes |
+|---|---|---|---|
+| tauri, tauri-build | 2.13 / 2.8 | Apache-2.0 OR MIT | App shell |
+| tauri-plugin-opener | 2.7 | Apache-2.0 OR MIT | Opens the log folder |
+| tauri-plugin-dialog (+ rfd 0.18, MIT) | 2.9 | Apache-2.0 OR MIT | Native folder pickers |
+| rusqlite (+ libsqlite3-sys 0.41, MIT) | 0.44 | MIT | Catalog database; bundles SQLite (public domain) |
+| tauri-plugin-single-instance | 2.5 | Apache-2.0 OR MIT | |
+| tauri-specta | 2.0.0-rc.30 | MIT | Typed commands → TS bindings |
+| specta, specta-typescript | 2.0.0-rc.29 / 0.0.16 | MIT | |
+| serde, serde_json | 1.x | MIT OR Apache-2.0 | |
+| thiserror | 2.x | MIT OR Apache-2.0 | |
+| tracing, tracing-subscriber, tracing-appender | 0.1 / 0.3 / 0.2 | MIT | Logs |
+
+### Rust dev-only (tests, not shipped)
+| Crate | Version | Licence |
+|---|---|---|
+| tempfile | 3.27 | MIT OR Apache-2.0 |
+
+### JS packages (UI, bundled)
+| Package | Version | Licence | Notes |
+|---|---|---|---|
+| react, react-dom | 19.3 | MIT | |
+| @tauri-apps/api | 2.13 | Apache-2.0 OR MIT | |
+| @tauri-apps/plugin-dialog | 2.9 | Apache-2.0 OR MIT | Folder pickers |
+| cmdk | 1.1 | MIT | Command palette |
+| zustand | 5.1 | MIT | UI state |
+| lucide-react | 1.95 | ISC | Icons |
+| @fontsource/poppins | 5.3 | OFL-1.1 | Brand font |
+
+### JS dev tools (not shipped)
+| Package | Version | Licence |
+|---|---|---|
+| @tauri-apps/cli | 2.13 | Apache-2.0 OR MIT |
+| vite, @vitejs/plugin-react | 8.4 / 6.3 | MIT |
+| tailwindcss, @tailwindcss/vite | 4.3 | MIT |
+| typescript | 6.0 | Apache-2.0 |
+| @biomejs/biome | 2.6 | MIT OR Apache-2.0 |
+| vitest | 5.1 | MIT |
+
+### Transitive dependencies to note
+No GPL or AGPL anywhere in the tree.
+- `r-efi` offers MIT OR Apache-2.0 OR LGPL-2.1; we take MIT/Apache.
+- MPL-2.0 (file-level copyleft; fine to ship unmodified, and any changes to those files must stay open): `cssparser`, `cssparser-macros`, `selectors`, `dtoa-short`, `option-ext` (Rust, via Tauri). Also `lightningcss`, a dev-only build tool that Tailwind uses.
+- Unicode-3.0 (ICU data crates), BlueOak-1.0.0 (`graceful-fs`, dev-only), 0BSD, CC0, BSD-3-Clause AND MIT (`brotli`, via Tauri): permissive.
+- Re-checked 2026-12-23 after adding rusqlite and the dialog plugin (447 external crates): no new licence kinds.
+- Re-run the check when dependencies change: `cargo metadata --format-version 1` (group by `license`) and `pnpm licenses list -r`.
+
+## Sources
+- [OpenCV Zoo](https://github.com/opencv/opencv_zoo)
+- [InsightFace on PyPI (model licence)](https://pypi.org/project/insightface/)
+- [Aesthetic Predictor v2.5](https://github.com/discus0434/aesthetic-predictor-v2-5)

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(pnpm install)",
+      "Bash(pnpm install *)",
+      "Bash(pnpm check)",
+      "Bash(pnpm test)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm fmt)",
+      "Bash(pnpm splash:sync)",
+      "Bash(pnpm -F *)",
+      "Bash(pnpm tauri *)",
+      "Bash(cargo check *)",
+      "Bash(cargo test *)",
+      "Bash(cargo clippy *)",
+      "Bash(cargo fmt *)",
+      "Bash(cargo build *)",
+      "Bash(cargo fetch)",
+      "PowerShell(pnpm install)",
+      "PowerShell(pnpm install *)",
+      "PowerShell(pnpm check)",
+      "PowerShell(pnpm test)",
+      "PowerShell(pnpm lint)",
+      "PowerShell(pnpm fmt)",
+      "PowerShell(pnpm splash:sync)",
+      "PowerShell(pnpm -F *)",
+      "PowerShell(pnpm tauri *)",
+      "PowerShell(cargo check *)",
+      "PowerShell(cargo test *)",
+      "PowerShell(cargo clippy *)",
+      "PowerShell(cargo fmt *)",
+      "PowerShell(cargo build *)",
+      "PowerShell(cargo fetch)"
+    ],
+    "deny": [
+      "Read(./target/**)",
+      "Read(**/node_modules/**)",
+      "Read(**/dist/**)",
+      "Read(./models/**)",
+      "Read(./fixtures/photos/**)",
+      "Read(**/*.onnx)",
+      "Read(./apps/desktop/src-tauri/gen/**)"
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "@pixalbum/bindings",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "TypeScript types and commands generated from the Rust core by tauri-specta. Do not edit bindings.ts by hand.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "~2.13.0"
+  }
+}

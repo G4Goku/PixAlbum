@@ -1,0 +1,69 @@
+# CLAUDE.md
+
+PixAlbum: a local-first desktop app for print-ready event albums. Tauri 2 + Rust core + React/TypeScript UI; Skia rendering (CanvasKit in the UI, skia-safe for export); ONNX Runtime for AI; SQLite; an MCP server for Claude Code.
+
+## Start of every session
+
+1. Read `docs/STATUS.md` (current step, next task).
+2. Read only the current step's section of `docs/ACTION_PLAN.md`, and its file in `docs/steps/` if one exists. If it does not exist yet, write it first from the plan.
+3. Open other docs only when the task needs them:
+   - `docs/architecture/`: tech-stack, system-design, mcp-design, licenses
+   - `docs/product/`: feature-spec, events-and-templates
+   - `docs/research/market-research.md`: background, rarely needed
+
+## Rules
+
+- Work one step at a time, in small increments that end green (builds and tests pass).
+- Use plan mode for changes touching more than 3 files or adding a dependency.
+- Originals are read-only. Never write to user photos or their folders (XMP sidecar write-back only when that setting is on).
+- Export-path changes need golden-image tests. Editor rendering changes need a parity test.
+- New dependency: check its licence (MIT, Apache-2.0, BSD, ISC, Zlib, OFL are OK; no GPL/AGPL; AI weights must allow commercial use) and add it to `docs/architecture/licenses.md`.
+- Keep source files under ~400 lines, one responsibility per module.
+- Never copy third-party templates, UI art or branding.
+- End of session: update `docs/STATUS.md` (≤ 15 lines: done / next / blockers) and tick boxes in the step file.
+
+## Token hygiene
+
+- Search with `rg` and narrow globs; read files in ranges; never dump large JSON, logs or binary files.
+- Never read: `target/`, `node_modules/`, `dist/`, `models/`, `fixtures/photos/`, `*.onnx`, cache folders.
+- Use scoped commands: `cargo check -p <crate>`, `cargo test -p <crate> <filter> -q`, `pnpm -F <pkg> test`.
+- Once the app's MCP tools exist (Step 3+), use them to inspect app state instead of reading databases or logs.
+- `/clear` between unrelated tasks.
+
+## Commands
+
+Windows: if `cargo` is not found, prefix with `$env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH";`.
+
+| Task | Command |
+|---|---|
+| Run the app (dev) | `pnpm dev` |
+| All JS checks (biome + tsc + vitest) | `pnpm check` |
+| Format everything | `pnpm fmt` |
+| UI tests only | `pnpm -F @pixalbum/desktop test` |
+| Typecheck UI | `pnpm -F @pixalbum/desktop typecheck` |
+| Rust check / lint | `cargo check -p <crate>` · `cargo clippy --workspace --all-targets -- -D warnings` |
+| Rust tests | `cargo test -p <crate> <filter> -q` |
+| Regenerate TS bindings | `cargo test -p pixalbum export_ts_bindings -q` (debug `pnpm dev` also does it) |
+| Copy splash from brand | `pnpm splash:sync` |
+| Release build + installer | `pnpm build` (= `tauri build`) |
+
+Crates: `album-core`, `album-catalog`, `album-jobs`, `pixalbum` (the Tauri app). JS packages: `@pixalbum/desktop`, `@pixalbum/bindings`.
+
+## Repo map
+
+```
+apps/desktop/            React UI (Vite, Tailwind v4, cmdk, Zustand)
+  src/components/        Sidebar, StatusBar, CommandPalette, SettingsDialog, EmptyPage, Logo
+  src/lib/               pages, palette commands, shortcuts, Tauri calls (app.ts)
+  src/store/             Zustand UI store
+  src/styles/theme.css   Brand tokens (@theme)
+  public/splash.html     Copied from brand/splash (do not edit here)
+  src-tauri/             Tauri app crate `pixalbum`: lib.rs (setup, command/event list), commands/{app,project,jobs}.rs, events.rs, state.rs, splash.rs
+crates/album-core/       Shared core: error (IpcError), info (AppInfo), logging
+crates/album-catalog/    Project bundle (.pxa), SQLite catalog + migrations, recent projects
+crates/album-jobs/       Priority worker pool, user-visible jobs with throttled progress
+packages/bindings/       Generated `bindings.ts` (tauri-specta), never edit by hand
+brand/                   Logo, icons, splash source, generator (brand/src/generate.mjs)
+docs/                    STATUS, ACTION_PLAN, steps/, architecture/, product/
+```
+Planned additions: `docs/architecture/system-design.md` §2.

@@ -1,0 +1,15 @@
+[package]
+name = "album-jobs"
+description = "Background work for PixAlbum: a priority worker pool and user-visible jobs with progress"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+specta.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

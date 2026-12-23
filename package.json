@@ -1,0 +1,22 @@
+{
+  "name": "pixalbum",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm -F @pixalbum/desktop tauri dev",
+    "build": "pnpm -F @pixalbum/desktop tauri build",
+    "tauri": "pnpm -F @pixalbum/desktop tauri",
+    "check": "biome check . && pnpm -r --if-present typecheck && pnpm -r --if-present test",
+    "lint": "biome check .",
+    "fmt": "biome check --write . && cargo fmt --all",
+    "test": "pnpm -r --if-present test",
+    "splash:sync": "node scripts/sync-splash.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.0"
+  }
+}

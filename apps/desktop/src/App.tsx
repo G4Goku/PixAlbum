@@ -1,0 +1,92 @@
+import type { AppInfo } from "@pixalbum/bindings";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CommandPalette } from "./components/CommandPalette";
+import { EmptyPage } from "./components/EmptyPage";
+import { NewProjectDialog } from "./components/NewProjectDialog";
+import { SettingsDialog } from "./components/SettingsDialog";
+import { Sidebar } from "./components/Sidebar";
+import { StatusBar } from "./components/StatusBar";
+import { loadAppInfo, openLogFolder, reportReady } from "./lib/app";
+import { pageById } from "./lib/pages";
+import { buildPaletteCommands } from "./lib/palette";
+import { useShortcuts } from "./lib/shortcuts";
+import { LibraryPage } from "./pages/library/LibraryPage";
+import { followJobs } from "./store/jobs";
+import { useProject } from "./store/project";
+import { useUi } from "./store/ui";
+
+export function App() {
+  const page = useUi((s) => s.page);
+  const density = useUi((s) => s.density);
+  const goTo = useUi((s) => s.goTo);
+  const setSettingsOpen = useUi((s) => s.setSettingsOpen);
+  const project = useProject((s) => s.current);
+  const recent = useProject((s) => s.recent);
+  const [info, setInfo] = useState<AppInfo | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useShortcuts();
+
+  useEffect(() => {
+    document.documentElement.dataset.density = density;
+  }, [density]);
+
+  useEffect(() => {
+    loadAppInfo()
+      .then(setInfo)
+      .catch((err: unknown) => setNotice(`Could not read app info: ${String(err)}`));
+    void useProject.getState().load();
+    reportReady();
+  }, []);
+
+  useEffect(() => {
+    let stop: (() => void) | null = null;
+    let unmounted = false;
+    followJobs()
+      .then((unlisten) => {
+        if (unmounted) unlisten();
+        else stop = unlisten;
+      })
+      .catch((err: unknown) => setNotice(`Could not follow background jobs: ${String(err)}`));
+    return () => {
+      unmounted = true;
+      stop?.();
+    };
+  }, []);
+
+  const openLogs = useCallback(() => {
+    void openLogFolder().then(setNotice);
+  }, []);
+
+  const commands = useMemo(() => {
+    const projects = useProject.getState();
+    const toLibrary = (then: () => void) => () => {
+      goTo("library");
+      then();
+    };
+    return buildPaletteCommands({
+      goTo,
+      openSettings: () => setSettingsOpen(true),
+      openLogFolder: openLogs,
+      newProject: toLibrary(() => projects.setNewDialogOpen(true)),
+      openProject: toLibrary(() => void projects.pickAndOpen()),
+      closeProject: toLibrary(() => void projects.close()),
+      openRecent: (path) => toLibrary(() => void projects.open(path))(),
+      projectName: project?.name ?? null,
+      recent: recent.filter((r) => r.exists),
+    });
+  }, [goTo, setSettingsOpen, openLogs, project, recent]);
+
+  return (
+    <div className="grid h-screen grid-cols-[13.5rem_1fr] grid-rows-[1fr_auto] bg-canvas text-ink">
+      <Sidebar />
+      <main className="min-w-0 overflow-auto">
+        {page === "library" ? <LibraryPage /> : <EmptyPage page={pageById(page)} />}
+      </main>
+      <StatusBar info={info} project={project} notice={notice} />
+      <CommandPalette commands={commands} />
+      <SettingsDialog info={info} onOpenLogs={openLogs} />
+      <NewProjectDialog />
+    </div>
+  );
+}

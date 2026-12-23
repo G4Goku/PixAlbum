@@ -1,0 +1,58 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PixAlbum",
+  "version": "0.1.0",
+  "identifier": "com.pixalbum.desktop",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "PixAlbum",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 960,
+        "minHeight": 600,
+        "center": true,
+        "visible": false,
+        "backgroundColor": "#151417"
+      },
+      {
+        "label": "splash",
+        "title": "PixAlbum",
+        "url": "splash.html",
+        "width": 920,
+        "height": 430,
+        "center": true,
+        "resizable": false,
+        "maximizable": false,
+        "decorations": false,
+        "focus": true,
+        "backgroundColor": "#0F0E10"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "publisher": "PixAlbum",
+    "category": "Photography",
+    "shortDescription": "Design print-ready event albums",
+    "longDescription": "PixAlbum designs print-ready photo albums for weddings and other events, with on-device photo selection, event templates and original-quality export.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

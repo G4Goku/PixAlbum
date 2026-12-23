@@ -1,0 +1,35 @@
+[package]
+name = "pixalbum"
+description = "PixAlbum desktop app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+default-run = "pixalbum"
+
+[lib]
+# The `_lib` suffix keeps the lib name distinct from the bin name (cargo#8519 on Windows).
+name = "pixalbum_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+album-catalog.workspace = true
+album-core.workspace = true
+album-jobs.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# Needed by the code `tauri_specta::collect_commands!` expands to.
+specta.workspace = true
+specta-typescript.workspace = true
+tauri.workspace = true
+tauri-plugin-dialog.workspace = true
+tauri-plugin-opener.workspace = true
+tauri-plugin-single-instance.workspace = true
+tauri-specta.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true
