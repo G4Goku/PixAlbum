@@ -93,7 +93,7 @@ Goal: designing by hand feels fast and precise. Details: [steps/step-05-editor.m
 Done when: a 40-spread album can be designed by hand at 60 fps with 30 photos on a spread, and the parity test (editor vs export renderer) passes. Size: XL.
 
 ## Step 6 — Print-quality export (M2)
-Goal: files any lab accepts, at the best possible quality.
+Goal: files any lab accepts, at the best possible quality. Details: [steps/step-06-export.md](steps/step-06-export.md).
 - [ ] Skia export renderer (16-bit float surface) with the same drawing rules as the editor
 - [ ] Colour pipeline with LittleCMS: input ICC → working space → output profile
 - [ ] Exactly one high-quality resample per photo (Lanczos3), straight from the original

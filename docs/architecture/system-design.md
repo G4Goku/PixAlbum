@@ -28,7 +28,7 @@
 ```
 apps/desktop/         Tauri app: src-tauri/ (thin command layer) + src/ (React UI)
 apps/cli/             headless CLI: import, analyze, build, export, `mcp` (stdio)
-crates/album-*/       Rust core crates listed above
+crates/album-*/       Rust core crates listed above (album-export: the export pipeline, Step 6)
 packages/renderer/    TS CanvasKit renderer (mirrors crates/album-render)
 packages/bindings/    generated TS types and commands (tauri-specta)
 assets/               fonts/ (OFL files + fonts.json), shaders/ (SkSL shared by both renderers),
@@ -77,9 +77,9 @@ Anu-Rahul-Wedding.pxa/          a folder (zipped only for transfer)
 **Export — the original-quality contract:**
 1. Never write to originals; exports go to a folder you choose.
 2. Decode the original at full precision (8/16-bit) and apply EXIF orientation.
-3. Colour: embedded ICC (or sRGB if none) → working space (sRGB default; Adobe RGB / Display P3 selectable) via LittleCMS, with black-point compensation.
+3. Colour: embedded ICC (or sRGB if none) → working space via LittleCMS, with black-point compensation. The working space is the output's RGB space (sRGB default; Adobe RGB-compatible or Display P3), and Adobe RGB-compatible when exporting through a lab ICC. Document colours and textures are sRGB, as in the editor; the Skia surface is tagged with the working space and converts them, so an sRGB export matches the editor exactly.
 4. Resample exactly once from the original crop to the target pixel size (Lanczos3). Rotated frames use high-quality cubic sampling from a source pre-scaled to at most 2× the target.
-5. Composite in Skia on a 16-bit float surface: photos, backgrounds, text, ornaments, shadows.
+5. Composite in Skia on a 16-bit float surface: photos, backgrounds, text, ornaments, shadows. Photo layers are already at device size and draw 1:1 at whole pixels inside their frame's clip, so they are never resampled twice.
 6. Convert once to the output profile (sRGB, Adobe RGB, lab ICC or CMYK).
 7. Encode once: JPEG 4:4:4 (quality 95–100) with ICC + DPI; TIFF 8/16-bit; PDF/X with trim and bleed boxes.
 8. Very large sheets render in horizontal bands streamed to the encoder, so memory stays bounded.

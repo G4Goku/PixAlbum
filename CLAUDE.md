@@ -47,7 +47,7 @@ Windows: if `cargo` is not found, prefix with `$env:PATH = "$env:USERPROFILE\.ca
 | Copy splash from brand | `pnpm splash:sync` |
 | Release build + installer | `pnpm build` (= `tauri build`) |
 
-Crates: `album-core`, `album-catalog`, `album-doc`, `album-jobs`, `album-imaging`, `album-library`, `album-mcp`, `album-render`, `pixalbum` (the Tauri app). JS packages: `@pixalbum/desktop`, `@pixalbum/bindings`, `@pixalbum/renderer`.
+Crates: `album-core`, `album-catalog`, `album-doc`, `album-export`, `album-jobs`, `album-imaging`, `album-library`, `album-mcp`, `album-render`, `pixalbum` (the Tauri app). JS packages: `@pixalbum/desktop`, `@pixalbum/bindings`, `@pixalbum/renderer`.
 
 ## Repo map
 
@@ -66,6 +66,7 @@ apps/desktop/            React UI (Vite, Tailwind v4, cmdk, Zustand)
 crates/album-core/       Shared core: error (IpcError), info (AppInfo), logging
 crates/album-catalog/    Project bundle (.pxa), SQLite catalog + migrations, recent projects, app settings, marks, filter language (filter.rs), photo list/details (query.rs), MCP rows and counts (rows.rs), camera times (cameras.rs), missing files + relink (files.rs), file-name lists (names.rs)
 crates/album-doc/        Album documents: model (albums, spreads, elements), print presets (`assets/presets/builtin.json`) + user presets, event/style catalogs (`assets/`), font catalog (fonts.rs), edits with undo (edit.rs, history.rs, session.rs), store in the bundle (atomic writes, saved history, recovery), versions, background saver, schema migrations + fixture
+crates/album-export/     Print export (Step 6): profiles (built-in ICC, LittleCMS conversions), lab (Lab, ΔE00)
 crates/album-jobs/       Priority worker pool, user-visible jobs with throttled progress
 crates/album-imaging/    Format sniffing, fingerprint, EXIF/XMP read and sidecar write, preview rendering (resize, orientation, ICC→sRGB); `testkit` makes test JPEGs; `examples/make_shoot` writes a three-camera test shoot, `examples/make_bench_shoot` a 2,000 × 24 MP stand-in
 crates/album-library/    Work shared by the app and MCP: import, previews, marking + undo, XMP sidecar writer, missing-file check + relink (files.rs)

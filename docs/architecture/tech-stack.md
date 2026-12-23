@@ -23,9 +23,9 @@ Status: accepted 2026-12-23. Revisit only if one of the risks below becomes real
 | UI state | Zustand, TanStack Query, TanStack Virtual, cmdk | Virtual grids for 10k+ photos; command palette |
 | Editor canvas | CanvasKit (`canvaskit-wasm`, WebGL) + React/SVG overlay for handles and guides | Same engine as export |
 | Export renderer | skia-safe (CPU raster, RGBA 16-bit float) | Banded rendering for very large sheets |
-| Decode / encode | libjpeg-turbo (`turbojpeg` crate: scaled/cropped decode, 4:4:4 encode), `png`, `tiff`, `image-webp`; HEIC via libheif (optional) | |
+| Decode / encode | `image` (pure Rust: zune-jpeg, `png`, `tiff`, `image-webp`) to decode; `jpeg-encoder` (4:4:4, quality up to 100, ICC + DPI), `tiff`, `png` to encode; HEIC via libheif (optional, deferred) | Pure Rust, no NASM/CMake; replaces the planned libjpeg-turbo |
 | Resampling | `fast_image_resize` (SIMD Lanczos3; 8/16-bit/float) | |
-| Colour management | `lcms2` (LittleCMS) | ICC in/out, rendering intents, soft-proof, CMYK |
+| Colour management | `lcms2` (LittleCMS, bundled C source) for export; `moxcms` (pure Rust) for previews | Export: ICC in/out, rendering intents with black-point compensation, built-in profiles; later soft-proof and CMYK |
 | Metadata | `kamadak-exif` (EXIF), `quick-xml` (XMP) | |
 | RAW | Embedded JPEG previews (P1); LibRaw under its CDDL licence option (P2) | |
 | AI runtime | ONNX Runtime via `ort` | DirectML (Windows), CoreML (macOS), CPU fallback |

@@ -25,6 +25,8 @@ insta = "1.49"
 # Pure-Rust codecs only (JPEG via zune-jpeg): no NASM/CMake needed to build.
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff", "webp"] }
 kamadak-exif = "0.6"
+# LittleCMS for export colour (bundled C source, MIT): intents, black-point compensation, ICC writing.
+lcms2 = "6.2"
 # Pure-Rust colour management (ICC → sRGB); `image` already depends on it.
 moxcms = "0.8"
 quick-xml = "0.43"

@@ -32,7 +32,8 @@ Direct dependencies; versions as locked in `Cargo.lock` / `pnpm-lock.yaml`. Chec
 | tauri-plugin-dialog (+ rfd 0.18, MIT) | 2.9 | Apache-2.0 OR MIT | Native folder pickers |
 | rusqlite (+ libsqlite3-sys 0.41, MIT) | 0.44 | MIT | Catalog database; bundles SQLite (public domain) |
 | image (+ zune-jpeg 0.5, png 0.18, tiff 0.11, image-webp 0.2) | 0.25 | MIT OR Apache-2.0 (tiff: MIT; zune-jpeg: also Zlib) | Pure-Rust decoders: no NASM/CMake |
-| moxcms (+ pxfm 0.2) | 0.8 | BSD-3-Clause OR Apache-2.0 | ICC → sRGB for previews; pure Rust, used instead of lcms2 |
+| moxcms (+ pxfm 0.2) | 0.8 | BSD-3-Clause OR Apache-2.0 | ICC → sRGB for previews; pure Rust |
+| lcms2 (+ lcms2-sys 4.2, foreign-types 0.5, bytemuck 1.25) | 6.3 | MIT (foreign-types: MIT/Apache-2.0; bytemuck: Zlib OR Apache-2.0 OR MIT) | Export colour; lcms2-sys builds the bundled Little CMS 2.20 C source (MIT, © Marti Maria Saguer) |
 | fast_image_resize | 6.2 | MIT OR Apache-2.0 | SIMD Lanczos resizing for previews |
 | kamadak-exif (+ mutate_once 0.1, BSD-2-Clause) | 0.6 | BSD-2-Clause | EXIF reading; its writer builds test photos |
 | quick-xml | 0.43 | MIT | XMP rating, label, keywords |
@@ -112,6 +113,7 @@ No GPL or AGPL anywhere in the tree.
 - Unicode-3.0 (ICU data crates), BlueOak-1.0.0 (`graceful-fs`, dev-only), 0BSD, CC0, BSD-3-Clause AND MIT (`brotli`, via Tauri): permissive.
 - Re-checked 2026-12-23 after adding rusqlite and the dialog plugin (447 external crates), and again after the import crates (image, kamadak-exif, quick-xml, blake3: 470 external crates). New since then: BSD-2-Clause (`kamadak-exif`, `mutate_once`) and BSD-3-Clause OR Apache-2.0 (`moxcms`, `pxfm`), all permissive. Adding fast_image_resize (473 crates) brought only MIT OR Apache-2.0 crates.
 - Re-checked after adding skia-safe 0.153.3 (519 external crates): its build-time helpers are bindgen (BSD-3-Clause), clang-sys (Apache-2.0), target-lexicon (Apache-2.0 WITH LLVM-exception), tar, flate2, toml (MIT OR Apache-2.0); none ship in the app. No GPL or AGPL.
+- Step 6: lcms2, lcms2-sys (MIT) and Little CMS 2.20 itself (MIT, compiled in from lcms2-sys's vendored source); foreign-types (MIT/Apache-2.0), bytemuck (Zlib OR Apache-2.0 OR MIT), dunce (build-time, CC0-1.0 OR MIT-0 OR Apache-2.0). No GPL or AGPL.
 - Re-run the check when dependencies change: `cargo metadata --format-version 1` (group by `license`) and `pnpm licenses list -r`.
 
 ## Sources
