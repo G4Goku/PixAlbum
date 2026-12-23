@@ -1,0 +1,23 @@
+[package]
+name = "album-library"
+description = "PixAlbum library work shared by the app and MCP: import, and later previews, marking, relink"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+album-catalog.workspace = true
+album-core.workspace = true
+album-imaging.workspace = true
+album-jobs.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+album-imaging = { workspace = true, features = ["testkit"] }
+rusqlite.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

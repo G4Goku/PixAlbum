@@ -65,28 +65,63 @@ impl Jobs {
     }
 
     pub fn start(&self, kind: JobKind, total: u32, message: impl Into<String>) -> JobHandle {
+        self.start_inner(kind, total, message.into(), false)
+            .expect("a non-exclusive start always succeeds")
+    }
+
+    /// Starts a job unless one of the same kind is running (checked atomically). Returns None
+    /// if one is.
+    pub fn try_start(
+        &self,
+        kind: JobKind,
+        total: u32,
+        message: impl Into<String>,
+    ) -> Option<JobHandle> {
+        self.start_inner(kind, total, message.into(), true)
+    }
+
+    fn start_inner(
+        &self,
+        kind: JobKind,
+        total: u32,
+        message: String,
+        exclusive: bool,
+    ) -> Option<JobHandle> {
+        let mut jobs = lock(&self.jobs);
+        let busy = || {
+            jobs.iter()
+                .any(|j| j.kind == kind && lock(&j.status).0 == JobState::Running)
+        };
+        if exclusive && busy() {
+            return None;
+        }
         let job = Arc::new(JobInner {
             id: self.next_id.fetch_add(1, Ordering::Relaxed),
             kind,
             started: Instant::now(),
             done: AtomicU32::new(0),
             total: AtomicU32::new(total),
-            status: Mutex::new((JobState::Running, message.into())),
+            status: Mutex::new((JobState::Running, message)),
             last_emit_ms: AtomicU64::new(NEVER),
             emit_lock: Mutex::new(()),
             cancel: CancelToken::new(),
         });
-        {
-            let mut jobs = lock(&self.jobs);
-            jobs.push(Arc::clone(&job));
-            prune(&mut jobs);
-        }
+        jobs.push(Arc::clone(&job));
+        prune(&mut jobs);
+        drop(jobs);
         let handle = JobHandle {
             job,
             sink: Arc::clone(&self.sink),
         };
         handle.emit(true);
-        handle
+        Some(handle)
+    }
+
+    /// Asks every running job to stop, e.g. when the project closes.
+    pub fn cancel_all(&self) {
+        for job in lock(&self.jobs).iter() {
+            job.cancel.cancel();
+        }
     }
 
     /// Running jobs and the most recent finished ones, oldest first.
@@ -294,6 +329,19 @@ mod tests {
             JobState::Cancelled
         );
         assert_eq!(jobs.list()[0].state, JobState::Cancelled);
+    }
+
+    #[test]
+    fn exclusive_start_waits_for_the_running_job_of_that_kind() {
+        let (jobs, _) = recorder();
+        let import = jobs.try_start(JobKind::Import, 0, "Importing").unwrap();
+        assert!(jobs.try_start(JobKind::Import, 0, "Again").is_none());
+        let previews = jobs.try_start(JobKind::Previews, 0, "Previews").unwrap();
+        jobs.cancel_all();
+        assert!(import.is_cancelled() && previews.is_cancelled());
+        import.finish("Stopped");
+        assert!(jobs.try_start(JobKind::Import, 0, "Again").is_some());
+        previews.finish("Stopped");
     }
 
     #[test]

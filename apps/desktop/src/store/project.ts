@@ -2,6 +2,7 @@ import { commands, type ProjectInfo, type RecentProject } from "@pixalbum/bindin
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { create } from "zustand";
 import { errorMessage, inApp } from "../lib/app";
+import { withPhotoCount } from "../lib/library";
 
 const DESKTOP_ONLY = "Projects need the PixAlbum desktop app.";
 const LAST_PARENT_KEY = "pixalbum.lastProjectParent";
@@ -23,6 +24,8 @@ interface ProjectState {
   close: () => Promise<void>;
   forget: (path: string) => Promise<void>;
   setNewDialogOpen: (open: boolean) => void;
+  /** Applies a photo count reported for the project at `path`, if it is still the open one. */
+  setPhotoCount: (path: string, photoCount: number) => void;
 }
 
 export const useProject = create<ProjectState>()((set, get) => {
@@ -109,6 +112,9 @@ export const useProject = create<ProjectState>()((set, get) => {
     },
 
     setNewDialogOpen: (newDialogOpen) => set({ newDialogOpen }),
+
+    setPhotoCount: (path, photoCount) =>
+      set((s) => ({ current: withPhotoCount(s.current, path, photoCount) })),
   };
 });
 

@@ -57,10 +57,16 @@ impl Catalog {
             .query_row("PRAGMA user_version", [], |r| r.get(0))?)
     }
 
-    pub fn photo_count(&self) -> Result<u32> {
+    /// Starts a write transaction that takes the write lock at once, so two writers (an import
+    /// and the UI) wait for each other instead of failing when a read lock is upgraded.
+    pub fn begin_write(&mut self) -> Result<rusqlite::Transaction<'_>> {
         Ok(self
             .conn
-            .query_row("SELECT count(*) FROM photos", [], |r| r.get(0))?)
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?)
+    }
+
+    pub fn photo_count(&self) -> Result<u32> {
+        crate::photos::count_photos(&self.conn)
     }
 }
 

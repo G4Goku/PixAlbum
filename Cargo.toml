@@ -12,6 +12,13 @@ publish = false
 album-core = { path = "crates/album-core" }
 album-catalog = { path = "crates/album-catalog" }
 album-jobs = { path = "crates/album-jobs" }
+album-imaging = { path = "crates/album-imaging" }
+album-library = { path = "crates/album-library" }
+blake3 = "1.8"
+# Pure-Rust codecs only (JPEG via zune-jpeg): no NASM/CMake needed to build.
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff", "webp"] }
+kamadak-exif = "0.6"
+quick-xml = "0.43"
 rusqlite = { version = "0.44", features = ["bundled"] }
 tempfile = "3"
 serde = { version = "1", features = ["derive"] }

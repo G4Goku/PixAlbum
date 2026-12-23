@@ -7,8 +7,8 @@ mod state;
 
 use album_catalog::RecentList;
 use album_jobs::Jobs;
-use commands::{app as app_cmd, jobs, project};
-use events::JobProgressEvent;
+use commands::{app as app_cmd, jobs, library, project};
+use events::{JobProgressEvent, LibraryChangedEvent};
 use tauri::Manager;
 use tauri_specta::{Builder, Event, collect_commands, collect_events};
 
@@ -35,8 +35,9 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             project::project_default_parent,
             jobs::jobs_list,
             jobs::job_cancel,
+            library::import_start,
         ])
-        .events(collect_events![JobProgressEvent])
+        .events(collect_events![JobProgressEvent, LibraryChangedEvent])
 }
 
 /// Writes `packages/bindings/src/bindings.ts`.

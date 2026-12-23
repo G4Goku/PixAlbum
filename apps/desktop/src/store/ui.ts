@@ -11,10 +11,13 @@ interface UiState {
   paletteOpen: boolean;
   settingsOpen: boolean;
   density: Density;
+  /** The "Include subfolders" box next to the import button. */
+  importSubfolders: boolean;
   goTo: (page: PageId) => void;
   setPaletteOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
   setDensity: (density: Density) => void;
+  setImportSubfolders: (on: boolean) => void;
 }
 
 export const useUi = create<UiState>()(
@@ -24,15 +27,21 @@ export const useUi = create<UiState>()(
       paletteOpen: false,
       settingsOpen: false,
       density: "comfortable",
+      importSubfolders: true,
       goTo: (page) => set({ page, paletteOpen: false }),
       setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
       setSettingsOpen: (settingsOpen) => set({ settingsOpen, paletteOpen: false }),
       setDensity: (density) => set({ density }),
+      setImportSubfolders: (importSubfolders) => set({ importSubfolders }),
     }),
     {
       name: "pixalbum.ui",
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ page: s.page, density: s.density }),
+      partialize: (s) => ({
+        page: s.page,
+        density: s.density,
+        importSubfolders: s.importSubfolders,
+      }),
     },
   ),
 );

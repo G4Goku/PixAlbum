@@ -17,6 +17,7 @@ tauri-build.workspace = true
 
 [dependencies]
 album-catalog.workspace = true
+album-library.workspace = true
 album-core.workspace = true
 album-jobs.workspace = true
 serde.workspace = true

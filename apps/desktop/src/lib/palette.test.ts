@@ -9,6 +9,7 @@ const actions = (overrides: Partial<PaletteActions> = {}): PaletteActions => ({
   openProject: vi.fn(),
   closeProject: vi.fn(),
   openRecent: vi.fn(),
+  importPhotos: vi.fn(),
   projectName: null,
   recent: [],
   ...overrides,
@@ -62,5 +63,17 @@ describe("command palette", () => {
     expect(recent.map((c) => c.label)).toEqual(["Open Reception"]);
     recent[0]?.run();
     expect(a.openRecent).toHaveBeenCalledWith("D:/p/Reception.pxa");
+  });
+});
+
+describe("import command", () => {
+  it("is offered first, and only with a project open", () => {
+    expect(buildPaletteCommands(actions()).some((c) => c.id === "library.import")).toBe(false);
+
+    const a = actions({ projectName: "Haldi" });
+    const cmds = buildPaletteCommands(a);
+    expect(cmds[0]?.id).toBe("library.import");
+    cmds[0]?.run();
+    expect(a.importPhotos).toHaveBeenCalledOnce();
   });
 });

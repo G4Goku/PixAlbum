@@ -32,11 +32,18 @@ export const commands = {
 	jobsList: (options?: InvokeOptions) => __TAURI_INVOKE<JobProgress[]>("jobs_list", undefined, options),
 	/** Asks a running job to stop. Returns false if it had already ended. */
 	jobCancel: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("job_cancel", { id }, options),
+	/**
+	 * Starts importing `paths` (folders or single photos) into the open project and returns the
+	 * job id. Progress arrives as `JobProgressEvent`, new photos as `LibraryChangedEvent`.
+	 * Originals are only read: nothing is written next to them.
+	 */
+	importStart: (paths: string[], recursive: boolean, options?: InvokeOptions) => __TAURI_INVOKE<number>("import_start", { paths, recursive }, options),
 };
 
 /** Events */
 export const events = {
 	jobProgressEvent: makeEvent<JobProgressEvent, JobProgressEvent>("job-progress-event"),
+	libraryChangedEvent: makeEvent<LibraryChangedEvent, LibraryChangedEvent>("library-changed-event"),
 };
 
 /** Built-in Tauri events */
@@ -115,6 +122,15 @@ export type JobProgress = {
 export type JobProgressEvent = JobProgress;
 
 export type JobState = "running" | "done" | "cancelled" | "failed";
+
+/**
+ *  Photos were added to a project. `project` is its folder path, so the UI can ignore a late
+ *  event from a project it has already closed.
+ */
+export type LibraryChangedEvent = {
+	project: string,
+	photoCount: number,
+};
 
 /**  What the UI and MCP show about the open project. */
 export type ProjectInfo = {

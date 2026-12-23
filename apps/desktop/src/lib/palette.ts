@@ -21,6 +21,7 @@ export interface PaletteActions {
   openProject: () => void;
   closeProject: () => void;
   openRecent: (path: string) => void;
+  importPhotos: () => void;
   /** The open project's name, or null. */
   projectName: string | null;
   /** Recent projects whose folders still exist, newest first. */
@@ -62,6 +63,13 @@ export function buildPaletteCommands(actions: PaletteActions): PaletteCommand[] 
       ),
   ];
   if (actions.projectName) {
+    project.unshift({
+      id: "library.import",
+      group: "Project",
+      label: "Import photos",
+      keywords: ["add", "folder", "card", "shoot"],
+      run: actions.importPhotos,
+    });
     project.push({
       id: "project.close",
       group: "Project",

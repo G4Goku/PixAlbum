@@ -12,6 +12,7 @@ import { buildPaletteCommands } from "./lib/palette";
 import { useShortcuts } from "./lib/shortcuts";
 import { LibraryPage } from "./pages/library/LibraryPage";
 import { followJobs } from "./store/jobs";
+import { followLibrary, useLibrary } from "./store/library";
 import { useProject } from "./store/project";
 import { useUi } from "./store/ui";
 
@@ -21,6 +22,8 @@ export function App() {
   const goTo = useUi((s) => s.goTo);
   const setSettingsOpen = useUi((s) => s.setSettingsOpen);
   const project = useProject((s) => s.current);
+  // The palette rebuilds when the name changes, not on every photo count update.
+  const projectName = project?.name ?? null;
   const recent = useProject((s) => s.recent);
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -40,17 +43,21 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    let stop: (() => void) | null = null;
+    const stops: (() => void)[] = [];
     let unmounted = false;
-    followJobs()
-      .then((unlisten) => {
-        if (unmounted) unlisten();
-        else stop = unlisten;
-      })
-      .catch((err: unknown) => setNotice(`Could not follow background jobs: ${String(err)}`));
+    const follow = (start: () => Promise<() => void>, what: string) => {
+      start()
+        .then((unlisten) => {
+          if (unmounted) unlisten();
+          else stops.push(unlisten);
+        })
+        .catch((err: unknown) => setNotice(`Could not follow ${what}: ${String(err)}`));
+    };
+    follow(followJobs, "background jobs");
+    follow(followLibrary, "library changes");
     return () => {
       unmounted = true;
-      stop?.();
+      for (const stop of stops) stop();
     };
   }, []);
 
@@ -72,10 +79,11 @@ export function App() {
       openProject: toLibrary(() => void projects.pickAndOpen()),
       closeProject: toLibrary(() => void projects.close()),
       openRecent: (path) => toLibrary(() => void projects.open(path))(),
-      projectName: project?.name ?? null,
+      importPhotos: toLibrary(() => void useLibrary.getState().pickAndImport()),
+      projectName,
       recent: recent.filter((r) => r.exists),
     });
-  }, [goTo, setSettingsOpen, openLogs, project, recent]);
+  }, [goTo, setSettingsOpen, openLogs, projectName, recent]);
 
   return (
     <div className="grid h-screen grid-cols-[13.5rem_1fr] grid-rows-[1fr_auto] bg-canvas text-ink">
