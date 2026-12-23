@@ -52,7 +52,7 @@ export function buildAlbumCommands(a: AlbumActions): PaletteCommand[] {
   const commands: PaletteCommand[] = [];
   if (a.undoLabel) commands.push(cmd("undo", `Undo: ${a.undoLabel}`, a.undo, "Mod+Z"));
   if (a.redoLabel) commands.push(cmd("redo", `Redo: ${a.redoLabel}`, a.redo, "Mod+Shift+Z"));
-  commands.push(cmd("spread.add", "Add spread", a.addSpread, undefined, ["page", "insert"]));
+  commands.push(cmd("spread.add", "Add spread", a.addSpread, "Mod+Enter", ["page", "insert"]));
   if (a.hasSelection) {
     commands.push(
       cmd("spread.duplicate", "Duplicate selected spreads", a.duplicate, "Mod+D", ["copy"]),

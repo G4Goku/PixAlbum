@@ -37,7 +37,7 @@ export function WizardStyle({
               type="button"
               aria-pressed={draft.style === s.id}
               onClick={() => onChange({ style: s.id })}
-              className={`rounded-lg border px-3 py-2.5 text-left ${
+              className={`flex flex-col justify-start rounded-lg border px-3 py-2.5 text-left ${
                 draft.style === s.id
                   ? "border-gold bg-gold/10"
                   : "border-line/70 hover:border-mist/40"

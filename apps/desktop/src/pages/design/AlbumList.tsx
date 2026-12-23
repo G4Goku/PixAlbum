@@ -125,7 +125,7 @@ function DeleteDialog({ album, onClose }: { album: AlbumSummary | null; onClose:
     >
       <div className="px-5 py-5 text-sm">
         <p className="text-ink">
-          Delete “{album?.name}”? Its spreads and undo history are removed from the album list.
+          Delete “{album?.name}”? It leaves this list, along with its undo history.
         </p>
         <p className="mt-2 text-dim">A last copy stays inside the project folder.</p>
       </div>

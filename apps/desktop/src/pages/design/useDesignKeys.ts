@@ -4,8 +4,9 @@ import { spreadIds, useAlbum } from "../../store/album";
 
 /**
  * Keys of an open album: Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, ←/→ move between spreads
- * (Shift extends), Home/End, Ctrl+A select all, Esc clears the selection, Ctrl+D duplicates,
- * Delete removes, Alt+←/→ moves the selected spreads.
+ * (Shift extends), Home/End, Ctrl+A select all, Esc clears the selection, Ctrl+Enter adds a
+ * spread after the selection, Ctrl+D duplicates, Delete removes, Alt+←/→ moves the selected
+ * spreads.
  */
 export function useDesignKeys(enabled: boolean): void {
   useEffect(() => {
@@ -42,6 +43,10 @@ function handle(e: KeyboardEvent): boolean {
     }
     if (lower === "a" && !e.shiftKey) {
       a.selectAll();
+      return true;
+    }
+    if (key === "Enter" && !e.shiftKey) {
+      void a.addSpread();
       return true;
     }
     if (lower === "d" && !e.shiftKey) {

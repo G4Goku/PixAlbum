@@ -1,7 +1,11 @@
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 
-/** A modal dialog with a title bar and a close button; Esc closes it too. */
+/**
+ * A modal dialog with a title bar and a close button; Esc closes it too. An element inside with
+ * `data-autofocus` gets the focus when it opens (React's `autoFocus` runs before the dialog
+ * opens, and opening moves the focus to the close button).
+ */
 export function Dialog({
   open,
   onClose,
@@ -22,7 +26,10 @@ export function Dialog({
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 

@@ -76,7 +76,7 @@ export function SpreadGrid({ view }: { view: AlbumView }) {
                   e.shiftKey ? "range" : e.ctrlKey || e.metaKey ? "toggle" : "only",
                 );
               }}
-              className={`group flex select-none flex-col gap-2 ${moving ? "opacity-40" : ""}`}
+              className={`group flex select-none flex-col gap-2 outline-none ${moving ? "opacity-40" : ""}`}
             >
               <div
                 className={`rounded-[4px] p-[5px] transition-shadow duration-100 motion-reduce:transition-none ${

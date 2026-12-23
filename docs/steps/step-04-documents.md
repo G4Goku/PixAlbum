@@ -67,20 +67,41 @@ Done when: you can create an album, add and reorder spreads, save, reopen and un
 - [x] 2 Edits + history: `Edit` (rename, add/insert/remove/duplicate/move spreads, reorder, background, style, replace all) resolved at apply time into exact redo edits (inserts with their ids, full reorders) plus inverse edits and plain labels; no-op edits record nothing, refused ones change nothing; `History` (100 steps), `AlbumSession` (one step per call, all-or-nothing, revision + saved state, drops a history that no longer fits). 500 seeded random sequences (12k steps) undo and redo exactly.
 - [x] 3 Store, versions, user presets, session: `AlbumStore` in the bundle (`albums/<id>.json` + `<id>.history.json` stamped with the album revision; atomic writes with sync + rename retry; stray temp files cleaned on open), list with problems shown, create with a random id, open with recovery from the latest version (damaged file kept, notice returned), delete keeps a version; versions (`snapshots/<id>/`, auto on the first open each day after a change, newest 30 autos kept, manual kept, restore is one undoable step); `UserPresets` (custom sizes in `presets.json`). Done-criterion test: create, 100 saved edits, reopen, undo 100 steps back to the new album, redo to the end.
 - [x] 4 App + UI: `Saver` in album-doc (background thread, coalesces states queued during a write, `flush` on album close, project close and app exit); commands `albums_*`, `album_*`, `album_version_*`, `preset_*`, `album_catalog` returning `AlbumView`, plus `AlbumSavedEvent`; Design page with album list (delete with confirmation), New album wizard (event, size with custom sizes and spread count, style and name), spread grid (click, Shift, Ctrl select; drag to reorder with the pointer; add, duplicate, delete, Alt+arrows), editable name, Saved state, undo/redo, versions dialog; Album palette group; page-scoped Ctrl+Z.
-- [ ] 5 Check in the app; docs
+- [x] 5 Check in the app; docs
 
 ## Keys (Design page)
 | Key | Action |
 |---|---|
-| ←/→, Shift/Ctrl+click | Select spreads |
+| ←/→, Home/End (Shift extends), click, Shift/Ctrl+click | Select spreads |
+| Mod+A, Esc | Select all, clear the selection |
 | Mod+Enter | Add a spread after the selection |
 | Mod+D | Duplicate the selected spreads |
 | Delete | Delete the selected spreads (undoable) |
-| Alt+←/→ | Move the selected spreads |
+| Alt+←/→, drag | Move the selected spreads |
 | Mod+Z, Mod+Shift+Z / Mod+Y | Undo, redo |
 
 ## Results
-_Filled in at increment 5._
+Checked on 2026-12-23 in the dev app (Windows 11) on a 46-photo test project, reading the saved album file after each change:
+- **Wizard:** search "kerala", then 12 × 12 lay-flat, 8 spreads, Royal Heritage and a typed name. A custom 11 × 17 in press book was saved to `presets.json`, listed under Your sizes and selected.
+- **Spread edits:** each saved order matched:
+  - Ctrl+D duplicates and selects the copy.
+  - Shift+→ ×2 then Alt+→ moved [9 3 4] past 5.
+  - Delete removed three.
+  - Add spread lands after the selection.
+  - Dragging spread 1 onto the right half of spread 3 put it third.
+- **Undo/redo:** Ctrl+Z ×5 back to the new album; Ctrl+Shift+Z ×2. Rename (click the name) is one step.
+- **Versions:** "First draft" saved. Restore is one step that keeps an automatic "Before restoring" version, and Undo takes it back.
+- **Reopen:** after closing and reopening the project, Undo offered "Deleted 3 spreads" from the saved history; Redo was kept too.
+- **Kill:** the app was force-killed about 0.4 s after Ctrl+D. The duplicate and its history were on disk (revision 18) and no temp files were left. After a restart, Undo offered "Duplicated spread 1".
+- **Delete:** after confirmation the album left the list; a last version stayed in `snapshots/`.
+- **Originals:** all 46 test files had the same hashes before and after, and nothing was written beside them.
+- **Fixed during the check:**
+  - dialogs focus a `data-autofocus` field once open;
+  - the wizard starts blank each time, and each step starts at the top;
+  - album details moved under the name;
+  - no stray focus ring on spreads;
+  - Ctrl+Enter adds a spread.
+- **Tests:** album-doc has 47 unit and 5 schema tests, including the done criterion (create, 100 saved edits, reopen, undo 100 steps), 500 random edit sequences and the saver's coalescing. All Rust tests pass; Vitest runs 74 tests.
 
 ## Out of scope (later steps)
 Spread canvas, frames, text, backgrounds beyond colour (Step 5); re-flow to another size, covers and spines (P1); importing/exporting preset files and lab profiles (Step 6); style tokens and templates (Step 7); MCP album tools (Step 9).

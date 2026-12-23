@@ -54,6 +54,8 @@ export function CustomSizeForm({
         <label className="text-dim text-xs">
           Name
           <input
+            // biome-ignore lint/a11y/noAutofocus: the form appears because the user asked for it.
+            autoFocus
             value={size.name}
             onChange={(e) => set({ name: e.target.value })}
             onKeyDown={onKey}

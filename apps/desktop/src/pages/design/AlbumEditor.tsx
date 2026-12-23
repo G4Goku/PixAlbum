@@ -20,16 +20,14 @@ export function AlbumEditor({ view }: { view: AlbumView }) {
     <section aria-labelledby="page-title" className="relative flex h-full flex-col">
       <PageHeader
         title={<AlbumTitle name={album.name} />}
-        context={
-          <span className="flex items-baseline gap-4 whitespace-nowrap text-dim text-sm">
-            <span>{album.preset.name}</span>
-            <span>{BINDING_NAMES[album.preset.binding]}</span>
-            <span>{spreadsText(album.spreads.length)}</span>
-            <SaveState />
-          </span>
-        }
         actions={<Actions undo={undo} redo={redo} />}
       />
+      <p className="-mt-3 mb-5 flex flex-wrap items-baseline gap-x-5 gap-y-1 px-8 text-dim text-sm">
+        <span>{album.preset.name}</span>
+        <span>{BINDING_NAMES[album.preset.binding]}</span>
+        <span>{spreadsText(album.spreads.length)}</span>
+        <SaveState />
+      </p>
       {notice && (
         <div
           role="status"

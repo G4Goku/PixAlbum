@@ -27,8 +27,7 @@ export function WizardEvent({
           aria-hidden="true"
         />
         <input
-          // biome-ignore lint/a11y/noAutofocus: the first field of a dialog the user just opened.
-          autoFocus
+          data-autofocus=""
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Wedding, birthday, baptism…"

@@ -43,7 +43,7 @@ export function VersionsDialog() {
         <label className="flex-1">
           <span className="sr-only">Version name</span>
           <input
-            autoFocus
+            data-autofocus=""
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             maxLength={80}
