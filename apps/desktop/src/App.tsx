@@ -96,6 +96,7 @@ export function App() {
             compare: toLibrary(() => photos().openCompare()),
             selectAll: toLibrary(() => photos().selectAll()),
             cameraTimes: toLibrary(() => useUi.getState().setLibraryDialog("cameras")),
+            clientList: toLibrary(() => useUi.getState().setLibraryDialog("names")),
           })
         : [];
     const appCommands = buildPaletteCommands({

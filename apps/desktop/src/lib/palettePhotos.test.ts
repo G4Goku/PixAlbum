@@ -13,6 +13,7 @@ function actions(over: Partial<PhotoActions> = {}): PhotoActions {
     compare: vi.fn(),
     selectAll: vi.fn(),
     cameraTimes: vi.fn(),
+    clientList: vi.fn(),
     ...over,
   };
 }

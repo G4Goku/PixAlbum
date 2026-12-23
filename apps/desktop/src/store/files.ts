@@ -1,4 +1,5 @@
 import { commands, events } from "@pixalbum/bindings";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { create } from "zustand";
 import { errorMessage, inApp } from "../lib/app";
 import { pickFolder } from "./project";
@@ -63,10 +64,13 @@ export async function followFiles(): Promise<() => void> {
       useFiles.setState({ missing: e.payload.missing });
     }
   });
-  const onFocus = () => useFiles.getState().check();
-  window.addEventListener("focus", onFocus);
+  // The app window's own focus event: the page's "focus" does not fire when the window is
+  // restored or switched to.
+  const stopFocus = await getCurrentWindow().onFocusChanged(({ payload: focused }) => {
+    if (focused) useFiles.getState().check();
+  });
   return () => {
     stop();
-    window.removeEventListener("focus", onFocus);
+    stopFocus();
   };
 }

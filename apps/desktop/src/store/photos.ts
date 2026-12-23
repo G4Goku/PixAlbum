@@ -49,6 +49,9 @@ interface PhotosState {
   /** Columns the grid shows now, so Up and Down move by a row. */
   columns: number;
   infoOpen: boolean;
+  /** Bumped when photos already shown get their images made again (their cached files were
+   * deleted), so images that failed to load try again. */
+  remade: number;
 
   openProject: (path: string) => void;
   refresh: () => Promise<void>;
@@ -60,6 +63,9 @@ interface PhotosState {
   move: (delta: number, extend: boolean) => void;
   jump: (id: number, extend: boolean) => void;
   selectAll: () => void;
+  /** Selects these photos in the grid, clearing the filter first if it hides any. Returns how
+   * many are selected. */
+  selectIds: (ids: readonly number[]) => Promise<number>;
   clearSelection: () => void;
   setView: (view: LibraryView) => void;
   /** Opens compare with the selection, or the focused photo and the next one. */
@@ -108,6 +114,7 @@ export const usePhotos = create<PhotosState>()(
       thumbSize: THUMB_DEFAULT,
       columns: 1,
       infoOpen: true,
+      remade: 0,
 
       openProject: (path) => {
         if (get().project !== path) {
@@ -172,6 +179,18 @@ export const usePhotos = create<PhotosState>()(
         set((s) => ({ selection: moveFocus(s.selection, ids(s), delta, extend) })),
       jump: (id, extend) => set((s) => ({ selection: jumpTo(s.selection, ids(s), id, extend) })),
       selectAll: () => set((s) => ({ selection: selectAll(ids(s)) })),
+      selectIds: async (wanted) => {
+        const s = get();
+        if (wanted.some((id) => !s.index.has(id)) && buildFilter(s.chips, s.typed) !== "") {
+          set({ chips: NO_CHIPS, typed: "" });
+          await get().refresh();
+        }
+        const { index } = get();
+        const listed = wanted.filter((id) => index.has(id));
+        const first = listed[0] ?? null;
+        set({ selection: { ids: new Set(listed), focus: first, anchor: first }, view: "grid" });
+        return listed.length;
+      },
       clearSelection: () =>
         set((s) => ({ selection: { ...EMPTY_SELECTION, focus: s.selection.focus } })),
 
@@ -223,14 +242,18 @@ export const usePhotos = create<PhotosState>()(
         if (project !== get().project || !list) return;
         const state = list.state.slice();
         let changed = false;
+        let again = false;
         for (const id of ready) {
           const i = index.get(id);
-          if (i !== undefined && state[i] !== 3) {
+          if (i === undefined) continue;
+          if (state[i] === 3) again = true;
+          else {
             state[i] = 3;
             changed = true;
           }
         }
         if (changed) set({ list: { ...list, state } });
+        if (again) set((s) => ({ remade: s.remade + 1 }));
       },
 
       /** New photos during an import: list again at most every 600 ms. */

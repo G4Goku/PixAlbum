@@ -17,6 +17,10 @@ interface MarksState {
   markCurrent: (set: MarkSet) => Promise<void>;
   /** A mark from a key: label keys toggle, Shift moves to the next photo. */
   markFromKey: (mark: KeyMark) => Promise<void>;
+  /** Marks these photos, whatever is selected. */
+  markIds: (ids: number[], set: MarkSet) => Promise<void>;
+  /** Shows a short message over the photos. */
+  say: (text: string) => void;
   undo: () => Promise<void>;
   redo: () => Promise<void>;
   /** A new project starts with an empty history. */
@@ -68,6 +72,12 @@ export const useMarks = create<MarksState>()((set, get) => {
       if (mark.advance) usePhotos.getState().move(1, false);
       await run(() => commands.photosMark(ids, change));
     },
+
+    markIds: async (ids, change) => {
+      if (ids.length > 0) await run(() => commands.photosMark(ids, change));
+    },
+
+    say: (text) => set((s) => ({ message: text, messageKey: s.messageKey + 1 })),
 
     undo: () => run(() => commands.marksUndo()),
     redo: () => run(() => commands.marksRedo()),

@@ -7,6 +7,7 @@ mod error;
 mod files;
 mod filter;
 mod marks;
+mod names;
 mod photos;
 mod previews;
 mod project;
@@ -27,6 +28,7 @@ pub use files::{
 };
 pub use filter::{FILTER_HELP, Filter, FilterError, parse as parse_filter};
 pub use marks::{MarkSet, Marks, photo_paths, read_marks, write_marks};
+pub use names::{NameMatch, add_keyword, match_names};
 pub use photos::{Camera, NewPhoto, PhotoWriter, count_photos};
 pub use previews::{
     PREVIEW_READY, PendingPreview, pending_previews, preview_key, set_preview_state,

@@ -15,6 +15,7 @@ export interface PhotoActions {
   compare: () => void;
   selectAll: () => void;
   cameraTimes: () => void;
+  clientList: () => void;
 }
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -66,6 +67,12 @@ export function buildPhotoCommands(a: PhotoActions): PaletteCommand[] {
       "clock",
       "time zone",
       "offset",
+    ]),
+    cmd("names", "Select from a list of file names…", a.clientList, undefined, [
+      "client",
+      "favourites",
+      "picks",
+      "paste",
     ]),
   ].map((c) => (c.id.startsWith("photos.label.") ? { ...c, label: capital(c.label) } : c));
 }

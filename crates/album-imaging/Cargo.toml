@@ -25,3 +25,7 @@ tempfile.workspace = true
 
 [lints]
 workspace = true
+
+[[example]]
+name = "make_shoot"
+required-features = ["testkit"]

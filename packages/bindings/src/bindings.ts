@@ -47,6 +47,13 @@ export const commands = {
 	photosList: (filter: string, sort: PhotoSort, descending: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PhotoColumns>("photos_list", { filter, sort, descending }, options),
 	/** What the loupe shows about one photo. */
 	photoDetails: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<PhotoInfo_Serialize>("photo_details", { id }, options),
+	/**
+	 * The photos named in `text`: file names a client picked, pasted from anywhere (see
+	 * `album_catalog::match_names`).
+	 */
+	photosMatchNames: (text: string, options?: InvokeOptions) => __TAURI_INVOKE<NameMatch>("photos_match_names", { text }, options),
+	/** Adds a keyword to photos and returns how many did not have it yet. */
+	photosAddKeyword: (ids: number[], keyword: string, options?: InvokeOptions) => __TAURI_INVOKE<number>("photos_add_keyword", { ids, keyword }, options),
 	/** Sets the rating, flag and/or label of the photos in `ids`. */
 	photosMark: (ids: number[], set: MarkSet_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<MarkOutcome_Serialize>("photos_mark", { ids, set }, options),
 	/** Undoes the last change to marks in the open project. */
@@ -263,6 +270,18 @@ export type MarksChangedEvent = {
 	flag: number[],
 	/**  0 none, 1 red … 5 purple. */
 	label: number[],
+};
+
+export type NameMatch = {
+	/**  The photos found, in the order the names were given. */
+	ids: number[],
+	/**  Distinct names given, and how many of them matched a photo. */
+	asked: number,
+	found: number,
+	/**  Names no photo has, as written. */
+	notFound: string[],
+	/**  Names more than one photo has (two cameras both wrote IMG_0401), as written. */
+	repeated: string[],
 };
 
 /**

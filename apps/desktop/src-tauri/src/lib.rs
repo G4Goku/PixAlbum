@@ -47,6 +47,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             library::thumbs_prioritize,
             photos::photos_list,
             photos::photo_details,
+            photos::photos_match_names,
+            photos::photos_add_keyword,
             marks::photos_mark,
             marks::marks_undo,
             marks::marks_redo,

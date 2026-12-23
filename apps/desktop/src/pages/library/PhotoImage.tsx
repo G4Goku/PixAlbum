@@ -2,11 +2,13 @@ import { Flag, Star, X } from "lucide-react";
 import { useState } from "react";
 import { LABEL_COLORS, LABELS } from "../../lib/filter";
 import { type CachedImage, pxaUrl } from "../../lib/pxa";
+import { usePhotos } from "../../store/photos";
 
 /**
  * One cached image of a photo. `state` (the photo's preview state) is part of the URL, so the
  * stand-in the app serves while a preview is being made is replaced as soon as it is ready.
- * Draws nothing when there is no image yet.
+ * Draws nothing when there is no image yet. An image that failed tries again when the photo's
+ * images are made again (`remade`): the app does that when it finds its cached files deleted.
  */
 export function PhotoImage({
   id,
@@ -19,16 +21,20 @@ export function PhotoImage({
   image: CachedImage;
   className?: string;
 }) {
-  const src = `${pxaUrl(image, id)}?s=${state}`;
-  const [failed, setFailed] = useState<string | null>(null);
-  if (failed === src) return null;
+  const remade = usePhotos((s) => s.remade);
+  const base = `${pxaUrl(image, id)}?s=${state}`;
+  const [failed, setFailed] = useState<{ src: string; remade: number } | null>(null);
+  const retry = failed?.src === base;
+  if (retry && failed.remade === remade) return null;
+  // A new address, so the browser asks again instead of reusing the failure.
+  const src = retry ? `${base}&r=${remade}` : base;
   return (
     <img
       src={src}
       alt=""
       draggable={false}
       decoding="async"
-      onError={() => setFailed(src)}
+      onError={() => setFailed({ src: base, remade })}
       className={className}
     />
   );

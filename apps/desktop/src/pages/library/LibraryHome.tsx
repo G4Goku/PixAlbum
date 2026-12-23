@@ -1,5 +1,5 @@
 import type { PhotoColumns, ProjectInfo } from "@pixalbum/bindings";
-import { Clock, ImagePlus } from "lucide-react";
+import { Clock, ImagePlus, ListChecks } from "lucide-react";
 import { useEffect } from "react";
 import { PageHeader } from "../../components/PageHeader";
 import { countLine } from "../../lib/filter";
@@ -11,6 +11,7 @@ import { useMarks } from "../../store/marks";
 import { usePhotos } from "../../store/photos";
 import { useUi } from "../../store/ui";
 import { CameraTimesDialog } from "./CameraTimes";
+import { ClientListDialog } from "./ClientList";
 import { Compare } from "./Compare";
 import { ImportIntro } from "./ImportIntro";
 import { LibraryToolbar } from "./LibraryToolbar";
@@ -58,6 +59,7 @@ export function LibraryHome({ project }: { project: ProjectInfo }) {
         actions={
           !empty && (
             <>
+              <ClientListButton />
               <CameraTimesButton />
               <ImportButton />
             </>
@@ -78,6 +80,7 @@ export function LibraryHome({ project }: { project: ProjectInfo }) {
           <div className="flex min-h-0 flex-1 flex-col pt-3">{list && <Body list={list} />}</div>
           <MarkToast raised={view === "loupe"} />
           <CameraTimesDialog />
+          <ClientListDialog />
         </>
       )}
     </section>
@@ -103,6 +106,19 @@ function Body({ list }: { list: PhotoColumns }) {
   if (view === "loupe") return <Loupe list={list} />;
   if (view === "compare") return <Compare list={list} />;
   return <PhotoGrid list={list} />;
+}
+
+function ClientListButton() {
+  return (
+    <button
+      type="button"
+      onClick={() => useUi.getState().setLibraryDialog("names")}
+      className="flex shrink-0 items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-mist text-sm hover:bg-raised hover:text-ink"
+    >
+      <ListChecks className="size-4" aria-hidden="true" />
+      Client picks
+    </button>
+  );
 }
 
 function CameraTimesButton() {
