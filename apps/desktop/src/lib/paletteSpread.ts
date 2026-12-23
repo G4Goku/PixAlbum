@@ -33,6 +33,8 @@ export interface SpreadActions {
   front: () => void;
   back: () => void;
   showTab: (tab: "photos" | "layers") => void;
+  /** The canvas bench. */
+  measure: () => void;
 }
 
 const TOOLS: { tool: DrawTool; label: string; key: string; keywords: string[] }[] = [
@@ -82,6 +84,12 @@ export function buildSpreadCommands(s: SpreadState, a: SpreadActions): PaletteCo
     s.tab === "photos"
       ? cmd("layers", "Show layers", () => a.showTab("layers"), undefined, ["stack", "order"])
       : cmd("photos", "Show photos", () => a.showTab("photos"), undefined, ["place"]),
+    cmd("measure", "Measure canvas dragging", a.measure, undefined, [
+      "bench",
+      "performance",
+      "speed",
+      "fps",
+    ]),
   );
   return commands;
 }

@@ -4,6 +4,7 @@
  * undo step and grows the box to fit its text.
  */
 
+import type { Element_Serialize as Element } from "@pixalbum/bindings";
 import { filesFor, type TextElement, textHeight } from "@pixalbum/renderer";
 import { create } from "zustand";
 import { loadCanvasKit } from "../lib/canvaskit";
@@ -57,6 +58,24 @@ export async function fitted(t: TextElement, exact = false): Promise<TextElement
   const need = textHeight(ck, fontSet(ck), t);
   const h = t.rect.h ?? 0;
   return need > 0 && (exact || need > h) ? { ...t, rect: { ...t.rect, h: need } } : t;
+}
+
+/**
+ * Text boxes after a resize: one whose width changed is fitted to its text exactly (its lines
+ * changed, so a box left too tall would cover what is under it); others at least to their text.
+ */
+export async function fitResized(
+  next: readonly Element[],
+  base: readonly Element[],
+): Promise<Element[]> {
+  const before = new Map(base.map((e) => [e.id, e]));
+  return Promise.all(
+    next.map((e) => {
+      const was = before.get(e.id);
+      if (e.kind !== "text" || !was || was === e) return e;
+      return fitted(e, Math.abs((e.rect.w ?? 0) - (was.rect.w ?? 0)) > 1e-6);
+    }),
+  );
 }
 
 /** Saves the text and leaves editing. Clearing a box's text deletes the box. */

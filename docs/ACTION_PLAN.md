@@ -79,16 +79,16 @@ Goal: a reliable album file format and print presets. Details: [steps/step-04-do
 
 Done when: you can create an album, add and reorder spreads, save, reopen and undo 100 steps, all covered by tests. Size: M.
 
-## Step 5 — Spread editor (M2)
+## Step 5 — Spread editor (M2) ✅
 Goal: designing by hand feels fast and precise. Details: [steps/step-05-editor.md](steps/step-05-editor.md).
-- [ ] CanvasKit canvas, spread strip with drag-to-reorder, zoom and pan
-- [ ] Guides for trim, bleed, safe area and gutter; rulers
-- [ ] Drag photos into frames, pan/zoom inside a frame, swap, replace, fit/fill
-- [ ] Snapping, smart guides, align/distribute; gap and margin sliders that reflow the layout
-- [ ] Backgrounds: colour, gradient, image, texture, colours picked from the photos
-- [ ] Text with bundled fonts (including Indic scripts), shapes, borders, corner radius, shadow, opacity
-- [ ] Layers panel, group/lock/hide, multi-select, copy/paste style
-- [ ] "Used" badges in the filmstrip; keyboard shortcuts
+- [x] CanvasKit canvas, spread strip with drag-to-reorder, zoom and pan
+- [x] Guides for trim, bleed, safe area and gutter; rulers
+- [x] Drag photos into frames, pan/zoom inside a frame, swap, replace, fit/fill
+- [x] Snapping, smart guides, align/distribute; gap and margin sliders that reflow the layout
+- [x] Backgrounds: colour, gradient, image, texture, colours picked from the photos
+- [x] Text with bundled fonts (including Indic scripts), shapes, borders, corner radius, shadow, opacity
+- [x] Layers panel, group/lock/hide, multi-select, copy/paste style
+- [x] "Used" badges in the filmstrip; keyboard shortcuts
 
 Done when: a 40-spread album can be designed by hand at 60 fps with 30 photos on a spread, and the parity test (editor vs export renderer) passes. Size: XL.
 

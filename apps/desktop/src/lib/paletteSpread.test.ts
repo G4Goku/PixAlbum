@@ -32,6 +32,7 @@ function actions(): SpreadActions {
     front: fn(),
     back: fn(),
     showTab: vi.fn(),
+    measure: fn(),
   };
 }
 
@@ -47,6 +48,7 @@ describe("spread palette commands", () => {
       "Add a line",
       "Select all elements",
       "Show layers",
+      "Measure canvas dragging",
     ]);
     const a = actions();
     const text = buildSpreadCommands(state(), a).find((c) => c.id === "spread.tool.text");
@@ -63,7 +65,7 @@ describe("spread palette commands", () => {
     expect(some).not.toContain("Paste style");
     expect(some).toContain("Lock selection");
     expect(some).toContain("Hide selection");
-    expect(some.at(-1)).toBe("Show photos");
+    expect(some.at(-2)).toBe("Show photos");
     const locked = labels(
       state({ selected: 1, grouped: true, allLocked: true, allHidden: true, canPasteStyle: true }),
     );

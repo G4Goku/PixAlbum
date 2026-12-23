@@ -20,6 +20,13 @@ interface Entry {
 /** Texture memory the editor keeps, in bytes. */
 const BUDGET = 300 * 1024 * 1024;
 
+let inFlight = 0;
+
+/** Photos being fetched and decoded for the canvas right now (the canvas bench waits for 0). */
+export function imagesLoading(): number {
+  return inFlight;
+}
+
 export class ImageCache {
   private readonly entries = new Map<number, Map<Level, Entry>>();
   private readonly loading = new Set<string>();
@@ -83,6 +90,7 @@ export class ImageCache {
     const key = `${id}:${level}`;
     if (this.loading.has(key) || this.failed.has(key)) return;
     this.loading.add(key);
+    inFlight++;
     try {
       const response = await fetch(pxaUrl(level === 256 ? "t" : "p", id));
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -118,6 +126,7 @@ export class ImageCache {
       this.failed.add(key);
     } finally {
       this.loading.delete(key);
+      inFlight--;
     }
   }
 

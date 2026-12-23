@@ -2,6 +2,7 @@ import type { Element_Serialize as Element, Preset } from "@pixalbum/bindings";
 import { type PointerEvent, type RefObject, useEffect, useRef } from "react";
 import { subject } from "../../../lib/editor/align";
 import { CLICK_SIZE, type DrawTool, newElement } from "../../../lib/editor/create";
+import { dragMove } from "../../../lib/editor/drag";
 import {
   type Box,
   boxCenter,
@@ -30,7 +31,6 @@ import {
   HANDLE_SIGN,
   type Handle,
   lineBetween,
-  moveBy,
   moveLineEnd,
   ROTATE_STEP,
   resizeBox,
@@ -41,7 +41,7 @@ import {
 import { toMm, type View } from "../../../lib/editor/viewport";
 import { addElements, commitElements, shownElements, useElements } from "../../../store/elements";
 import { startPhotoDrag } from "../../../store/photoDrag";
-import { startTextEdit } from "../../../store/textEdit";
+import { fitResized, startTextEdit } from "../../../store/textEdit";
 
 /** Pointer travel before a press becomes a drag, in CSS pixels. */
 const DRAG_PX = 3;
@@ -224,20 +224,12 @@ export function useCanvasPointer(
         return;
       }
       case "move": {
-        let dx = mm.x - g.start.x;
-        let dy = mm.y - g.start.y;
-        if (e.shiftKey) {
-          if (Math.abs(dx) > Math.abs(dy)) dy = 0;
-          else dx = 0;
-        }
-        const moved = { l: g.box.l + dx, t: g.box.t + dy, r: g.box.r + dx, b: g.box.b + dy };
-        const s = snapOn ? snapBox(moved, g.targets, tol(SNAP_PX)) : { dx: 0, dy: 0, lines: [] };
-        const fx = e.shiftKey && dx === 0 ? 0 : dx + s.dx;
-        const fy = e.shiftKey && dy === 0 ? 0 : dy + s.dy;
-        els.setPreview(
-          g.base.map((el) => (g.ids.has(el.id) && !el.locked ? moveBy(el, fx, fy) : el)),
-        );
-        els.show({ lines: s.lines });
+        const { elements, lines } = dragMove(g, mm.x - g.start.x, mm.y - g.start.y, tol(SNAP_PX), {
+          snap: snapOn,
+          straight: e.shiftKey,
+        });
+        els.setPreview(elements);
+        els.show({ lines });
         return;
       }
       case "resize": {
@@ -352,7 +344,10 @@ export function useCanvasPointer(
         if (preview) void commitElements(preview, `Moved ${subject(moved())}`);
         return;
       case "resize":
-        if (preview) void commitElements(preview, `Resized ${subject(moved())}`);
+        if (preview) {
+          const label = `Resized ${subject(moved())}`;
+          void fitResized(preview, g.base).then((next) => commitElements(next, label));
+        }
         return;
       case "rotate":
         if (preview) void commitElements(preview, `Rotated ${subject(moved())}`);

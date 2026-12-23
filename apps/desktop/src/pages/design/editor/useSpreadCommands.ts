@@ -1,9 +1,11 @@
 import { useMemo } from "react";
+import { perfNote } from "../../../lib/app";
 import type { DrawTool } from "../../../lib/editor/create";
 import { grouped } from "../../../lib/editor/layers";
 import type { PaletteCommand } from "../../../lib/palette";
 import { buildSpreadCommands } from "../../../lib/paletteSpread";
 import { useAlbum } from "../../../store/album";
+import { measureCanvas } from "../../../store/canvasBench";
 import {
   copySelected,
   copyStyle,
@@ -39,6 +41,7 @@ const ACTIONS = {
   front: () => void restackSelected("front"),
   back: () => void restackSelected("back"),
   showTab: (tab: "photos" | "layers") => useLayers.getState().setTab(tab),
+  measure: () => void measureCanvas(useAlbum.getState().say, perfNote),
 };
 
 /** The palette's commands for the spread open in the editor; none elsewhere. */
