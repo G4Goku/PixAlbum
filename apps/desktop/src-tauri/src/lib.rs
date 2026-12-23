@@ -11,7 +11,7 @@ use std::sync::Arc;
 use album_catalog::{RecentList, SettingsFile};
 use album_jobs::{Jobs, Pool, default_threads};
 use album_library::{Previews, SidecarWriter};
-use commands::{app as app_cmd, jobs, library, marks, photos, project};
+use commands::{app as app_cmd, cameras, jobs, library, marks, photos, project};
 use events::{
     JobProgressEvent, LibraryChangedEvent, MarksChangedEvent, PreviewsReadyEvent,
     SidecarProblemEvent,
@@ -50,6 +50,9 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             marks::photos_mark,
             marks::marks_undo,
             marks::marks_redo,
+            cameras::cameras_list,
+            cameras::camera_set_offset,
+            cameras::cameras_match,
             app_cmd::settings_get,
             app_cmd::settings_set,
         ])

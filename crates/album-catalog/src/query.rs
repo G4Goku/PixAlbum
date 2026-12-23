@@ -182,7 +182,7 @@ pub fn photo_info(conn: &Connection, id: u32) -> Result<Option<PhotoInfo>> {
 
 /// "Nikon Z 6". The make is left out when the model already starts with its first word, as in
 /// "Canon EOS R6" or "NIKON Z 6" (make "NIKON CORPORATION").
-fn camera_name(make: Option<&str>, model: Option<&str>) -> Option<String> {
+pub(crate) fn camera_name(make: Option<&str>, model: Option<&str>) -> Option<String> {
     let make = make.map(str::trim).filter(|s| !s.is_empty());
     let model = model.map(str::trim).filter(|s| !s.is_empty());
     match (make, model) {

@@ -22,6 +22,9 @@ pub enum CatalogError {
     TooNew { found: u32, known: u32 },
     #[error("{0}")]
     InvalidMark(String),
+    /// A request that cannot be done as asked; the message says why.
+    #[error("{0}")]
+    Invalid(String),
     #[error("photo id {0} is out of range")]
     IdRange(i64),
     #[error(transparent)]
@@ -36,6 +39,7 @@ impl From<CatalogError> for Error {
             CatalogError::Io(io) => Error::Io(io),
             CatalogError::InvalidName(m) => Error::InvalidInput(m),
             CatalogError::InvalidMark(m) => Error::InvalidInput(m),
+            CatalogError::Invalid(m) => Error::InvalidInput(m),
             CatalogError::NotAProject(m) => Error::NotFound(m),
             CatalogError::Exists(m) => Error::Conflict(m),
             e @ CatalogError::TooNew { .. } => Error::Unsupported(e.to_string()),

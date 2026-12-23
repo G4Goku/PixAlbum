@@ -1,0 +1,52 @@
+import { X } from "lucide-react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
+
+/** A modal dialog with a title bar and a close button; Esc closes it too. */
+export function Dialog({
+  open,
+  onClose,
+  title,
+  width = "w-[min(36rem,92vw)]",
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  /** A Tailwind width class. */
+  width?: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      aria-labelledby={titleId}
+      className={`m-auto ${width} rounded-xl border border-line bg-raised p-0 text-ink shadow-[0_24px_64px_rgba(0,0,0,0.55)] backdrop:bg-black/55`}
+    >
+      <header className="flex items-center justify-between border-line border-b px-5 py-4">
+        <h2 id={titleId} className="font-semibold text-base">
+          {title}
+        </h2>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="rounded-md p-1 text-dim hover:bg-line/60 hover:text-ink"
+        >
+          <X className="size-4" aria-hidden="true" />
+        </button>
+      </header>
+      {open && children}
+    </dialog>
+  );
+}

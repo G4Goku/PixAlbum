@@ -1,6 +1,7 @@
 //! Tauri commands. Keep them thin: validate, call the core crates, map errors.
 
 pub mod app;
+pub mod cameras;
 pub mod jobs;
 pub mod library;
 pub mod marks;

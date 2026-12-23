@@ -14,7 +14,12 @@ function typingOrDialog(e: KeyboardEvent): boolean {
     if (["BUTTON", "A"].includes(t.tagName) && (e.key === "Enter" || e.key === " ")) return true;
   }
   const ui = useUi.getState();
-  return ui.paletteOpen || ui.settingsOpen || useProject.getState().newDialogOpen;
+  return (
+    ui.paletteOpen ||
+    ui.settingsOpen ||
+    ui.libraryDialog !== null ||
+    useProject.getState().newDialogOpen
+  );
 }
 
 /**

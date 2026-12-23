@@ -53,6 +53,14 @@ export const commands = {
 	marksUndo: (options?: InvokeOptions) => __TAURI_INVOKE<MarkOutcome_Serialize>("marks_undo", undefined, options),
 	/** Makes the last undone change again. */
 	marksRedo: (options?: InvokeOptions) => __TAURI_INVOKE<MarkOutcome_Serialize>("marks_redo", undefined, options),
+	camerasList: (options?: InvokeOptions) => __TAURI_INVOKE<CameraInfo_Serialize[]>("cameras_list", undefined, options),
+	/** Sets a camera's shift in seconds (0 = its own clock). Returns the cameras as they are now. */
+	cameraSetOffset: (key: string, offsetS: number, options?: InvokeOptions) => __TAURI_INVOKE<CameraInfo_Serialize[]>("camera_set_offset", { key, offsetS }, options),
+	/**
+	 * Lines up the camera of photo `shift` with the camera of photo `keep`, from two photos of the
+	 * same moment. With `apply` false it only says what it would do.
+	 */
+	camerasMatch: (keep: number, shift: number, apply: boolean, options?: InvokeOptions) => __TAURI_INVOKE<TimeShift>("cameras_match", { keep, shift, apply }, options),
 	/** Settings the Rust side needs, such as XMP write-back. */
 	settingsGet: (options?: InvokeOptions) => __TAURI_INVOKE<Settings_Serialize>("settings_get", undefined, options),
 	/** Saves the settings. Turning XMP write-back on affects marks made from then on. */
@@ -115,6 +123,32 @@ export type AppInfo = {
 
 export type BuildProfile = "debug" | "release";
 
+export type CameraInfo = CameraInfo_Serialize | CameraInfo_Deserialize;
+
+export type CameraInfo_Deserialize = {
+	key: string,
+	/**  "Nikon Z 6"; when two bodies share a name, the end of the serial number is added. */
+	name: string,
+	photos: number,
+	/**  Shift added to the camera's clock, in whole seconds. */
+	offsetS: number,
+	/**  First and last capture time after the shift, "YYYY-MM-DD HH:MM:SS". */
+	first?: string | null,
+	last?: string | null,
+};
+
+export type CameraInfo_Serialize = {
+	key: string,
+	/**  "Nikon Z 6"; when two bodies share a name, the end of the serial number is added. */
+	name: string,
+	photos: number,
+	/**  Shift added to the camera's clock, in whole seconds. */
+	offsetS: number,
+	/**  First and last capture time after the shift, "YYYY-MM-DD HH:MM:SS". */
+	first: string | null,
+	last: string | null,
+};
+
 /**  Stable, machine-readable error codes. The UI and MCP clients branch on these, never on text. */
 export type ErrorCode = "io" | "invalid_input" | "not_found" | 
 /**  The target already exists or the current state does not allow the action. */
@@ -146,8 +180,9 @@ export type JobProgressEvent = JobProgress;
 export type JobState = "running" | "done" | "cancelled" | "failed";
 
 /**
- *  Photos were added to a project. `project` is its folder path, so the UI can ignore a late
- *  event from a project it has already closed.
+ *  The project's photo list changed: photos were added, their times moved, or files went missing
+ *  or were found. `project` is its folder path, so the UI can ignore a late event from a project
+ *  it has already closed.
  */
 export type LibraryChangedEvent = {
 	project: string,
@@ -336,6 +371,18 @@ export type SidecarProblemEvent = {
 	failed: number,
 	/**  Why the first one failed, with its path. */
 	message: string,
+};
+
+/**  How to line up one camera with another from two photos of the same moment. */
+export type TimeShift = {
+	/**  The camera that moves. */
+	key: string,
+	camera: string,
+	/**  Its new total shift, and how far that is from the current one, in whole seconds. */
+	offsetS: number,
+	changeS: number,
+	/**  Its photos, all of which move. */
+	photos: number,
 };
 
 /* Tauri Specta runtime */

@@ -14,6 +14,7 @@ export interface PhotoActions {
   showLoupe: () => void;
   compare: () => void;
   selectAll: () => void;
+  cameraTimes: () => void;
 }
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -60,5 +61,11 @@ export function buildPhotoCommands(a: PhotoActions): PaletteCommand[] {
     cmd("view.grid", "Show grid", a.showGrid, "G", ["thumbnails"]),
     cmd("view.loupe", "Show loupe", a.showLoupe, "Space", ["large", "preview", "view"]),
     cmd("view.compare", "Compare selected photos", a.compare, "C", ["side by side"]),
+    cmd("cameras", "Camera times…", a.cameraTimes, undefined, [
+      "sync",
+      "clock",
+      "time zone",
+      "offset",
+    ]),
   ].map((c) => (c.id.startsWith("photos.label.") ? { ...c, label: capital(c.label) } : c));
 }

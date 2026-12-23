@@ -93,6 +93,7 @@ export function App() {
             showLoupe: toLibrary(() => photos().setView("loupe")),
             compare: toLibrary(() => photos().openCompare()),
             selectAll: toLibrary(() => photos().selectAll()),
+            cameraTimes: toLibrary(() => useUi.getState().setLibraryDialog("cameras")),
           })
         : [];
     const appCommands = buildPaletteCommands({

@@ -12,6 +12,7 @@ function actions(over: Partial<PhotoActions> = {}): PhotoActions {
     showLoupe: vi.fn(),
     compare: vi.fn(),
     selectAll: vi.fn(),
+    cameraTimes: vi.fn(),
     ...over,
   };
 }

@@ -9,8 +9,9 @@ use tauri_specta::Event;
 #[derive(Debug, Clone, Serialize, Type, Event)]
 pub struct JobProgressEvent(pub JobProgress);
 
-/// Photos were added to a project. `project` is its folder path, so the UI can ignore a late
-/// event from a project it has already closed.
+/// The project's photo list changed: photos were added, their times moved, or files went missing
+/// or were found. `project` is its folder path, so the UI can ignore a late event from a project
+/// it has already closed.
 #[derive(Debug, Clone, Serialize, Type, Event)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryChangedEvent {

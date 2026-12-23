@@ -1,5 +1,6 @@
 //! PixAlbum catalog: the project bundle, its SQLite database and the queries over it.
 
+mod cameras;
 mod civil;
 mod db;
 mod error;
@@ -14,6 +15,10 @@ mod settings;
 #[cfg(test)]
 mod test_photos;
 
+pub use cameras::{
+    CameraInfo, MAX_OFFSET_MS, TimeShift, format_offset, list_cameras, match_moment,
+    set_camera_offset,
+};
 pub use db::{Catalog, SCHEMA_VERSION};
 pub use error::{CatalogError, Result};
 pub use filter::{FILTER_HELP, Filter, FilterError, parse as parse_filter};
