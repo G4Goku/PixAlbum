@@ -8,7 +8,8 @@
 │        │ typed commands + events (tauri-specta)     ▲ pxa:// image protocol    │
 │ ───────┼────────────────────────────────────────────┼───────────────────────── │
 │ Rust core crates                                                               │
-│   album-core     shared types: errors, ids, logging (document model in Step 4) │
+│   album-core     shared types: errors, app info, logging                       │
+│   album-doc      album documents, presets, edits + undo history, versions      │
 │   album-catalog  project bundle, SQLite catalog, filter language               │
 │   album-imaging  formats, metadata, decode, ICC colour, resize, previews       │
 │   album-library  import, previews, marking + undo, time sync, relink           │
@@ -47,14 +48,16 @@ docs/                 plans, specs, step files
 - **Element**: PhotoFrame (rect, rotation, photo, crop in photo space, adjustments, border, radius, shadow, mask) · Text · Shape · Ornament.
 
 Geometry is stored in millimetres relative to the spread's trim box. Pixels exist only at render time.
+An album embeds a full copy of its preset; ids are per-album numbers. Changes are `Edit` values (data) whose inverses are computed when applied: the same edits drive the UI, undo and (from Step 9) MCP.
 
 ## 4. Project bundle
 ```
 Anu-Rahul-Wedding.pxa/          a folder (zipped only for transfer)
   project.json                  manifest: version, albums, settings, brief
   albums/<id>.json              album documents (diff-friendly JSON)
+  albums/<id>.history.json      last 100 undo steps, stamped with the album revision
   catalog.sqlite                photos, metadata, analysis, people, chapters
-  snapshots/<time>-<label>.json.zst
+  snapshots/<id>/<ms>-<auto|manual>.json   album versions (plain JSON)
   assets/                       fonts, ornaments and backgrounds used by this project
 ```
 - **Caches** (thumbnails, proxies, embeddings) live in the app cache folder, keyed by fingerprint. They are safe to delete and are rebuilt on demand.

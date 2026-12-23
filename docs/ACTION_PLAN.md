@@ -70,7 +70,7 @@ Goal: import a full wedding (2,000–5,000 photos) and browse it smoothly. Detai
 Done when: 2,000 × 24 MP JPEGs show first thumbnails in < 3 s and all proxies in < 2 min (8-core CPU), scrolling stays at 60 fps, and the project reopens instantly. Size: L.
 
 ## Step 4 — Album documents & presets (M1)
-Goal: a reliable album file format and print presets.
+Goal: a reliable album file format and print presets. Details: [steps/step-04-documents.md](steps/step-04-documents.md).
 - [ ] Document model in Rust (serde + specta → TS types): Album, Spread, Page, Elements; geometry in millimetres
 - [ ] Preset format (size, bleed, safe area, gutter, DPI, colour, file format, file naming) + ~20 built-ins (8×8 to 12×12, 11×14, A4, Indian 12×36 / 12×30 / 12×24 sheets)
 - [ ] "New album" wizard: event type → preset → style
