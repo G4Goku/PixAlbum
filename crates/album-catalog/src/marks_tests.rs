@@ -86,7 +86,14 @@ fn describes_changes() {
         set(None, None, Some("none")).describe(1),
         "Cleared the label of 1 photo"
     );
-    assert_eq!(set(Some(3), Some(1), None).describe(2), "Marked 2 photos");
+    assert_eq!(
+        set(Some(3), Some(1), None).describe(2),
+        "Marked 2 photos: 3 stars, picked"
+    );
+    assert_eq!(
+        set(Some(0), Some(-1), Some("None")).describe(1),
+        "Marked 1 photo: no rating, rejected, no label"
+    );
 }
 
 #[test]

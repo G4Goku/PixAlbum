@@ -1,0 +1,163 @@
+//! Tests only: a project on disk with five photos, and a stand-in for the app.
+
+use std::sync::{Arc, Mutex};
+
+use album_catalog::{
+    Camera, Catalog, MarkSet, NewPhoto, PhotoWriter, Project, read_marks, write_marks,
+};
+use album_jobs::JobProgress;
+use tempfile::TempDir;
+
+use crate::host::{Host, Marked, OpenProject};
+
+/// 2026-12-20 00:00 as local wall-clock ms.
+const DAY: i64 = 1_797_724_800_000;
+
+fn at(hour: i64, minute: i64, second: i64) -> Option<i64> {
+    Some(DAY + ((hour * 60 + minute) * 60 + second) * 1000)
+}
+
+fn camera(make: &str, model: &str) -> Option<Camera> {
+    Some(Camera {
+        make: Some(make.into()),
+        model: Some(model.into()),
+        serial: None,
+    })
+}
+
+pub(crate) struct FakeHost {
+    pub project: Option<OpenProject>,
+    pub jobs: Mutex<Vec<JobProgress>>,
+    /// The ids of each mark call.
+    pub marked: Mutex<Vec<Vec<i64>>>,
+    _dir: Option<TempDir>,
+}
+
+impl FakeHost {
+    /// No project open.
+    pub fn empty() -> Arc<Self> {
+        Arc::new(Self {
+            project: None,
+            jobs: Mutex::default(),
+            marked: Mutex::default(),
+            _dir: None,
+        })
+    }
+
+    /// "Wedding", with DSC_0001–0003 (Nikon Z 6), IMG_0001 (Canon EOS R6) and scan.jpg (no
+    /// camera or time).
+    pub fn wedding() -> Arc<Self> {
+        let dir = tempfile::tempdir().unwrap();
+        let mut project = Project::create(dir.path(), "Wedding").unwrap();
+        let base = NewPhoto {
+            folder: "D:/Shoots/Wedding".into(),
+            size: 1000,
+            mtime_ms: 1,
+            format: "jpeg".into(),
+            width: 6000,
+            height: 4000,
+            orientation: 1,
+            imported_ms: 2,
+            ..NewPhoto::default()
+        };
+        let nikon = camera("NIKON CORPORATION", "NIKON Z 6");
+        let photos = [
+            NewPhoto {
+                name: "DSC_0001.jpg".into(),
+                fp: "f1".into(),
+                camera: nikon.clone(),
+                captured_ms: at(15, 0, 0),
+                ..base.clone()
+            },
+            NewPhoto {
+                name: "DSC_0002.jpg".into(),
+                fp: "f2".into(),
+                camera: nikon.clone(),
+                captured_ms: at(15, 3, 0),
+                rating: 3,
+                flag: 1,
+                keywords: vec!["Bride".into()],
+                ..base.clone()
+            },
+            NewPhoto {
+                name: "DSC_0003.jpg".into(),
+                fp: "f3".into(),
+                camera: nikon,
+                captured_ms: at(15, 6, 0),
+                orientation: 6,
+                flag: -1,
+                ..base.clone()
+            },
+            NewPhoto {
+                name: "IMG_0001.jpg".into(),
+                fp: "f4".into(),
+                camera: camera("Canon", "Canon EOS R6"),
+                captured_ms: at(15, 1, 30),
+                label: Some("green".into()),
+                rating: 5,
+                ..base.clone()
+            },
+            NewPhoto {
+                name: "scan.jpg".into(),
+                fp: "f5".into(),
+                width: 0,
+                height: 0,
+                ..base
+            },
+        ];
+        let catalog = project.catalog_mut();
+        let tx = catalog.begin_write().unwrap();
+        let mut writer = PhotoWriter::default();
+        for photo in &photos {
+            writer.insert(&tx, photo).unwrap();
+        }
+        tx.commit().unwrap();
+        Arc::new(Self {
+            project: Some(OpenProject {
+                name: project.name().into(),
+                catalog: project.catalog_path(),
+            }),
+            jobs: Mutex::default(),
+            marked: Mutex::default(),
+            _dir: Some(dir),
+        })
+    }
+}
+
+impl Host for FakeHost {
+    fn project(&self) -> Option<OpenProject> {
+        self.project.clone()
+    }
+
+    fn jobs(&self) -> Vec<JobProgress> {
+        self.jobs.lock().unwrap().clone()
+    }
+
+    fn mark(&self, ids: &[i64], set: &MarkSet) -> Result<Marked, String> {
+        self.marked.lock().unwrap().push(ids.to_vec());
+        let project = self.project.as_ref().ok_or("no project")?;
+        let mut catalog = Catalog::open(&project.catalog).map_err(|e| e.to_string())?;
+        let current = read_marks(catalog.conn(), ids).map_err(|e| e.to_string())?;
+        let changes: Vec<_> = current
+            .iter()
+            .filter_map(|(id, before)| {
+                let after = set.apply(before);
+                (after != *before).then_some((*id, after))
+            })
+            .collect();
+        let tx = catalog.begin_write().map_err(|e| e.to_string())?;
+        write_marks(&tx, changes.iter().map(|(id, m)| (*id, m))).map_err(|e| e.to_string())?;
+        tx.commit().map_err(|e| e.to_string())?;
+        Ok(Marked {
+            changed: changes.len() as u32,
+            message: set.describe(current.len()),
+        })
+    }
+
+    fn undo(&self) -> Result<Marked, String> {
+        Ok(Marked {
+            changed: 0,
+            message: "Nothing to undo".into(),
+        })
+    }
+}

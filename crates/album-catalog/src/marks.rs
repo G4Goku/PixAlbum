@@ -86,8 +86,33 @@ impl MarkSet {
                 format!("Cleared the label of {photos}")
             }
             (None, None, Some(l)) => format!("Labelled {photos} {}", l.to_ascii_lowercase()),
-            _ => format!("Marked {photos}"),
+            _ => format!("Marked {photos}: {}", self.parts().join(", ")),
         }
+    }
+
+    /// Each change on its own: "4 stars", "picked", "red".
+    fn parts(&self) -> Vec<String> {
+        let rating = self.rating.map(|r| match r {
+            0 => "no rating".to_string(),
+            1 => "1 star".to_string(),
+            n => format!("{n} stars"),
+        });
+        let flag = self.flag.map(|f| {
+            match f {
+                1 => "picked",
+                -1 => "rejected",
+                _ => "unflagged",
+            }
+            .to_string()
+        });
+        let label = self.label.as_deref().map(|l| {
+            if l.eq_ignore_ascii_case("none") {
+                "no label".to_string()
+            } else {
+                l.to_ascii_lowercase()
+            }
+        });
+        [rating, flag, label].into_iter().flatten().collect()
     }
 }
 

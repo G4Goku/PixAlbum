@@ -2,6 +2,7 @@ import type { AppInfo } from "@pixalbum/bindings";
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { type Density, useUi } from "../store/ui";
+import { ClaudeCodeSetting } from "./ClaudeCodeSetting";
 import { XmpSetting } from "./XmpSetting";
 
 const DENSITIES: { id: Density; label: string }[] = [
@@ -34,7 +35,7 @@ export function SettingsDialog({
       ref={ref}
       onClose={() => setOpen(false)}
       aria-labelledby="settings-title"
-      className="m-auto w-[min(30rem,92vw)] rounded-xl border border-line bg-raised p-0 text-ink shadow-[0_24px_64px_rgba(0,0,0,0.55)] backdrop:bg-black/55"
+      className="mx-auto mt-[6vh] max-h-[88vh] w-[min(30rem,92vw)] overflow-y-auto rounded-xl border border-line bg-raised p-0 text-ink shadow-[0_24px_64px_rgba(0,0,0,0.55)] backdrop:bg-black/55"
     >
       <header className="flex items-center justify-between border-line border-b px-5 py-4">
         <h2 id="settings-title" className="font-semibold text-base">
@@ -74,6 +75,8 @@ export function SettingsDialog({
         </fieldset>
 
         <XmpSetting open={open} />
+
+        <ClaudeCodeSetting open={open} />
 
         <section>
           <h3 className="font-medium text-sm">Logs</h3>

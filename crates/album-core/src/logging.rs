@@ -1,5 +1,6 @@
 //! Logging: human-readable lines on stdout plus a daily rolling file in the app's log folder.
-//! Level comes from `PIXALBUM_LOG` (e.g. `debug`, `album_core=trace`), default `info`.
+//! Level comes from `PIXALBUM_LOG` (e.g. `debug`, `album_core=trace`), default `info`, with the
+//! MCP library's per-call lines left out.
 
 use std::path::Path;
 
@@ -21,7 +22,8 @@ pub fn init(log_dir: &Path, file_prefix: &str) -> Result<LogGuard> {
         .build(log_dir)
         .map_err(Error::internal)?;
     let (writer, guard) = tracing_appender::non_blocking(appender);
-    let filter = EnvFilter::try_from_env("PIXALBUM_LOG").unwrap_or_else(|_| EnvFilter::new("info"));
+    let filter = EnvFilter::try_from_env("PIXALBUM_LOG")
+        .unwrap_or_else(|_| EnvFilter::new("info,rmcp=warn"));
     tracing_subscriber::registry()
         .with(filter)
         .with(fmt::layer().with_target(false))

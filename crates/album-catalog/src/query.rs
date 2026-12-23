@@ -50,7 +50,7 @@ pub fn label_code(label: Option<&str>) -> u8 {
 }
 
 /// EXIF orientations 5–8 turn the picture a quarter, so width and height swap.
-fn upright(width: u32, height: u32, orientation: u8) -> (u32, u32) {
+pub(crate) fn upright(width: u32, height: u32, orientation: u8) -> (u32, u32) {
     if (5..=8).contains(&orientation) {
         (height, width)
     } else {
@@ -66,7 +66,7 @@ fn aspect(width: u32, height: u32, orientation: u8) -> u16 {
     (u64::from(w) * 1000 / u64::from(h)).clamp(100, 10_000) as u16
 }
 
-fn order_by(sort: PhotoSort, descending: bool) -> String {
+pub(crate) fn order_by(sort: PhotoSort, descending: bool) -> String {
     let dir = if descending { "DESC" } else { "ASC" };
     match sort {
         PhotoSort::Time => {

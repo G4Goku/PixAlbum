@@ -11,7 +11,7 @@ use specta::Type;
 use tauri::{AppHandle, State};
 use tauri_specta::Event;
 
-use crate::events::MarksChangedEvent;
+use crate::events::{MarkNote, MarksChangedEvent};
 use crate::state::AppState;
 
 /// What a mark, undo or redo did, and what Undo and Redo would do next.
@@ -26,6 +26,15 @@ pub struct MarkOutcome {
     pub redo: Option<String>,
 }
 
+/// Who asked for a change to marks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Source {
+    /// The UI, which shows the outcome itself.
+    App,
+    /// Claude Code, through MCP: the UI hears of it with the change.
+    Claude,
+}
+
 /// Sets the rating, flag and/or label of the photos in `ids`.
 #[tauri::command]
 pub async fn photos_mark(
@@ -35,7 +44,7 @@ pub async fn photos_mark(
     set: MarkSet,
 ) -> Result<MarkOutcome, IpcError> {
     let ids: Vec<i64> = ids.into_iter().map(i64::from).collect();
-    Ok(run(&app, &state, |history, project| {
+    Ok(run(&app, &state, Source::App, |history, project| {
         history.mark(project.catalog_mut(), &ids, &set)
     })?)
 }
@@ -46,7 +55,7 @@ pub async fn marks_undo(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<MarkOutcome, IpcError> {
-    Ok(run(&app, &state, |history, project| {
+    Ok(run(&app, &state, Source::App, |history, project| {
         history.undo(project.catalog_mut())
     })?)
 }
@@ -57,14 +66,17 @@ pub async fn marks_redo(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<MarkOutcome, IpcError> {
-    Ok(run(&app, &state, |history, project| {
+    Ok(run(&app, &state, Source::App, |history, project| {
         history.redo(project.catalog_mut())
     })?)
 }
 
-fn run(
+/// Makes a change to marks in the open project: records it for undo, writes sidecars when that
+/// setting is on and tells the UI. Used by the commands above and by MCP.
+pub(crate) fn run(
     app: &AppHandle,
     state: &AppState,
+    source: Source,
     action: impl FnOnce(&mut MarkHistory, &mut Project) -> album_library::Result<Marked>,
 ) -> Result<MarkOutcome, Error> {
     let mut guard = state.project();
@@ -94,6 +106,11 @@ fn run(
             .iter()
             .map(|(_, m)| label_code(m.label.as_deref()))
             .collect(),
+        note: (source == Source::Claude).then(|| MarkNote {
+            message: outcome.message.clone(),
+            undo: outcome.undo.clone(),
+            redo: outcome.redo.clone(),
+        }),
     };
     if state.settings().get().xmp_write_back {
         let ids: Vec<i64> = marked.photos.iter().map(|(id, _)| *id).collect();

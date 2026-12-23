@@ -2,6 +2,7 @@
 
 mod commands;
 mod events;
+mod mcp;
 mod protocol;
 mod splash;
 mod state;
@@ -11,11 +12,14 @@ use std::sync::Arc;
 use album_catalog::{RecentList, SettingsFile};
 use album_jobs::{Jobs, Pool, default_threads};
 use album_library::{Previews, SidecarWriter};
-use commands::{app as app_cmd, cameras, files, jobs, library, marks, photos, project};
+use commands::{
+    app as app_cmd, cameras, files, jobs, library, marks, mcp as mcp_cmd, photos, project,
+};
 use events::{
     FilesCheckedEvent, JobProgressEvent, LibraryChangedEvent, MarksChangedEvent,
     PreviewsReadyEvent, SidecarProblemEvent,
 };
+use mcp::McpServer;
 use state::AppState;
 use tauri::{AppHandle, Manager};
 use tauri_specta::{Builder, Event, collect_commands, collect_events};
@@ -59,6 +63,9 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             files::files_relink,
             app_cmd::settings_get,
             app_cmd::settings_set,
+            mcp_cmd::mcp_info,
+            mcp_cmd::mcp_set_enabled,
+            mcp_cmd::mcp_new_token,
         ])
         .events(collect_events![
             JobProgressEvent,
@@ -103,6 +110,13 @@ pub fn run() {
             app.manage(guard);
             tracing::info!(version = %app.package_info().version, "PixAlbum starting");
             app.manage(app_state(app.handle())?);
+            app.manage(McpServer::new(
+                app.path().app_config_dir()?.join("mcp.json"),
+            ));
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                handle.state::<McpServer>().start(&handle).await;
+            });
             splash::start(app.handle());
             Ok(())
         })

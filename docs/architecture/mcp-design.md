@@ -15,8 +15,9 @@ Goal: Claude Code can cull, design, review and export albums through a handful o
 10. **Safe by default:** originals are never touched; deletes need `confirm: true`; every edit is undoable.
 
 ## Connecting Claude Code
-- **App running (recommended):** Streamable HTTP at `http://127.0.0.1:<port>/mcp` with a bearer token. Settings → "Connect Claude Code" shows a copy-ready command:
-  `claude mcp add --transport http pixalbum http://127.0.0.1:<port>/mcp --header "Authorization: Bearer <token>"`
+- **App running (recommended):** Streamable HTTP at `http://127.0.0.1:<port>/mcp` with a bearer token, stateless (JSON replies; an app restart keeps the connection usable). Settings → Claude Code shows a copy-ready command:
+  `claude mcp add --transport http --scope user pixalbum http://127.0.0.1:<port>/mcp --header "Authorization: Bearer <token>"`
+  The port is chosen once and kept; a new token (Settings) stops the old command from working.
 - **Headless / CI:** stdio, `claude mcp add pixalbum -- "<install dir>\pixalbum.exe" mcp`. It bridges to the running app when open; otherwise it runs the core headless.
 
 ## Tools

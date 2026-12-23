@@ -82,6 +82,12 @@ export const commands = {
 	settingsGet: (options?: InvokeOptions) => __TAURI_INVOKE<Settings_Serialize>("settings_get", undefined, options),
 	/** Saves the settings. Turning XMP write-back on affects marks made from then on. */
 	settingsSet: (settings: Settings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("settings_set", { settings }, options),
+	/** Whether Claude Code can connect, and the command that adds PixAlbum to it. */
+	mcpInfo: (options?: InvokeOptions) => __TAURI_INVOKE<McpInfo_Serialize>("mcp_info", undefined, options),
+	/** Turns the connection on or off; off closes the port. */
+	mcpSetEnabled: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<McpInfo_Serialize>("mcp_set_enabled", { enabled }, options),
+	/** Makes a new token. Claude Code needs the new command. */
+	mcpNewToken: (options?: InvokeOptions) => __TAURI_INVOKE<McpInfo_Serialize>("mcp_new_token", undefined, options),
 };
 
 /** Events */
@@ -89,7 +95,7 @@ export const events = {
 	filesCheckedEvent: makeEvent<FilesCheckedEvent, FilesCheckedEvent>("files-checked-event"),
 	jobProgressEvent: makeEvent<JobProgressEvent, JobProgressEvent>("job-progress-event"),
 	libraryChangedEvent: makeEvent<LibraryChangedEvent, LibraryChangedEvent>("library-changed-event"),
-	marksChangedEvent: makeEvent<MarksChangedEvent, MarksChangedEvent>("marks-changed-event"),
+	marksChangedEvent: makeEvent<MarksChangedEvent_Serialize, MarksChangedEvent_Deserialize>("marks-changed-event"),
 	previewsReadyEvent: makeEvent<PreviewsReadyEvent, PreviewsReadyEvent>("previews-ready-event"),
 	sidecarProblemEvent: makeEvent<SidecarProblemEvent, SidecarProblemEvent>("sidecar-problem-event"),
 };
@@ -213,6 +219,22 @@ export type LibraryChangedEvent = {
 	photoCount: number,
 };
 
+export type MarkNote = MarkNote_Serialize | MarkNote_Deserialize;
+
+export type MarkNote_Deserialize = {
+	/**  "Picked 12 photos", "Undone: Picked 12 photos". */
+	message: string,
+	undo?: string | null,
+	redo?: string | null,
+};
+
+export type MarkNote_Serialize = {
+	/**  "Picked 12 photos", "Undone: Picked 12 photos". */
+	message: string,
+	undo: string | null,
+	redo: string | null,
+};
+
 /**  What a mark, undo or redo did, and what Undo and Redo would do next. */
 export type MarkOutcome = MarkOutcome_Serialize | MarkOutcome_Deserialize;
 
@@ -263,13 +285,69 @@ export type MarkSet_Serialize = {
  *  Marks of these photos changed (from the app, MCP, undo or redo), as columns like
  *  `PhotoColumns`: index `i` of each vector is one photo.
  */
-export type MarksChangedEvent = {
+export type MarksChangedEvent = MarksChangedEvent_Serialize | MarksChangedEvent_Deserialize;
+
+/**
+ *  Marks of these photos changed (from the app, MCP, undo or redo), as columns like
+ *  `PhotoColumns`: index `i` of each vector is one photo.
+ */
+export type MarksChangedEvent_Deserialize = {
 	project: string,
 	ids: number[],
 	rating: number[],
 	flag: number[],
 	/**  0 none, 1 red … 5 purple. */
 	label: number[],
+	/**
+	 *  Set when Claude Code made the change, so the UI can say so and update Undo and Redo,
+	 *  which it otherwise learns from its own calls.
+	 */
+	note?: MarkNote_Deserialize | null,
+};
+
+/**
+ *  Marks of these photos changed (from the app, MCP, undo or redo), as columns like
+ *  `PhotoColumns`: index `i` of each vector is one photo.
+ */
+export type MarksChangedEvent_Serialize = {
+	project: string,
+	ids: number[],
+	rating: number[],
+	flag: number[],
+	/**  0 none, 1 red … 5 purple. */
+	label: number[],
+	/**
+	 *  Set when Claude Code made the change, so the UI can say so and update Undo and Redo,
+	 *  which it otherwise learns from its own calls.
+	 */
+	note: MarkNote_Serialize | null,
+};
+
+/**  What Settings shows about the connection to Claude Code. */
+export type McpInfo = McpInfo_Serialize | McpInfo_Deserialize;
+
+/**  What Settings shows about the connection to Claude Code. */
+export type McpInfo_Deserialize = {
+	enabled: boolean,
+	/**  True while the server listens. */
+	running: boolean,
+	url: string,
+	/**  The command that adds PixAlbum to Claude Code. */
+	command: string,
+	/**  Why the server is not running although it is on, or that its port changed. */
+	notice?: string | null,
+};
+
+/**  What Settings shows about the connection to Claude Code. */
+export type McpInfo_Serialize = {
+	enabled: boolean,
+	/**  True while the server listens. */
+	running: boolean,
+	url: string,
+	/**  The command that adds PixAlbum to Claude Code. */
+	command: string,
+	/**  Why the server is not running although it is on, or that its port changed. */
+	notice: string | null,
 };
 
 export type NameMatch = {

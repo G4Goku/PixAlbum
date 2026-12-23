@@ -1,6 +1,7 @@
 import { commands, events, type MarkOutcome_Serialize as MarkOutcome } from "@pixalbum/bindings";
 import { create } from "zustand";
 import { errorMessage, inApp } from "../lib/app";
+import { claudeSaid } from "../lib/claudeCode";
 import { type KeyMark, type MarkSet, markTargets, resolveToggle } from "../lib/marking";
 import { usePhotos } from "./photos";
 
@@ -96,9 +97,19 @@ export const useMarks = create<MarksState>()((set, get) => {
  */
 export async function followMarks(notice: (text: string) => void): Promise<() => void> {
   if (!inApp) return () => {};
-  const stopMarks = await events.marksChangedEvent.listen((e) =>
-    usePhotos.getState().applyMarks(e.payload),
-  );
+  const stopMarks = await events.marksChangedEvent.listen((e) => {
+    usePhotos.getState().applyMarks(e.payload);
+    // Claude Code made it: say so, and Undo now undoes that.
+    const note = e.payload.note;
+    if (note && e.payload.project === usePhotos.getState().project) {
+      useMarks.setState((s) => ({
+        message: claudeSaid(note.message),
+        messageKey: s.messageKey + 1,
+        undoLabel: note.undo,
+        redoLabel: note.redo,
+      }));
+    }
+  });
   const stopProblems = await events.sidecarProblemEvent.listen((e) => {
     const { failed, message } = e.payload;
     const count = failed === 1 ? "1 XMP sidecar" : `${failed} XMP sidecars`;

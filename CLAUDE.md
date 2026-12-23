@@ -47,24 +47,25 @@ Windows: if `cargo` is not found, prefix with `$env:PATH = "$env:USERPROFILE\.ca
 | Copy splash from brand | `pnpm splash:sync` |
 | Release build + installer | `pnpm build` (= `tauri build`) |
 
-Crates: `album-core`, `album-catalog`, `album-jobs`, `album-imaging`, `album-library`, `pixalbum` (the Tauri app). JS packages: `@pixalbum/desktop`, `@pixalbum/bindings`.
+Crates: `album-core`, `album-catalog`, `album-jobs`, `album-imaging`, `album-library`, `album-mcp`, `pixalbum` (the Tauri app). JS packages: `@pixalbum/desktop`, `@pixalbum/bindings`.
 
 ## Repo map
 
 ```
 apps/desktop/            React UI (Vite, Tailwind v4, cmdk, Zustand)
-  src/components/        Sidebar, StatusBar, CommandPalette, SettingsDialog, EmptyPage, Logo
+  src/components/        Sidebar, StatusBar, CommandPalette, SettingsDialog (+ XmpSetting, ClaudeCodeSetting), Dialog, EmptyPage, Logo
   src/pages/library/     Library: project start, import intro, toolbar, virtual grid, loupe, compare, filmstrip, keys
-  src/lib/               pages, palette, shortcuts, Tauri calls (app.ts), selection, filter chips, grid layout
+  src/lib/               pages, palette, shortcuts, Tauri calls (app.ts), selection, filter chips, grid layout, claudeCode (command masking)
   src/store/             Zustand stores: ui, project, jobs, library (import), photos (list, selection, view), marks (undo/redo, toast), files (missing check, relink)
   src/styles/theme.css   Brand tokens (@theme)
   public/splash.html     Copied from brand/splash (do not edit here)
-  src-tauri/             Tauri app crate `pixalbum`: lib.rs (setup, command/event list), commands/{app,project,jobs,library,photos,marks,cameras,files}.rs, events.rs, protocol.rs (pxa://), state.rs, splash.rs
+  src-tauri/             Tauri app crate `pixalbum`: lib.rs (setup, command/event list), commands/{app,project,jobs,library,photos,marks,cameras,files,mcp}.rs, mcp.rs (MCP server start/stop, AppHost), events.rs, protocol.rs (pxa://), state.rs, splash.rs
 crates/album-core/       Shared core: error (IpcError), info (AppInfo), logging
-crates/album-catalog/    Project bundle (.pxa), SQLite catalog + migrations, recent projects, app settings, marks, filter language (filter.rs), photo list/details (query.rs), camera times (cameras.rs), missing files + relink (files.rs), file-name lists (names.rs)
+crates/album-catalog/    Project bundle (.pxa), SQLite catalog + migrations, recent projects, app settings, marks, filter language (filter.rs), photo list/details (query.rs), MCP rows and counts (rows.rs), camera times (cameras.rs), missing files + relink (files.rs), file-name lists (names.rs)
 crates/album-jobs/       Priority worker pool, user-visible jobs with throttled progress
 crates/album-imaging/    Format sniffing, fingerprint, EXIF/XMP read and sidecar write, preview rendering (resize, orientation, ICC→sRGB); `testkit` makes test JPEGs; `examples/make_shoot` writes a three-camera test shoot
 crates/album-library/    Work shared by the app and MCP: import, previews, marking + undo, XMP sidecar writer, missing-file check + relink (files.rs)
+crates/album-mcp/        MCP server for Claude Code (rmcp + axum, 127.0.0.1, bearer token, stateless): tools.rs (status, photos, mark), text.rs (compact tables), server.rs, config.rs (mcp.json), Host trait
 packages/bindings/       Generated `bindings.ts` (tauri-specta), never edit by hand
 brand/                   Logo, icons, splash source, generator (brand/src/generate.mjs)
 docs/                    STATUS, ACTION_PLAN, steps/, architecture/, product/

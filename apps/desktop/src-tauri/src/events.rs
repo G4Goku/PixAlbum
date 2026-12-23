@@ -43,6 +43,17 @@ pub struct MarksChangedEvent {
     pub flag: Vec<i8>,
     /// 0 none, 1 red … 5 purple.
     pub label: Vec<u8>,
+    /// Set when Claude Code made the change, so the UI can say so and update Undo and Redo,
+    /// which it otherwise learns from its own calls.
+    pub note: Option<MarkNote>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct MarkNote {
+    /// "Picked 12 photos", "Undone: Picked 12 photos".
+    pub message: String,
+    pub undo: Option<String>,
+    pub redo: Option<String>,
 }
 
 /// Some XMP sidecars could not be written (only when write-back is on). The marks are saved in

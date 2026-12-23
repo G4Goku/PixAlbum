@@ -13,6 +13,7 @@ mod previews;
 mod project;
 mod query;
 mod recent;
+mod rows;
 mod settings;
 #[cfg(test)]
 mod test_photos;
@@ -21,6 +22,7 @@ pub use cameras::{
     CameraInfo, MAX_OFFSET_MS, TimeShift, format_offset, list_cameras, match_moment,
     set_camera_offset,
 };
+pub use civil::format_ms;
 pub use db::{Catalog, SCHEMA_VERSION};
 pub use error::{CatalogError, Result};
 pub use files::{
@@ -36,4 +38,5 @@ pub use previews::{
 pub use project::{BUNDLE_EXT, Project, ProjectInfo, folder_name, looks_cloud_synced};
 pub use query::{LABELS, PhotoColumns, PhotoInfo, PhotoSort, label_code, list_photos, photo_info};
 pub use recent::{RecentList, RecentProject};
+pub use rows::{LibraryCounts, PhotoPage, PhotoRow, library_counts, photo_rows};
 pub use settings::{Settings, SettingsFile};

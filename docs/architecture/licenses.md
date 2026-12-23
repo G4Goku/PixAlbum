@@ -43,11 +43,20 @@ Direct dependencies; versions as locked in `Cargo.lock` / `pnpm-lock.yaml`. Chec
 | serde, serde_json | 1.x | MIT OR Apache-2.0 | |
 | thiserror | 2.x | MIT OR Apache-2.0 | |
 | tracing, tracing-subscriber, tracing-appender | 0.1 / 0.3 / 0.2 | MIT | Logs |
+| rmcp, rmcp-macros | 3.17 | Apache-2.0 | MCP server for Claude Code (Streamable HTTP, stateless) |
+| schemars (+ schemars_derive, serde_derive_internals) | 1.2 | MIT (serde_derive_internals: MIT OR Apache-2.0) | Tool argument schemas, through rmcp |
+| Also through rmcp: futures, rand 0.10 (+ chacha20, rand_core), sse-stream, pastey, ref-cast, tokio-stream, unicode-general-category | | MIT OR Apache-2.0 (tokio-stream: MIT; unicode-general-category: Apache-2.0) | |
+| Also through rmcp: jiff (+ jiff-core, jiff-static), unicode-normalization (+ tinyvec) | | Unlicense OR MIT (used as MIT); (MIT OR Apache-2.0) AND Unicode-3.0; tinyvec: Zlib OR Apache-2.0 OR MIT | Unicode-3.0 is a permissive data licence |
+| axum (+ axum-core; matchit: MIT AND BSD-3-Clause; httpdate) | 0.8 | MIT | Serves the MCP endpoint on 127.0.0.1 |
+| tokio (+ tokio-macros) | 1.55 | MIT | Already under Tauri; the MCP server uses it directly |
+| getrandom | 0.4 | MIT OR Apache-2.0 | The MCP token |
 
 ### Rust dev-only (tests, not shipped)
 | Crate | Version | Licence |
 |---|---|---|
 | tempfile | 3.27 | MIT OR Apache-2.0 |
+| insta (+ similar, console, encode_unicode, portable-atomic) | 1.49 | Apache-2.0 (similar: Apache-2.0; console: MIT; others MIT OR Apache-2.0) |
+| tower (util) | 0.5 | MIT |
 
 ### JS packages (UI, bundled)
 | Package | Version | Licence | Notes |

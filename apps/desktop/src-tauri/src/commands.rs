@@ -6,5 +6,6 @@ pub mod files;
 pub mod jobs;
 pub mod library;
 pub mod marks;
+pub mod mcp;
 pub mod photos;
 pub mod project;
