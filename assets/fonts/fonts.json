@@ -1,0 +1,166 @@
+{
+  "default": "Poppins",
+  "fallbacks": [
+    "Noto Sans Malayalam",
+    "Noto Sans Tamil",
+    "Noto Sans Devanagari",
+    "Noto Sans Telugu",
+    "Noto Sans Kannada",
+    "Noto Sans Bengali",
+    "Noto Sans Gujarati",
+    "Noto Sans Gurmukhi"
+  ],
+  "families": [
+    {
+      "family": "Playfair Display",
+      "group": "serif",
+      "sample": "Playfair Display",
+      "files": {
+        "400": "playfairdisplay/PlayfairDisplay-Regular.ttf",
+        "700": "playfairdisplay/PlayfairDisplay-Bold.ttf",
+        "400i": "playfairdisplay/PlayfairDisplay-Italic.ttf",
+        "700i": "playfairdisplay/PlayfairDisplay-BoldItalic.ttf"
+      }
+    },
+    {
+      "family": "Cormorant Garamond",
+      "group": "serif",
+      "sample": "Cormorant Garamond",
+      "files": {
+        "400": "cormorantgaramond/CormorantGaramond-Regular.ttf",
+        "700": "cormorantgaramond/CormorantGaramond-Bold.ttf",
+        "400i": "cormorantgaramond/CormorantGaramond-Italic.ttf",
+        "700i": "cormorantgaramond/CormorantGaramond-BoldItalic.ttf"
+      }
+    },
+    {
+      "family": "Lora",
+      "group": "serif",
+      "sample": "Lora",
+      "files": {
+        "400": "lora/Lora-Regular.ttf",
+        "700": "lora/Lora-Bold.ttf",
+        "400i": "lora/Lora-Italic.ttf",
+        "700i": "lora/Lora-BoldItalic.ttf"
+      }
+    },
+    {
+      "family": "Montserrat",
+      "group": "sans",
+      "sample": "Montserrat",
+      "files": {
+        "400": "montserrat/Montserrat-Regular.ttf",
+        "700": "montserrat/Montserrat-Bold.ttf",
+        "400i": "montserrat/Montserrat-Italic.ttf",
+        "700i": "montserrat/Montserrat-BoldItalic.ttf"
+      }
+    },
+    {
+      "family": "Poppins",
+      "group": "sans",
+      "sample": "Poppins",
+      "files": {
+        "400": "poppins/Poppins-Regular.ttf",
+        "700": "poppins/Poppins-Bold.ttf",
+        "400i": "poppins/Poppins-Italic.ttf",
+        "700i": "poppins/Poppins-BoldItalic.ttf"
+      }
+    },
+    {
+      "family": "Great Vibes",
+      "group": "script",
+      "sample": "Great Vibes",
+      "files": {
+        "400": "greatvibes/GreatVibes-Regular.ttf"
+      }
+    },
+    {
+      "family": "Allura",
+      "group": "script",
+      "sample": "Allura",
+      "files": {
+        "400": "allura/Allura-Regular.ttf"
+      }
+    },
+    {
+      "family": "Noto Sans Malayalam",
+      "group": "indic",
+      "sample": "വിവാഹം",
+      "ranges": ["0D00-0D7F"],
+      "files": {
+        "400": "notosansmalayalam/NotoSansMalayalam-Regular.ttf",
+        "700": "notosansmalayalam/NotoSansMalayalam-Bold.ttf"
+      }
+    },
+    {
+      "family": "Noto Sans Tamil",
+      "group": "indic",
+      "sample": "திருமணம்",
+      "ranges": ["0B80-0BFF"],
+      "files": {
+        "400": "notosanstamil/NotoSansTamil-Regular.ttf",
+        "700": "notosanstamil/NotoSansTamil-Bold.ttf"
+      }
+    },
+    {
+      "family": "Noto Sans Devanagari",
+      "group": "indic",
+      "sample": "शुभ विवाह",
+      "ranges": ["0900-097F", "1CD0-1CFF", "A8E0-A8FF"],
+      "files": {
+        "400": "notosansdevanagari/NotoSansDevanagari-Regular.ttf",
+        "700": "notosansdevanagari/NotoSansDevanagari-Bold.ttf"
+      }
+    },
+    {
+      "family": "Noto Sans Telugu",
+      "group": "indic",
+      "sample": "వివాహం",
+      "ranges": ["0C00-0C7F"],
+      "files": {
+        "400": "notosanstelugu/NotoSansTelugu-Regular.ttf",
+        "700": "notosanstelugu/NotoSansTelugu-Bold.ttf"
+      }
+    },
+    {
+      "family": "Noto Sans Kannada",
+      "group": "indic",
+      "sample": "ಮದುವೆ",
+      "ranges": ["0C80-0CFF"],
+      "files": {
+        "400": "notosanskannada/NotoSansKannada-Regular.ttf",
+        "700": "notosanskannada/NotoSansKannada-Bold.ttf"
+      }
+    },
+    {
+      "family": "Noto Sans Bengali",
+      "group": "indic",
+      "sample": "শুভ বিবাহ",
+      "ranges": ["0980-09FF"],
+      "files": {
+        "400": "notosansbengali/NotoSansBengali-Regular.ttf",
+        "700": "notosansbengali/NotoSansBengali-Bold.ttf"
+      }
+    },
+    {
+      "family": "Noto Sans Gujarati",
+      "group": "indic",
+      "sample": "શુભ લગ્ન",
+      "ranges": ["0A80-0AFF"],
+      "files": {
+        "400": "notosansgujarati/NotoSansGujarati-Regular.ttf",
+        "700": "notosansgujarati/NotoSansGujarati-Bold.ttf"
+      }
+    },
+    {
+      "family": "Noto Sans Gurmukhi",
+      "group": "indic",
+      "sample": "ਵਿਆਹ",
+      "ranges": ["0A00-0A7F"],
+      "files": {
+        "400": "notosansgurmukhi/NotoSansGurmukhi-Regular.ttf",
+        "700": "notosansgurmukhi/NotoSansGurmukhi-Bold.ttf"
+      }
+    }
+  ]
+}

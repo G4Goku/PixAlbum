@@ -9,8 +9,10 @@ mod scenes;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use album_doc::{Crop, album_from_json, album_to_json};
-use album_render::{Images, encode_png, photo_placement, render_spread, rgba_pixels, ssim::ssim};
+use album_doc::{Crop, Element, Rect as MmRect, TextBox, album_from_json, album_to_json};
+use album_render::{
+    Fonts, Images, MM_PER_PT, encode_png, photo_placement, render_spread, rgba_pixels, ssim::ssim,
+};
 use serde_json::json;
 use skia_safe::{
     Color, Color4f, Data, Image, Paint, Point, Rect, TileMode,
@@ -107,6 +109,24 @@ fn crop_cases() -> serde_json::Value {
     json!(cases)
 }
 
+/// Every text box of the parity album as native Skia lays it out; CanvasKit must agree.
+fn text_cases(fonts: &Fonts) -> serde_json::Value {
+    let album = scenes::album();
+    let mut cases = Vec::new();
+    for (index, spread) in album.spreads.iter().enumerate() {
+        for e in &spread.elements {
+            if let Element::Text(t) = e {
+                let m = fonts.measure(t).unwrap();
+                cases.push(json!({
+                    "spread": index, "id": t.id,
+                    "heightMm": m.height_mm, "widthMm": m.width_mm, "lines": m.lines,
+                }));
+            }
+        }
+    }
+    json!(cases)
+}
+
 struct Photos(HashMap<u32, Image>);
 
 impl Images for Photos {
@@ -122,6 +142,44 @@ fn photos() -> Photos {
         map.insert(id, Image::from_encoded(Data::new_copy(&bytes)).unwrap());
     }
     Photos(map)
+}
+
+fn fonts() -> Fonts {
+    Fonts::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts")).unwrap()
+}
+
+#[test]
+fn text_height_is_lines_times_size_times_spacing() {
+    let fonts = fonts();
+    let mut t = TextBox::new(
+        1,
+        MmRect {
+            x: 0.0,
+            y: 0.0,
+            w: 60.0,
+            h: 10.0,
+        },
+        "One line",
+        "Lora",
+        18.0,
+    );
+    let line = 18.0 * MM_PER_PT * 1.2;
+    assert!(
+        (fonts.height_mm(&t) - line).abs() < 0.05,
+        "{}",
+        fonts.height_mm(&t)
+    );
+    t.text = "One\nTwo\nThree".into();
+    t.line_height = 2.0;
+    let three = 3.0 * 18.0 * MM_PER_PT * 2.0;
+    assert!(
+        (fonts.height_mm(&t) - three).abs() < 0.05,
+        "{}",
+        fonts.height_mm(&t)
+    );
+    t.text.clear();
+    assert_eq!(fonts.height_mm(&t), 0.0);
+    assert_eq!(Fonts::none().height_mm(&t), 0.0);
 }
 
 /// Writes the photos, album, crop cases and manifest once per run when updating.
@@ -147,6 +205,10 @@ fn write_fixtures() {
         (
             "crop-cases.json",
             serde_json::to_vec_pretty(&crop_cases()).unwrap(),
+        ),
+        (
+            "text-cases.json",
+            serde_json::to_vec_pretty(&text_cases(&fonts())).unwrap(),
         ),
         (
             "manifest.json",
@@ -199,12 +261,34 @@ fn close(a: &serde_json::Value, b: &serde_json::Value) -> bool {
 }
 
 #[test]
+fn text_cases_match_the_layout_code() {
+    refresh();
+    let committed: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(dir().join("text-cases.json")).unwrap()).unwrap();
+    let measured = text_cases(&fonts());
+    let (a, b) = (committed.as_array().unwrap(), measured.as_array().unwrap());
+    assert_eq!(
+        a.len(),
+        b.len(),
+        "text-cases.json is out of date: run with UPDATE_GOLDENS=1"
+    );
+    for (c, m) in a.iter().zip(b) {
+        for k in ["heightMm", "widthMm"] {
+            let d = (c[k].as_f64().unwrap() - m[k].as_f64().unwrap()).abs();
+            assert!(d < 0.01, "text {} {k}: {c} vs {m}", c["id"]);
+        }
+        assert_eq!(c["lines"], m["lines"], "text {}", c["id"]);
+    }
+}
+
+#[test]
 fn skia_matches_the_goldens() {
     refresh();
     let album = scenes::album();
     let photos = photos();
+    let fonts = fonts();
     for index in 0..album.spreads.len() {
-        let image = render_spread(&album, index, PX_PER_MM, &photos).unwrap();
+        let image = render_spread(&album, index, PX_PER_MM, &photos, &fonts).unwrap();
         let path = dir().join(golden_name(index));
         if updating() {
             std::fs::write(&path, encode_png(&image).unwrap()).unwrap();

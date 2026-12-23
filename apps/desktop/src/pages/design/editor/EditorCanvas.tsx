@@ -3,6 +3,7 @@ import { drawSpread, spreadBox } from "@pixalbum/renderer";
 import type { CanvasKit, GrDirectContext, Surface } from "canvaskit-wasm";
 import { useEffect, useRef } from "react";
 import { inApp } from "../../../lib/app";
+import { fontSet, loadFonts, pendingFonts, textFiles } from "../../../lib/editor/fonts";
 import { ImageCache } from "../../../lib/editor/imageCache";
 import { photoNeeds } from "../../../lib/editor/needs";
 import type { View } from "../../../lib/editor/viewport";
@@ -21,6 +22,8 @@ interface Props {
   /** Canvas size in CSS pixels, and device pixels per CSS pixel. */
   size: { w: number; h: number };
   dpr: number;
+  /** A text box being edited over the canvas, left out of the picture. */
+  hide?: number | null;
   /** WebGL is missing or was lost; the parent shows a message or mounts a new canvas. */
   onFailed: (lost: boolean) => void;
 }
@@ -36,12 +39,12 @@ interface Gpu {
  * draws only when something changed, at most once a frame; photos come from `ImageCache` at
  * the size the zoom needs.
  */
-export function EditorCanvas({ ck, album, index, view, size, dpr, onFailed }: Props) {
+export function EditorCanvas({ ck, album, index, view, size, dpr, hide, onFailed }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const gpu = useRef<Gpu | null>(null);
   const frame = useRef(0);
-  const latest = useRef({ album, index, view, size, dpr });
-  latest.current = { album, index, view, size, dpr };
+  const latest = useRef({ album, index, view, size, dpr, hide });
+  latest.current = { album, index, view, size, dpr, hide };
   const failed = useRef(onFailed);
   failed.current = onFailed;
 
@@ -50,7 +53,7 @@ export function EditorCanvas({ ck, album, index, view, size, dpr, onFailed }: Pr
     const g = gpu.current;
     const canvas = ref.current;
     if (!g || !canvas) return;
-    const { album, index, view, size, dpr } = latest.current;
+    const { album, index, view, size, dpr, hide } = latest.current;
     const spread = album.spreads[index];
     const w = Math.round(size.w * dpr);
     const h = Math.round(size.h * dpr);
@@ -64,6 +67,8 @@ export function EditorCanvas({ ck, album, index, view, size, dpr, onFailed }: Pr
     }
     const box = spreadBox(album.preset);
     g.cache.prepare(photoNeeds(spread, box, view.zoom * dpr));
+    const fonts = pendingFonts(ck, textFiles(spread.elements));
+    if (fonts.length > 0) void loadFonts(ck, fonts).then((any) => any && request());
     const c = g.surface.getCanvas();
     c.clear(ck.Color4f(...PASTEBOARD));
     c.save();
@@ -72,6 +77,8 @@ export function EditorCanvas({ ck, album, index, view, size, dpr, onFailed }: Pr
     drawSpread(ck, c, album, index, view.zoom, (id) => g.cache.best(id), {
       pendingFill: PENDING_FILL,
       emptyFill: EMPTY_FILL,
+      fonts: fontSet(ck),
+      hide: hide ?? undefined,
     });
     c.restore();
     g.surface.flush();
@@ -114,7 +121,7 @@ export function EditorCanvas({ ck, album, index, view, size, dpr, onFailed }: Pr
   }, [ck, request]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: draws again whenever any input changes
-  useEffect(request, [album, index, view, size, dpr, request]);
+  useEffect(request, [album, index, view, size, dpr, hide, request]);
 
   return (
     <canvas ref={ref} role="img" aria-label="The spread" className="absolute inset-0 size-full" />

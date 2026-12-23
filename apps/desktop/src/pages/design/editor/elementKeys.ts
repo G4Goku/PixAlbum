@@ -10,6 +10,7 @@ import {
   useElements,
 } from "../../../store/elements";
 import { selectedFrame } from "../../../store/framePhotos";
+import { selectedText, startTextEdit } from "../../../store/textEdit";
 
 /** Arrow-key nudge, in millimetres (with Shift: the larger step). */
 const NUDGE = 1;
@@ -18,6 +19,7 @@ const NUDGE_BIG = 10;
 const TOOL_KEYS: Record<string, Tool> = {
   v: "select",
   f: "frame",
+  t: "text",
   r: "rect",
   e: "ellipse",
   l: "line",
@@ -33,8 +35,8 @@ const ARROWS: Record<string, [number, number]> = {
 /**
  * Keys for the open spread's elements: Del deletes, the arrows nudge (Shift for 10 mm),
  * Ctrl+D duplicates, Ctrl+A selects all, [ and ] restack (with Ctrl: to the back or front),
- * V F R E L pick a tool, Esc clears the selection, then the tool. Enter crops the selected
- * photo; Enter or Esc ends crop mode. True when the key was used.
+ * V F T R E L pick a tool, Esc clears the selection, then the tool. Enter crops the selected
+ * photo or edits the selected text; Enter or Esc ends crop mode. True when the key was used.
  */
 export function elementKey(e: KeyboardEvent): boolean {
   const els = useElements.getState();
@@ -46,6 +48,11 @@ export function elementKey(e: KeyboardEvent): boolean {
     const frame = e.key === "Enter" && !e.ctrlKey && !e.metaKey ? selectedFrame() : null;
     if (frame?.photo) {
       startCrop(frame.id);
+      return true;
+    }
+    const text = e.key === "Enter" && !e.ctrlKey && !e.metaKey ? selectedText() : null;
+    if (text && !text.locked) {
+      startTextEdit(text);
       return true;
     }
   }

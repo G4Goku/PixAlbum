@@ -7,6 +7,7 @@ import type { Album_Serialize as Album } from "@pixalbum/bindings";
 import { drawSpread, spreadBox } from "@pixalbum/renderer";
 import type { CanvasKit, Image } from "canvaskit-wasm";
 import { pxaUrl } from "../pxa";
+import { fontSet, loadFonts, pendingFonts, textFiles } from "./fonts";
 
 /** Frames whose photo has not arrived yet, and frames with no photo (as on the canvas). */
 const PENDING_FILL = "#3A3A3A";
@@ -21,17 +22,18 @@ export class Thumbs {
   constructor(private readonly ck: CanvasKit) {}
 
   /**
-   * Draws the trim box of spread `index` into `target`, `h` device pixels tall. Returns the
-   * photos it is still waiting for (draw again once `load` has them).
+   * Draws the trim box of spread `index` into `target`, `h` device pixels tall. Returns what
+   * it is still waiting for (photos, fonts): draw again once that settles.
    */
-  draw(album: Album, index: number, target: HTMLCanvasElement, h: number): number[] {
+  draw(album: Album, index: number, target: HTMLCanvasElement, h: number): Promise<void> | null {
     const { ck } = this;
-    if (this.disposed) return [];
+    if (this.disposed) return null;
+    const fonts = pendingFonts(ck, textFiles(album.spreads[index]?.elements ?? []));
     const box = spreadBox(album.preset);
     const scale = h / box.h;
     const w = Math.max(1, Math.round(box.w * scale));
     const surface = ck.MakeSurface(w, h);
-    if (!surface) return [];
+    if (!surface) return null;
     const missing: number[] = [];
     try {
       const canvas = surface.getCanvas();
@@ -45,6 +47,7 @@ export class Thumbs {
       drawSpread(ck, canvas, album, index, scale, image, {
         pendingFill: PENDING_FILL,
         emptyFill: EMPTY_FILL,
+        fonts: fontSet(ck),
       });
       const pixels = canvas.readPixels(0, 0, {
         width: w,
@@ -62,7 +65,8 @@ export class Thumbs {
     } finally {
       surface.delete();
     }
-    return missing;
+    if (missing.length === 0 && fonts.length === 0) return null;
+    return Promise.all([this.load(missing), loadFonts(ck, fonts)]).then(() => {});
   }
 
   /** Loads photos for `draw`; resolves when each has arrived or failed. */

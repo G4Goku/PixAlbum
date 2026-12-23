@@ -1,5 +1,5 @@
-//! Photo frames and shapes (text joins in Step 5.6). Each element: an opacity layer, its drop
-//! shadow, then its content, rotated about its centre.
+//! Photo frames, shapes and text boxes. Each element: an opacity layer, its drop shadow, then its
+//! content, rotated about its centre.
 
 use album_doc::{Element, PhotoFrame, Rect as MmRect, Shadow, Shape, ShapeKind};
 use skia_safe::{BlurStyle, Canvas, ClipOp, MaskFilter, Paint, PaintStyle, RRect, Rect};
@@ -7,6 +7,7 @@ use skia_safe::{BlurStyle, Canvas, ClipOp, MaskFilter, Paint, PaintStyle, RRect,
 use crate::Images;
 use crate::color::color4f;
 use crate::photo::draw_photo;
+use crate::text::{Fonts, UNITS_PER_MM};
 
 /// The parts every element shares.
 fn parts(e: &Element) -> (MmRect, f64, f64, Option<&Shadow>, bool) {
@@ -17,9 +18,9 @@ fn parts(e: &Element) -> (MmRect, f64, f64, Option<&Shadow>, bool) {
     }
 }
 
-pub fn draw(canvas: &Canvas, element: &Element, images: &dyn Images) {
+pub fn draw(canvas: &Canvas, element: &Element, images: &dyn Images, fonts: &Fonts) {
     let (rect, rotation, opacity, shadow, hidden) = parts(element);
-    if hidden || matches!(element, Element::Text(_)) {
+    if hidden {
         return;
     }
     let (w, h) = (rect.w as f32, rect.h as f32);
@@ -40,13 +41,19 @@ pub fn draw(canvas: &Canvas, element: &Element, images: &dyn Images) {
         let mut paint = Paint::new(color4f(&s.color, s.opacity as f32), None);
         paint.set_anti_alias(true);
         if s.blur_mm > 0.0 {
+            // Text paints in layout units, so its blur is scaled up to stay the same in mm.
+            let units = if matches!(element, Element::Text(_)) {
+                UNITS_PER_MM
+            } else {
+                1.0
+            };
             paint.set_mask_filter(MaskFilter::blur(
                 BlurStyle::Normal,
-                (s.blur_mm / 2.0) as f32,
+                (s.blur_mm / 2.0) as f32 * units,
                 true,
             ));
         }
-        silhouette(canvas, element, w, h, &paint);
+        silhouette(canvas, element, w, h, &paint, fonts);
         canvas.restore();
     }
     canvas.save();
@@ -56,7 +63,7 @@ pub fn draw(canvas: &Canvas, element: &Element, images: &dyn Images) {
     match element {
         Element::Photo(f) => frame(canvas, f, w, h, images),
         Element::Shape(s) => shape(canvas, s, w, h),
-        Element::Text(_) => {}
+        Element::Text(t) => fonts.draw(canvas, t, None),
     }
     canvas.restore();
     if layered {
@@ -71,7 +78,8 @@ fn rounded(left: f32, top: f32, w: f32, h: f32, radius: f32) -> RRect {
 }
 
 /// The element's outline filled (and stroked, for strokes) with `paint`: what casts a shadow.
-fn silhouette(canvas: &Canvas, element: &Element, w: f32, h: f32, paint: &Paint) {
+/// Text casts its glyphs.
+fn silhouette(canvas: &Canvas, element: &Element, w: f32, h: f32, paint: &Paint, fonts: &Fonts) {
     match element {
         Element::Photo(f) => {
             canvas.draw_rrect(rounded(0.0, 0.0, w, h, f.radius_mm as f32), paint);
@@ -86,7 +94,7 @@ fn silhouette(canvas: &Canvas, element: &Element, w: f32, h: f32, paint: &Paint)
             });
             outline(canvas, s, w, h, fill, stroke);
         }
-        Element::Text(_) => {}
+        Element::Text(t) => fonts.draw(canvas, t, Some(paint)),
     }
 }
 

@@ -1,6 +1,7 @@
 /**
  * Dragging a photo, from the Photos panel or out of a frame, onto the canvas. The drag follows
- * the pointer anywhere in the window; the canvas registers itself as the place photos land.
+ * the pointer anywhere in the window; the canvas registers itself as the place photos land, and
+ * drop zones (the spread background's photo well) take photos dropped on them.
  */
 
 import { create } from "zustand";
@@ -36,6 +37,20 @@ export function setDropTarget(t: DropTarget): () => void {
   };
 }
 
+/** A place outside the canvas that takes a dropped photo. */
+export interface DropZone {
+  contains: (clientX: number, clientY: number) => boolean;
+  drop: (photo: number) => void;
+}
+
+const zones = new Set<DropZone>();
+
+/** Adds a drop zone; returns the undo. */
+export function addDropZone(zone: DropZone): () => void {
+  zones.add(zone);
+  return () => zones.delete(zone);
+}
+
 /** Starts dragging `photo` from the pointer at `x`, `y`. Esc cancels. */
 export function startPhotoDrag(photo: number, from: number | null, x: number, y: number): void {
   if (usePhotoDrag.getState().drag) return;
@@ -59,9 +74,11 @@ export function startPhotoDrag(photo: number, from: number | null, x: number, y:
     usePhotoDrag.setState({ drag: null });
   };
   const up = (e: PointerEvent) => {
-    const spot = target?.locate(e.clientX, e.clientY);
+    const zone = [...zones].find((z) => z.contains(e.clientX, e.clientY));
+    const spot = zone ? null : target?.locate(e.clientX, e.clientY);
     stop();
-    if (spot) void dropPhoto(photo, from, spot.at, spot.tol);
+    if (zone) zone.drop(photo);
+    else if (spot) void dropPhoto(photo, from, spot.at, spot.tol);
   };
   const key = (e: KeyboardEvent) => {
     if (e.key !== "Escape") return;

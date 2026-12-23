@@ -41,6 +41,7 @@ import {
 import { toMm, type View } from "../../../lib/editor/viewport";
 import { addElements, commitElements, shownElements, useElements } from "../../../store/elements";
 import { startPhotoDrag } from "../../../store/photoDrag";
+import { startTextEdit } from "../../../store/textEdit";
 
 /** Pointer travel before a press becomes a drag, in CSS pixels. */
 const DRAG_PX = 3;
@@ -373,6 +374,7 @@ export function useCanvasPointer(
           : (draft as NonNullable<typeof draft>).rect;
         const rotation = clicked ? 0 : (draft?.rotation ?? 0);
         const element = newElement(g.tool, rect, rotation);
+        if (element.kind === "text") return startTextEdit(element);
         const name = subject([element]).replace(/^the /, "");
         void addElements([element], `Added ${/^[aeiou]/.test(name) ? "an" : "a"} ${name}`);
         return;

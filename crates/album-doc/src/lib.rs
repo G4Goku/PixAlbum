@@ -8,6 +8,7 @@ mod edit;
 mod edit_elements;
 mod element;
 mod error;
+mod fonts;
 mod history;
 mod migrate;
 mod model;
@@ -27,6 +28,7 @@ pub use catalog::{
 pub use edit::{Applied, Edit, apply};
 pub use edit_elements::MAX_ELEMENTS;
 pub use error::{DocError, Result};
+pub use fonts::{FontCatalog, FontFamily, FontStyle, fonts};
 pub use history::{HISTORY_LIMIT, History, Step};
 pub use migrate::{album_from_json, album_from_value, album_to_json};
 pub use model::{

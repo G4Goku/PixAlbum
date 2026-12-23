@@ -92,7 +92,18 @@ Skia itself is BSD-3-Clause. Its builds include third-party libraries, all permi
 Check the binaries' licence files again when either version changes.
 
 ### Fonts (bundled, Step 5)
-All SIL Open Font License 1.1, from the families' upstream repositories; each family's `OFL.txt` sits next to its files in `assets/fonts/`. The list is in `assets/fonts/fonts.json` (filled in when the fonts are added).
+All SIL Open Font License 1.1 and shipped unmodified. The files are Google Fonts' static instances; each family's `OFL.txt` (from the google/fonts repository) sits next to its files in `assets/fonts/`, and `assets/fonts/fonts.json` lists the files. 38 files, 6.2 MB. Lora and Playfair Display reserve their names, which only matters for modified versions.
+
+| Family | Faces | Copyright (from its OFL.txt) |
+|---|---|---|
+| Playfair Display | 400, 400i, 700, 700i | 2017 The Playfair Display Project Authors |
+| Cormorant Garamond | 400, 400i, 700, 700i | 2015 the Cormorant Project Authors |
+| Lora | 400, 400i, 700, 700i | 2011 The Lora Project Authors |
+| Montserrat | 400, 400i, 700, 700i | 2024 The Montserrat.Git Project Authors |
+| Poppins | 400, 400i, 700, 700i | 2020 The Poppins Project Authors |
+| Great Vibes | 400 | 2015 The Great Vibes Pro Project Authors |
+| Allura | 400 | 2010 The Allura Project Authors |
+| Noto Sans Malayalam, Tamil, Devanagari, Telugu, Kannada, Bengali, Gujarati, Gurmukhi | 400, 700 | 2022 The Noto Project Authors |
 
 ### Transitive dependencies to note
 No GPL or AGPL anywhere in the tree.

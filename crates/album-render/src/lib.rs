@@ -9,6 +9,7 @@ mod photo;
 mod placement;
 mod shaders;
 pub mod ssim;
+mod text;
 
 use album_doc::Album;
 use skia_safe::{Canvas, Color, Image, Rect, surfaces};
@@ -16,6 +17,7 @@ use skia_safe::{Canvas, Color, Image, Rect, surfaces};
 pub use background::gradient_points;
 pub use placement::{Placement, photo_placement};
 pub use shaders::source as texture_source;
+pub use text::{Fonts, MM_PER_PT, TextMetrics, UNITS_PER_MM};
 
 #[derive(Debug, thiserror::Error)]
 pub enum RenderError {
@@ -25,6 +27,8 @@ pub enum RenderError {
     Surface(i32, i32),
     #[error("shader: {0}")]
     Shader(String),
+    #[error("font: {0}")]
+    Font(String),
 }
 
 /// Decoded photos by catalog id. Missing photos are left out of the picture.
@@ -58,6 +62,7 @@ pub fn draw_spread(
     index: usize,
     px_per_mm: f32,
     images: &dyn Images,
+    fonts: &Fonts,
 ) -> Result<(), RenderError> {
     let spread = album
         .spreads
@@ -72,7 +77,7 @@ pub fn draw_spread(
     let drawn = background::draw(canvas, &spread.background, area, images);
     if drawn.is_ok() {
         for element in &spread.elements {
-            elements::draw(canvas, element, images);
+            elements::draw(canvas, element, images, fonts);
         }
     }
     canvas.restore();
@@ -85,11 +90,12 @@ pub fn render_spread(
     index: usize,
     px_per_mm: f32,
     images: &dyn Images,
+    fonts: &Fonts,
 ) -> Result<Image, RenderError> {
     let (w, h) = spread_pixels(album, px_per_mm);
     let mut surface = surfaces::raster_n32_premul((w, h)).ok_or(RenderError::Surface(w, h))?;
     surface.canvas().clear(Color::WHITE);
-    draw_spread(surface.canvas(), album, index, px_per_mm, images)?;
+    draw_spread(surface.canvas(), album, index, px_per_mm, images, fonts)?;
     Ok(surface.image_snapshot())
 }
 

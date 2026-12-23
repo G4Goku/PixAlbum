@@ -38,6 +38,7 @@ export function SpreadEditor({ view, spreadId }: { view: AlbumView; spreadId: nu
             <EditorStage ck={engine.ck} album={view.album} index={index} />
             <ArrangePanel
               preset={view.album.preset}
+              spread={view.album.spreads[index]}
               elements={view.album.spreads[index]?.elements ?? NO_ELEMENTS}
             />
           </div>

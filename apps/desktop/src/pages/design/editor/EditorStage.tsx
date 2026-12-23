@@ -1,17 +1,21 @@
 import type { Album_Serialize as Album } from "@pixalbum/bindings";
 import type { CanvasKit } from "canvaskit-wasm";
-import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type MouseEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { hitElement } from "../../../lib/editor/hit";
 import { panBy, toMm, type View } from "../../../lib/editor/viewport";
 import { typingOrDialog } from "../../../lib/keys";
+import { useBackgroundPreview } from "../../../store/background";
 import { useCrop, wheelCrop } from "../../../store/crop";
 import { currentView, useEditor, useShownView, zoomTo } from "../../../store/editor";
-import { useElements } from "../../../store/elements";
+import { shownElements, useElements } from "../../../store/elements";
 import { setDropTarget } from "../../../store/photoDrag";
+import { startTextEdit, useTextEdit } from "../../../store/textEdit";
 import { CropOverlay } from "./CropOverlay";
 import { EditorCanvas } from "./EditorCanvas";
 import { GuidesOverlay } from "./GuidesOverlay";
 import { RULER, Ruler } from "./Rulers";
 import { SelectionOverlay } from "./SelectionOverlay";
+import { TextEditor } from "./TextEditor";
 import { ToolRail } from "./ToolRail";
 import { useCanvasPointer } from "./useCanvasPointer";
 import { useCropPointer } from "./useCropPointer";
@@ -22,6 +26,8 @@ const MAX_RESTARTS = 3;
 const WHEEL_ZOOM = 0.002;
 /** How close a dropped photo must be to a frame, in CSS pixels. */
 const DROP_PX = 4;
+/** How close a double-click must be to a text box, in CSS pixels. */
+const TEXT_HIT_PX = 4;
 
 /**
  * The canvas area: rulers, the spread on its WebGL canvas and the guides over it. Ctrl+wheel
@@ -42,20 +48,26 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
   const canvas = useCanvasPointer(area, album.preset, view);
   const crop = useCropPointer(area, view);
   const cropping = useCrop((s) => s.frame !== null);
+  const editing = useTextEdit((s) => s.element);
   const viewNow = useRef(view);
   viewNow.current = view;
   const tool = useElements((s) => s.tool);
   const preview = useElements((s) => s.preview);
-  // A change under way is drawn in place of the saved elements.
+  const background = useBackgroundPreview((s) => s.background);
+  // A change under way is drawn in place of the saved elements or background.
   const shown = useMemo(
     () =>
-      preview
+      preview || background
         ? {
             ...album,
-            spreads: album.spreads.map((s, i) => (i === index ? { ...s, elements: preview } : s)),
+            spreads: album.spreads.map((s, i) =>
+              i === index
+                ? { ...s, elements: preview ?? s.elements, background: background ?? s.background }
+                : s,
+            ),
           }
         : album,
-    [album, index, preview],
+    [album, index, preview, background],
   );
 
   useEffect(() => {
@@ -142,7 +154,15 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
       if (!stopPan() && !crop.onPointerCancel()) canvas.onPointerCancel();
     },
     onPointerLeave: canvas.onPointerLeave,
-    onDoubleClick: crop.onDoubleClick,
+    onDoubleClick: (e: MouseEvent<HTMLDivElement>) => {
+      // A text box opens for typing; a photo frame goes into crop mode.
+      const r = area.current?.getBoundingClientRect();
+      const [x, y] = toMm(view, e.clientX - (r?.left ?? 0), e.clientY - (r?.top ?? 0));
+      const hit = hitElement(shownElements(), { x, y }, TEXT_HIT_PX / view.zoom);
+      if (useElements.getState().tool === "select" && hit?.kind === "text" && !hit.locked) {
+        startTextEdit(hit);
+      } else crop.onDoubleClick(e);
+    },
   };
 
   const spread = album.spreads[index];
@@ -193,10 +213,13 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
                 view={view}
                 size={size}
                 dpr={dpr}
+                hide={editing?.id}
                 onFailed={onFailed}
               />
               <GuidesOverlay preset={album.preset} view={view} size={size} guides={guides} />
-              {cropping ? (
+              {editing ? (
+                <TextEditor view={view} />
+              ) : cropping ? (
                 <CropOverlay elements={elements} view={view} size={size} />
               ) : (
                 <SelectionOverlay elements={elements} view={view} size={size} />

@@ -1,4 +1,4 @@
-import { Circle, Image, MousePointer2, Slash, Square } from "lucide-react";
+import { Circle, Image, MousePointer2, Slash, Square, Type } from "lucide-react";
 import type { ComponentType } from "react";
 import type { Tool } from "../../../lib/editor/create";
 import { useElements } from "../../../store/elements";
@@ -12,6 +12,7 @@ export const TOOLS: {
 }[] = [
   { tool: "select", name: "Select", key: "V", Icon: MousePointer2 },
   { tool: "frame", name: "Photo frame", key: "F", Icon: Image },
+  { tool: "text", name: "Text", key: "T", Icon: Type },
   { tool: "rect", name: "Rectangle", key: "R", Icon: Square },
   { tool: "ellipse", name: "Ellipse", key: "E", Icon: Circle },
   { tool: "line", name: "Line", key: "L", Icon: Slash },

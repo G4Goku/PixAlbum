@@ -233,12 +233,10 @@ function StripThumb({
       const canvas = ref.current;
       if (!live || !canvas) return;
       const { album, index } = latest.current;
-      const missing = thumbs.draw(album, index, canvas, Math.round(THUMB_H * dpr));
-      if (missing.length > 0) {
-        void thumbs.load(missing).then(() => {
-          if (live) queue.add(id, job);
-        });
-      }
+      const wait = thumbs.draw(album, index, canvas, Math.round(THUMB_H * dpr));
+      void wait?.then(() => {
+        if (live) queue.add(id, job);
+      });
     };
     queue.add(id, job);
     return () => {

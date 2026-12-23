@@ -327,8 +327,8 @@ impl Element {
                 if e.text.chars().count() > MAX_TEXT {
                     return invalid(format!("A text box holds at most {MAX_TEXT} characters."));
                 }
-                if e.font.trim().is_empty() || e.font.len() > 80 {
-                    return invalid("Choose a font.");
+                if crate::fonts().family(&e.font).is_none() {
+                    return invalid("Choose one of the bundled fonts.");
                 }
                 within("Text size", e.size_pt, 1.0, 500.0)?;
                 within("Line spacing", e.line_height, 0.5, 4.0)?;

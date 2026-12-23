@@ -1,4 +1,8 @@
-import type { Element_Serialize as Element, Preset } from "@pixalbum/bindings";
+import type {
+  Element_Serialize as Element,
+  Preset,
+  Spread_Serialize as Spread,
+} from "@pixalbum/bindings";
 import {
   AlignCenterHorizontal,
   AlignCenterVertical,
@@ -28,9 +32,12 @@ import {
   restackSelected,
   useElements,
 } from "../../../store/elements";
+import { BackgroundSection } from "./BackgroundSection";
 import { PanelSection } from "./PanelSection";
 import { PhotoSection } from "./PhotoSection";
+import { TextSection } from "./TextSection";
 import { type SpacingKind, useSpacing } from "./useSpacing";
+import { useSwatches } from "./useSwatches";
 
 type Icon = ComponentType<{ className?: string }>;
 
@@ -59,16 +66,20 @@ const BUTTON =
 const keys = (shortcut: string) => shortcutKeys(shortcut).join("+");
 
 /**
- * Beside the canvas: align, distribute and stack the selection, duplicate or delete it, and
- * set the gap and margin of the selection's layout (or the whole spread's).
+ * Beside the canvas: the selection's photo or text, then align, distribute and stack it,
+ * duplicate or delete it, and set the gap and margin of its layout (or the whole spread's).
+ * With nothing selected it starts with the spread's background.
  */
 export function ArrangePanel({
   preset,
+  spread,
   elements,
 }: {
   preset: Preset;
+  spread: Spread | undefined;
   elements: readonly Element[];
 }) {
+  const swatches = useSwatches(spread);
   const selection = useElements((s) => s.selection);
   const pages = useMemo(() => pageBoxes(spreadGuides(preset)), [preset]);
   const chosen = useMemo(() => {
@@ -84,7 +95,9 @@ export function ArrangePanel({
       className="flex w-60 shrink-0 flex-col gap-5 overflow-y-auto border-line border-l bg-canvas p-4"
     >
       <p className="text-ink text-sm">{summary}</p>
+      {chosen.length === 0 && spread && <BackgroundSection spread={spread} swatches={swatches} />}
       <PhotoSection chosen={chosen} />
+      <TextSection chosen={chosen} swatches={swatches} />
       <PanelSection
         title="Align"
         hint={chosen.length === 1 ? "To its page" : chosen.length > 1 ? "To each other" : undefined}

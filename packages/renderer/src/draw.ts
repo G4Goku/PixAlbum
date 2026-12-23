@@ -2,7 +2,7 @@
  * Draws a spread with CanvasKit, step for step like `crates/album-render` (see the renderer
  * specification in `docs/steps/step-05-editor.md`): background over the bleed box, then the
  * elements bottom first, each rotated about its centre with its opacity layer, drop shadow,
- * clipped content and inner border. Text joins in Step 5.6.
+ * clipped content and inner border; text through Paragraph (`text.ts`).
  */
 
 import type {
@@ -13,9 +13,11 @@ import type {
 } from "@pixalbum/bindings";
 import type { Canvas, CanvasKit, Image, Paint } from "canvaskit-wasm";
 import { rgba } from "./color";
+import type { FontSet } from "./fonts";
 import { gradientPoints, num, spreadBox } from "./geometry";
 import { photoPlacement } from "./placement";
 import { textureShader } from "./shaders";
+import { drawText } from "./text";
 
 type PhotoElement = Extract<Element, { kind: "photo" }>;
 type ShapeElement = Extract<Element, { kind: "shape" }>;
@@ -29,6 +31,10 @@ export interface DrawOptions {
   pendingFill?: string;
   /** Fills frames with no photo in them (the editor); export leaves them empty. */
   emptyFill?: string;
+  /** The fonts loaded so far; without them text is left out. */
+  fonts?: FontSet;
+  /** An element not drawn: the text box being edited over the canvas. */
+  hide?: number;
 }
 
 /** CanvasKit objects made while drawing, deleted together at the end. */
@@ -170,7 +176,7 @@ function drawElement(
   images: ImageSource,
   options: DrawOptions,
 ): void {
-  if (element.hidden || element.kind === "text") return;
+  if (element.hidden || element.id === options.hide) return;
   const { rect } = element;
   const w = num(rect.w);
   const h = num(rect.h);
@@ -184,13 +190,17 @@ function drawElement(
     layer.setAlphaf(opacity);
     canvas.saveLayer(layer);
   }
-  if (element.shadow) drawShadow(s, canvas, element, element.shadow, cx, cy, w, h, rotation);
+  if (element.shadow) {
+    drawShadow(s, canvas, element, element.shadow, { cx, cy, w, h, rotation }, options);
+  }
   canvas.save();
   canvas.translate(cx, cy);
   canvas.rotate(rotation, 0, 0);
   canvas.translate(-w / 2, -h / 2);
   if (element.kind === "photo") drawFrame(s, canvas, element, w, h, images, options);
-  else outline(s, canvas, element, w, h, fillPaint(s, element), strokePaint(s, element));
+  else if (element.kind === "text") {
+    if (options.fonts) drawText(s.ck, canvas, options.fonts, element);
+  } else outline(s, canvas, element, w, h, fillPaint(s, element), strokePaint(s, element));
   canvas.restore();
   if (layered) canvas.restore();
 }
@@ -198,13 +208,10 @@ function drawElement(
 function drawShadow(
   s: Scratch,
   canvas: Canvas,
-  element: PhotoElement | ShapeElement,
+  element: Element,
   shadow: Shadow,
-  cx: number,
-  cy: number,
-  w: number,
-  h: number,
-  rotation: number,
+  { cx, cy, w, h, rotation }: { cx: number; cy: number; w: number; h: number; rotation: number },
+  options: DrawOptions,
 ): void {
   const { ck } = s;
   canvas.save();
@@ -212,6 +219,12 @@ function drawShadow(
   canvas.translate(cx + num(shadow.dxMm), cy + num(shadow.dyMm));
   canvas.rotate(rotation, 0, 0);
   canvas.translate(-w / 2, -h / 2);
+  if (element.kind === "text") {
+    // Text casts its glyphs; the shadow paint is built with the paragraph (`text.ts`).
+    if (options.fonts) drawText(ck, canvas, options.fonts, element, shadow);
+    canvas.restore();
+    return;
+  }
   const paint = s.paint(shadow.color, num(shadow.opacity, 1));
   const blur = num(shadow.blurMm);
   if (blur > 0)

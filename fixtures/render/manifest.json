@@ -8,7 +8,12 @@
     "spread-06-linen.png",
     "spread-07-canvas.png",
     "spread-08-speckle.png",
-    "spread-09-photo-background.png"
+    "spread-09-photo-background.png",
+    "spread-10-text-latin.png",
+    "spread-11-text-malayalam.png",
+    "spread-12-text-tamil.png",
+    "spread-13-text-devanagari.png",
+    "spread-14-text-bengali.png"
   ],
   "photos": {
     "1": "photo-1.png",

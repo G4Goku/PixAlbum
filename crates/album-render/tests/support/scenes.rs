@@ -4,11 +4,11 @@
 
 use album_doc::{
     Album, Background, Crop, Element, NewAlbum, PhotoFrame, PhotoRef, Rect, Shadow, Shape,
-    ShapeKind, Size, Stroke, Texture, builtin_presets,
+    ShapeKind, Size, Stroke, TextAlign, TextBox, Texture, builtin_presets,
 };
 
 /// Each spread's file-name part, in album order.
-pub const NAMES: [&str; 9] = [
+pub const NAMES: [&str; 14] = [
     "shapes",
     "gradient",
     "frames-crop",
@@ -18,6 +18,11 @@ pub const NAMES: [&str; 9] = [
     "canvas",
     "speckle",
     "photo-background",
+    "text-latin",
+    "text-malayalam",
+    "text-tamil",
+    "text-devanagari",
+    "text-bengali",
 ];
 
 fn rect(x: f64, y: f64, w: f64, h: f64) -> Rect {
@@ -58,6 +63,10 @@ impl Builder {
         f.photo = photo(photo_id);
         f.crop = crop;
         f
+    }
+
+    fn text(&mut self, r: Rect, text: &str, font: &str, size_pt: f64) -> TextBox {
+        TextBox::new(self.album.take_id(), r, text, font, size_pt)
     }
 
     fn shape(&mut self, r: Rect, kind: ShapeKind) -> Shape {
@@ -224,6 +233,124 @@ pub fn album() -> Album {
         },
         vec![Element::Shape(band)],
     );
+    latin_text(&mut b);
+    // Each Indian script golden: a bold title in its Noto family, a wrapped paragraph, and the
+    // script in a Latin family, which falls back to the Noto family glyph by glyph.
+    for (i, (font, title, body, names)) in [
+        (
+            "Noto Sans Malayalam",
+            "വിവാഹ ക്ഷണം",
+            "നിങ്ങളുടെ സാന്നിധ്യം ഞങ്ങളുടെ സന്തോഷം",
+            "അനു & രാഹുൽ",
+        ),
+        (
+            "Noto Sans Tamil",
+            "திருமண அழைப்பிதழ்",
+            "உங்கள் வருகை எங்கள் மகிழ்ச்சி",
+            "அனு & ராகுல்",
+        ),
+        (
+            "Noto Sans Devanagari",
+            "शुभ विवाह",
+            "आपकी उपस्थिति हमारे लिए सौभाग्य की बात होगी",
+            "अनु & राहुल",
+        ),
+        (
+            "Noto Sans Bengali",
+            "শুভ বিবাহ",
+            "আপনাদের উপস্থিতি আমাদের আনন্দ",
+            "অনু & রাহুল",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut heading = b.text(rect(6.0, 5.0, 78.0, 14.0), title, font, 20.0);
+        heading.weight = 700;
+        heading.color = "#9C2F2F".into();
+        let mut para = b.text(rect(8.0, 24.0, 60.0, 30.0), body, font, 12.0);
+        para.line_height = 1.6;
+        let mut mixed = b.text(rect(86.0, 14.0, 66.0, 14.0), names, "Lora", 18.0);
+        mixed.align = TextAlign::Center;
+        let mut turned = b.text(rect(92.0, 34.0, 56.0, 14.0), title, font, 14.0);
+        turned.rotation = -6.0;
+        turned.align = TextAlign::Right;
+        turned.color = "#2F6F73".into();
+        b.set(
+            10 + i,
+            color("#F7F1EB"),
+            [heading, para, mixed, turned]
+                .into_iter()
+                .map(Element::Text)
+                .collect(),
+        );
+    }
     b.album.check().unwrap();
     b.album
+}
+
+/// Latin text: each family, bold, italic, the three alignments, wrapping, line and letter
+/// spacing, rotation, opacity, a shadow, and a Malayalam word inside a Latin line.
+fn latin_text(b: &mut Builder) {
+    let mut names = b.text(
+        rect(8.0, 5.0, 72.0, 14.0),
+        "Anu & Rahul",
+        "Playfair Display",
+        28.0,
+    );
+    names.weight = 700;
+    let mut script = b.text(
+        rect(6.0, 19.0, 70.0, 14.0),
+        "Forever begins today",
+        "Great Vibes",
+        26.0,
+    );
+    script.align = TextAlign::Center;
+    script.color = "#9C2F2F".into();
+    let mut story = b.text(
+        rect(8.0, 34.0, 64.0, 24.0),
+        "The day we promised each other the rest of our lives, with everyone we love around us.",
+        "Lora",
+        10.0,
+    );
+    story.italic = true;
+    story.line_height = 1.5;
+    let mut date = b.text(
+        rect(88.0, 6.0, 64.0, 8.0),
+        "Save the date",
+        "Montserrat",
+        10.0,
+    );
+    date.weight = 700;
+    date.letter_spacing = 4.0;
+    date.align = TextAlign::Center;
+    let mut day = b.text(
+        rect(88.0, 15.0, 64.0, 10.0),
+        "12 February 2027",
+        "Poppins",
+        16.0,
+    );
+    day.align = TextAlign::Right;
+    day.color = "#2F6F73".into();
+    let mut love = b.text(
+        rect(92.0, 28.0, 56.0, 14.0),
+        "With love",
+        "Cormorant Garamond",
+        24.0,
+    );
+    love.rotation = -8.0;
+    love.opacity = 0.8;
+    love.italic = true;
+    love.weight = 700;
+    love.shadow = shadow(1.5);
+    love.align = TextAlign::Center;
+    let place = b.text(rect(88.0, 48.0, 64.0, 8.0), "Kochi, കൊച്ചി", "Poppins", 12.0);
+    b.set(
+        9,
+        color("#FFFFFF"),
+        [names, script, story, date, day, love, place]
+            .into_iter()
+            .map(Element::Text)
+            .collect(),
+    );
 }
