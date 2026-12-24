@@ -33,7 +33,7 @@ Direct dependencies; versions as locked in `Cargo.lock` / `pnpm-lock.yaml`. Chec
 | rusqlite (+ libsqlite3-sys 0.41, MIT) | 0.44 | MIT | Catalog database; bundles SQLite (public domain) |
 | image (+ zune-jpeg 0.5, png 0.18, tiff 0.11, image-webp 0.2) | 0.25 | MIT OR Apache-2.0 (tiff: MIT; zune-jpeg: also Zlib) | Pure-Rust decoders: no NASM/CMake |
 | moxcms (+ pxfm 0.2) | 0.8 | BSD-3-Clause OR Apache-2.0 | ICC → sRGB for previews; pure Rust |
-| lcms2 (+ lcms2-sys 4.2, foreign-types 0.5, bytemuck 1.25) | 6.3 | MIT (foreign-types: MIT/Apache-2.0; bytemuck: Zlib OR Apache-2.0 OR MIT) | Export colour; lcms2-sys builds the bundled Little CMS 2.20 C source (MIT, © Marti Maria Saguer) |
+| lcms2 (+ lcms2-sys 4.2, foreign-types 0.5; bytemuck 1.25 also direct) | 6.3 | MIT (foreign-types: MIT/Apache-2.0; bytemuck: Zlib OR Apache-2.0 OR MIT) | Export colour; lcms2-sys builds the bundled Little CMS 2.20 C source (MIT, © Marti Maria Saguer) |
 | fast_image_resize | 6.2 | MIT OR Apache-2.0 | SIMD Lanczos resizing for previews |
 | kamadak-exif (+ mutate_once 0.1, BSD-2-Clause) | 0.6 | BSD-2-Clause | EXIF reading; its writer builds test photos |
 | quick-xml | 0.43 | MIT | XMP rating, label, keywords |

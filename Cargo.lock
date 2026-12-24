@@ -62,7 +62,16 @@ dependencies = [
 name = "album-export"
 version = "0.1.0"
 dependencies = [
+ "album-doc",
+ "album-imaging",
+ "album-render",
+ "bytemuck",
+ "fast_image_resize",
+ "image",
  "lcms2",
+ "serde",
+ "serde_json",
+ "tempfile",
  "thiserror 2.0.23",
 ]
 
