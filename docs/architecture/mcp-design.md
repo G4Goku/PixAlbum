@@ -31,7 +31,7 @@ Goal: Claude Code can cull, design, review and export albums through a handful o
 | `mark` | Pick / reject / rate / label / tag / assign person | `ids[]` or `where`, `set{}` | changed count |
 | `people` | Face clusters: list / name / merge / VIP | `action`, … | ~200 |
 | `story` | Chapters: detect / list / set | `action`, … | ~200 |
-| `build` | Auto Build a new album (`new`=name with `preset`, `style`, `event`) or rebuild one (`confirm=true` over photos); the app opens it | `album`, `new`, `photos`, `stars`, `pacing`, `spreads`, `blueprint`, `title`, `subtitle`, `seed`, `confirm` | the outline, ≤ 25 tokens a spread |
+| `build` | Auto Build a new album (`new`=name with `preset`, `style`, `event`) or rebuild one (`confirm=true` over photos); `photos` = auto, picks, not_rejected or a filter (`keyword:family or flag:pick`, rejects left out), so a brief's focus needs no change to the user's marks; the app opens it | `album`, `new`, `photos`, `stars`, `pacing`, `spreads`, `blueprint`, `title`, `subtitle`, `seed`, `confirm` | the outline, ≤ 25 tokens a spread |
 | `edit` | Batched spread ops, all or nothing, one undo step; `["undo"]`, `["redo"]`, `["help"]` alone | `album`, `ops[]`, `confirm` (delete) | the message and the touched spreads, ~50 |
 | `view` | Text outline, or `mode=sheet`: one JPEG of spreads (numbered, with chapter names; photos tagged with their ids, text boxes `t1`, `t2` as `text sN N` counts them, `empty` frames, and red with their PPI the photos preflight would warn about); `mode=overview`: smaller spreads with numbers only, for pacing (30 spreads of 12 × 36 in two sheets, ~1.9k tokens); `where` = a grid of the photos a filter matches (`spreads` then numbers those photos); `mode=layouts` with one spread: up to 8 layouts it could take, best first (`id score shape · reason`, shapes in the template notation, then a key) | `album`, `spreads`, `mode`, `where`, `width` | ≤ 25 tokens a spread, 1 image + a one-line legend, or ≤ 250 for layouts |
 | `deliver` | Preflight or export with the album's saved export settings (proofs later) | `action`, `album`, `range`, `dest` | issues table or job id, ≤ 400 tokens |
@@ -64,8 +64,9 @@ Built the album · made and opened in the app; undo takes the build back
 ```
 
 ## Prompts (appear as slash commands in Claude Code)
-- `design_album(brief, size?, style?, event?, spreads?)` (Step 9): status → choose photos from the brief (keywords, stars, picks; people from Step 8) → build → outline and overview → detail sheets where weak → batched edits → preflight → a short summary, within 15 calls.
-- `review_album(album?)` (Step 9): critique pacing, variety, chapter openers and preflight; propose edits as ops, applied only when asked.
+- `design_album(brief, size?, style?, event?, spreads?)` (Step 9, `prompts.rs`): status → choose photos from the brief (`build photos=<filter>` on keywords, stars, labels, picks; people from Step 8) → build → its outline and the overview → detail sheets where weak → edits in one or two batches → preflight → a short summary, within 15 calls. ~350 tokens with a long brief.
+- `review_album(album?)` (Step 9): outline, overview and preflight; critique pacing, variety, chapter openers, text and print problems; propose edits as ops, applied in one batch only when asked. ~185 tokens.
+- Both are served by hand (`list_prompts`, `get_prompt`), as the resources are; the server instructions name them in one sentence.
 - `cull_shoot(target_count?)` (Step 8): analyze, explain the buckets, propose picks.
 - Each prompt ≤ 400 tokens.
 

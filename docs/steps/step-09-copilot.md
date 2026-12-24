@@ -61,7 +61,8 @@ text s3 add "Est. 2026" at=bottom    a new text box in the largest free space on
   - Result: `photos`, `hero`, `crop`, `frames` and `text` (looks, the Nth box, `add` at a side) as edit ops, plus `view spreads=N mode=layouts` (8 rows, ~160 tokens). Live on 80 photos with a 12 × 36 Royal Heritage album: build 122 ms, layouts 37 ms, a 6-op batch on s5 (3 photos, a hero, black, gold borders with a soft shadow, a gold Great Vibes caption over the hero, a crop) in 45 ms, shown live in the editor; Ctrl+Z took the whole batch back; bad fonts, photos, sizes, shadows and duplicates were refused as a whole.
 - [x] 2 Contact sheets tuned for Claude
   - Result: `mode=overview` (spreads ≥ 100 px tall, up to 6 columns): a 30-spread 12 × 36 album in two sheets at 1024 px (24 + 6 spreads, 1023 × 1116 and 1023 × 288 px, ~1.9k tokens). `mode=sheet`: chapter names beside the numbers, `t1`/`t2` just before each box's first line, `empty` frames, red `p0002 167ppi` tags; the legend counts the red ones. Tags come from `album_render::spread_tags` (pure, tested); the app passes photo sizes from the catalog. Checked live on 80 photos.
-- [ ] 3 Prompts
+- [x] 3 Prompts
+  - Result: `design_album` (~350 tokens with a long brief) and `review_album` (~185) in `album-mcp/src/prompts.rs`, served over `prompts/list` and `prompts/get` and named in the server instructions. `build photos=` also takes a filter (rejects left out), so "focus on family" builds from `keyword:family or flag:pick` instead of re-marking the user's picks. Checked over the dev app's endpoint: both prompts, a build from `name:EVT_00*` (9 photos), a filter with no match and a bad filter refused, no album left behind.
 - [ ] 4 Budgets and the brief replay
 - [ ] 5 Check
 

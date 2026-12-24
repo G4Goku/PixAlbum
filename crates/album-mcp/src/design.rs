@@ -30,7 +30,7 @@ pub(crate) struct BuildArgs {
     pub style: Option<String>,
     /// e.g. wedding-kerala, birthday; default other.
     pub event: Option<String>,
-    /// auto (picks, else not rejected), picks or not_rejected.
+    /// auto (picks, else not rejected), picks, not_rejected or a filter.
     pub photos: Option<String>,
     /// Only photos with this many stars or more.
     pub stars: Option<u8>,
@@ -323,9 +323,7 @@ fn photo_choice(text: Option<&str>) -> Result<PhotoChoice, String> {
         "" | "auto" => Ok(PhotoChoice::Auto),
         "picks" => Ok(PhotoChoice::Picks),
         "not_rejected" | "not-rejected" => Ok(PhotoChoice::NotRejected),
-        other => Err(format!(
-            "photos is auto, picks or not_rejected, not {other:?}."
-        )),
+        filter => Ok(PhotoChoice::Matching(filter.to_owned())),
     }
 }
 

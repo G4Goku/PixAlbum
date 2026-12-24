@@ -98,6 +98,8 @@ async fn answers_initialize_and_tool_calls() {
     assert_eq!(result["serverInfo"]["name"], "pixalbum");
     let instructions = result["instructions"].as_str().unwrap();
     assert!(instructions.contains(album_catalog::FILTER_HELP));
+    assert!(instructions.contains("Prompts: design_album (from a brief) and review_album."));
+    assert!(result["capabilities"]["prompts"].is_object(), "{body}");
 
     // Stateless: a call needs no session from an earlier initialize.
     let call = rpc(
@@ -133,6 +135,38 @@ async fn serves_the_lean_tool_list() {
     );
     // What Claude Code reads with every request: about 4 characters a token.
     assert!(tools.len() / 4 <= 1_150, "{} tokens", tools.len() / 4);
+}
+
+#[tokio::test]
+async fn serves_the_prompts() {
+    let (status, body) = send(rpc("prompts/list", json!({}))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let reply: Value = serde_json::from_str(&body).unwrap();
+    let names: Vec<&str> = reply["result"]["prompts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["design_album", "review_album"]);
+
+    let get = rpc(
+        "prompts/get",
+        json!({"name": "design_album", "arguments": {"brief": "Family first"}}),
+    );
+    let (_, body) = send(get).await;
+    let reply: Value = serde_json::from_str(&body).unwrap();
+    let text = reply["result"]["messages"][0]["content"]["text"].as_str();
+    assert!(
+        text.is_some_and(|t| t.starts_with("Design a PixAlbum album from this brief: Family first")),
+        "{body}"
+    );
+    let missing = rpc(
+        "prompts/get",
+        json!({"name": "design_album", "arguments": {}}),
+    );
+    let (_, body) = send(missing).await;
+    assert!(body.contains("design_album needs a brief."), "{body}");
 }
 
 #[tokio::test]

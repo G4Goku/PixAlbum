@@ -75,6 +75,31 @@ fn used(catalog: &Catalog, request: &BuildRequest) -> (Vec<u32>, BuildSummary) {
 }
 
 #[test]
+fn a_filter_chooses_the_photos_rejects_left_out() {
+    let (catalog, ids) = catalog();
+    let request = |f: &str| BuildRequest {
+        photos: PhotoChoice::Matching(f.into()),
+        ..BuildRequest::default()
+    };
+    // Ratings run 0-5 by i % 6; i % 5 == 0 is picked, else i % 7 == 0 rejected.
+    let (got, s) = used(&catalog, &request("rating>=5 or flag:pick"));
+    let want: Vec<u32> = (0..30)
+        .filter(|i| (i % 6 == 5 || i % 5 == 0) && !(i % 7 == 0 && i % 5 != 0))
+        .map(|i| ids[i])
+        .collect();
+    assert_eq!(got, want);
+    assert!(!s.picks);
+
+    let why = plan(&catalog, &album(1), &request("keyword:nobody")).unwrap_err();
+    assert_eq!(
+        why.to_string(),
+        "No photos match \"keyword:nobody\" (rejects left out)."
+    );
+    let why = plan(&catalog, &album(1), &request("rating>>3")).unwrap_err();
+    assert!(why.to_string().contains("Filter"), "{why}");
+}
+
+#[test]
 fn auto_takes_the_picks_else_every_photo_not_rejected() {
     let (catalog, ids) = catalog();
     let (got, s) = used(&catalog, &BuildRequest::default());

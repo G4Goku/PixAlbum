@@ -21,6 +21,7 @@ mod design;
 mod fake;
 mod host;
 mod outline;
+mod prompts;
 mod server;
 mod text;
 mod tools;

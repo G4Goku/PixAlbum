@@ -12,9 +12,10 @@ use album_jobs::JobState;
 use album_library::OPS_HELP;
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
 use rmcp::model::{
-    CallToolResult, ContentBlock, Implementation, ListResourcesResult, PaginatedRequestParams,
-    ReadResourceRequestParams, ReadResourceResponse, ReadResourceResult, Resource,
-    ResourceContents, ServerCapabilities, ServerConfig,
+    CallToolResult, ContentBlock, GetPromptRequestParams, GetPromptResponse, Implementation,
+    ListPromptsResult, ListResourcesResult, PaginatedRequestParams, ReadResourceRequestParams,
+    ReadResourceResponse, ReadResourceResult, Resource, ResourceContents, ServerCapabilities,
+    ServerConfig,
 };
 use rmcp::service::RequestContext;
 use rmcp::{ErrorData, RoleServer, ServerHandler, schemars, tool, tool_handler, tool_router};
@@ -24,6 +25,7 @@ use serde_json::Value;
 use crate::deliver::{DeliverArgs, deliver};
 use crate::design::{self, BuildArgs, EditArgs};
 use crate::host::Host;
+use crate::prompts;
 use crate::text::{self, photo_id};
 use crate::view::{ViewArgs, Viewed, base64, view};
 
@@ -278,6 +280,7 @@ impl ServerHandler for Tools {
             ServerCapabilities::builder()
                 .enable_tools()
                 .enable_resources()
+                .enable_prompts()
                 .build(),
         )
             .with_server_info(Implementation::new("pixalbum", VERSION).with_title("PixAlbum"))
@@ -286,8 +289,27 @@ impl ServerHandler for Tools {
                  p0412. Filters (`where`): {FILTER_HELP}. Marks show in the app at once; undo with \
                  mark undo=true or Ctrl+Z in the app. deliver uses the export settings saved on the app's \
                  Export page; follow an export with status wait_s=20. Albums: build makes one, edit \
-                 changes spreads (ops: {OPS_URI}), view outlines it; changes show live in the app."
+                 changes spreads (ops: {OPS_URI}), view outlines it; changes show live in the app. \
+                 Prompts: design_album (from a brief) and review_album."
             ))
+    }
+
+    async fn list_prompts(
+        &self,
+        _: Option<PaginatedRequestParams>,
+        _: RequestContext<RoleServer>,
+    ) -> Result<ListPromptsResult, ErrorData> {
+        Ok(ListPromptsResult::with_all_items(prompts::list()))
+    }
+
+    async fn get_prompt(
+        &self,
+        request: GetPromptRequestParams,
+        _: RequestContext<RoleServer>,
+    ) -> Result<GetPromptResponse, ErrorData> {
+        prompts::get(&request.name, request.arguments.as_ref())
+            .map(Into::into)
+            .map_err(|why| ErrorData::invalid_params(why, None))
     }
 
     async fn list_resources(

@@ -12,13 +12,15 @@ use crate::error::{LibraryError, Result};
 use crate::layouts::photo_info;
 
 /// Which photos to build from.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum PhotoChoice {
     /// The picks when any match, else every photo not rejected.
     #[default]
     Auto,
     Picks,
     NotRejected,
+    /// Photos not rejected that match a filter, e.g. `keyword:family or flag:pick`.
+    Matching(String),
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -77,23 +79,29 @@ fn choose(catalog: &Catalog, request: &BuildRequest) -> Result<(Vec<BuildRow>, b
     let conn = catalog.conn();
     let picks = || build_photos(conn, &filter(request, "flag:pick"));
     let kept = || build_photos(conn, &filter(request, "not flag:reject"));
-    let (rows, are_picks) = match request.photos {
+    let (rows, are_picks) = match &request.photos {
         PhotoChoice::Picks => (picks()?, true),
         PhotoChoice::NotRejected => (kept()?, false),
+        PhotoChoice::Matching(f) => {
+            let flag = format!("not flag:reject and ({f})");
+            (build_photos(conn, &filter(request, &flag))?, false)
+        }
         PhotoChoice::Auto => match picks()? {
             p if p.is_empty() => (kept()?, false),
             p => (p, true),
         },
     };
     if rows.is_empty() {
-        let why = match request.photos {
+        let why = match &request.photos {
             PhotoChoice::Picks => {
                 "No picks match: pick photos in the Library, or build from every photo not rejected."
+                    .to_owned()
             }
-            _ if request.min_stars > 0 => "No photos have that many stars: choose fewer.",
-            _ => "No photos to build from: import some in the Library first.",
+            PhotoChoice::Matching(f) => format!("No photos match {f:?} (rejects left out)."),
+            _ if request.min_stars > 0 => "No photos have that many stars: choose fewer.".to_owned(),
+            _ => "No photos to build from: import some in the Library first.".to_owned(),
         };
-        return Err(LibraryError::Invalid(why.into()));
+        return Err(LibraryError::Invalid(why));
     }
     Ok((rows, are_picks))
 }
