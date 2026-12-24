@@ -21,10 +21,10 @@ Done when: 400 photos become a 30-spread draft in under 5 s, the test set has 0 
 - **Edits:** applying a layout is one undoable `Edit::SetLayout { spread, template, frames }` (replaces the photo frames, keeps text and shapes); a full build is one `Edit::ReplaceAll` (ids keep rising).
 
 ## Template model (`album-layout`)
-- `template.rs`: `Layout { id, scope: page | spread, photos, signature, root: Node, tags { events, density }, spans_fold }`. `Node` is a `row`/`col` split with weights, or a `slot { n, role: hero | normal, bleed: none | outer | all }`. A free-form kind (normalized absolute rects) holds saved spreads and imported packs.
+- `template.rs`: `Layout { id, scope: page | spread, parts, fold, photos, styles }`. `parts` is one split tree (`Node`: `row`/`col` with weights, slots with a role hero | normal and a bleed none | outer | all, empty space), two page trees, or free-form rects (0–1 of the trim box) for saved spreads and imported packs. Trees are written in a compact notation, such as `row(H!:2, col(S, S))`; spreads refer to page layouts as `@id`, mirrored as `~@id`, or `_` for an empty page.
 - `geometry.rs`: a layout → frame rects in mm (spread trim box) for a preset and style. Margins from the style, clamped to the safe area; equal gaps; "outer" bleed slots run into the bleed; two-page spreads put page layouts on each page, and only `spans_fold` spread layouts cross the fold.
 - `style.rs`: tokens for the six styles: gap, margin, background (colour or texture), border, corner radius, shadow, title and body fonts, text colour.
-- Seed library, about 150 layouts: 1–12 photos, page and spread scope, airy / balanced / dense. `examples/seed_layouts.rs` writes them from compact descriptors (justified rows, grids, golden-ratio splits, hero + supporting); the result is curated and committed as JSON, with a rendered review sheet. All our own work; no vendor templates.
+- Seed library, 153 layouts in `assets/templates/layouts.json`, hand-written in the notation (shorter than a generator plus curation): 50 page layouts (1–9 photos), 14 spreads across the fold (1–9) and 89 page pairs (1–12). `Library::fitting(preset, style)` gives the ones that suit a spread, placed. `examples/layout_sheet` draws them as wireframes for review. All our own work; no vendor templates.
 
 ## Faces (`album-ai`, `album-library`)
 - `album-ai/src/yunet.rs`: letterbox to 640×640, run, decode the stride 8/16/32 heads, NMS. Boxes, 5 landmarks and a score, in the upright photo's 0–1 coordinates.
@@ -74,7 +74,7 @@ Result: an `Album` and warnings (faces not checked yet for N photos, low PPI). E
 
 ## Tasks
 - [x] 0 Docs: this file, ACTION_PLAN link, system-design §2, mcp-design (tool-definition budget). licenses.md: YuNet confirmed MIT and chosen; ort, ONNX Runtime and the fixture photos are recorded in increment 2, when they are added and checked with `cargo metadata`.
-- [ ] 1 Template model and seed library
+- [x] 1 Template model and seed library: `crates/album-layout` (template + notation, geometry, style, library), tokens for the six styles in `assets/styles.json` (lengths for a 12 in page side, scaled 0.6–1.3 with the page), 153 seed layouts, review sheet `examples/layout_sheet`. 26 tests, among them every placed layout on all 21 presets × 6 styles: inside the bleed box, no overlaps, gaps ≥ the style gap, unbled slots inside the safe area and out of the gutter, fold crossing only and always in `fold` layouts; every preset × style has a layout for each photo count up to twice its photos a page (at least 3 for 1–10 in Editorial). Sheets looked at for 12 × 36 Editorial and 12 × 15 Minimal Classic.
 - [ ] 2 Faces
 - [ ] 3 Smart crop and scoring
 - [ ] 4 Suggestions panel
@@ -86,4 +86,5 @@ Result: an `Album` and warnings (faces not checked yet for N photos, low PPI). E
 
 ## Notes
 - Risk: `ort` downloads ONNX Runtime at build time and its linking docs could not be read (the site refused automated fetches). Increment 2 proves it first; fallback `tract-onnx` (pure Rust, MIT/Apache-2.0) behind the same trait.
+- A page holds at most `maxPerPage` photos of its style (6 at most for now), so page layouts of 7–9 photos wait for the Collage style's tokens. Fold-crossing layouts are left out on press books; Fine Art (bleed 0) never gets a bleeding layout.
 - Chapters without moment tags are approximate until Step 8; Story (Step 8) renames, merges and splits them.

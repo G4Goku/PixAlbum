@@ -2,27 +2,118 @@
   {
     "id": "minimal-classic",
     "name": "Minimal Classic",
-    "look": "White and ivory, generous margins, thin keylines, 1–3 photos a page"
+    "look": "White and ivory, generous margins, thin keylines, 1–3 photos a page",
+    "tokens": {
+      "gapMm": 6,
+      "marginMm": 22,
+      "background": {
+        "kind": "color",
+        "color": "#FBF9F5"
+      },
+      "border": {
+        "widthMm": 0.25,
+        "color": "#CFC8BC"
+      },
+      "titleFont": "Cormorant Garamond",
+      "bodyFont": "Lora",
+      "textColor": "#2B2A28",
+      "bleed": 0.15,
+      "density": "airy",
+      "maxPerPage": 3
+    }
   },
   {
     "id": "editorial",
     "name": "Editorial",
-    "look": "Magazine grids, bold serif headlines, pull quotes"
+    "look": "Magazine grids, bold serif headlines, pull quotes",
+    "tokens": {
+      "gapMm": 4,
+      "marginMm": 16,
+      "background": {
+        "kind": "color",
+        "color": "#FFFFFF"
+      },
+      "titleFont": "Playfair Display",
+      "bodyFont": "Montserrat",
+      "textColor": "#151417",
+      "bleed": 0.5,
+      "density": "balanced",
+      "maxPerPage": 6
+    }
   },
   {
     "id": "fine-art",
     "name": "Fine Art",
-    "look": "Airy, film borders, muted backgrounds, small captions"
+    "look": "Airy, film borders, muted backgrounds, small captions",
+    "tokens": {
+      "gapMm": 10,
+      "marginMm": 32,
+      "background": {
+        "kind": "texture",
+        "texture": "paper",
+        "color": "#F3EEE5",
+        "ink": "#D8CDBB",
+        "scale": 1
+      },
+      "titleFont": "Cormorant Garamond",
+      "bodyFont": "Cormorant Garamond",
+      "textColor": "#5A5249",
+      "bleed": 0,
+      "density": "airy",
+      "maxPerPage": 2
+    }
   },
   {
     "id": "royal-heritage",
     "name": "Royal Heritage",
-    "look": "Deep jewel colours, gold-foil ornaments, arch and jharokha frames"
+    "look": "Deep jewel colours, gold-foil ornaments, arch and jharokha frames",
+    "tokens": {
+      "gapMm": 5,
+      "marginMm": 18,
+      "background": {
+        "kind": "texture",
+        "texture": "linen",
+        "color": "#3B0F1A",
+        "ink": "#5A1F2C",
+        "scale": 1
+      },
+      "border": {
+        "widthMm": 0.8,
+        "color": "#C9A227"
+      },
+      "shadow": {
+        "dxMm": 0,
+        "dyMm": 1.5,
+        "blurMm": 4,
+        "color": "#000000",
+        "opacity": 0.35
+      },
+      "titleFont": "Playfair Display",
+      "bodyFont": "Lora",
+      "textColor": "#E9C46A",
+      "bleed": 0.2,
+      "density": "balanced",
+      "maxPerPage": 4
+    }
   },
   {
     "id": "modern-bold",
     "name": "Modern Bold",
-    "look": "Full-bleed heroes, overlaps, strong colour blocks"
+    "look": "Full-bleed heroes, overlaps, strong colour blocks",
+    "tokens": {
+      "gapMm": 3,
+      "marginMm": 12,
+      "background": {
+        "kind": "color",
+        "color": "#1D1D1F"
+      },
+      "titleFont": "Montserrat",
+      "bodyFont": "Poppins",
+      "textColor": "#FFFFFF",
+      "bleed": 0.9,
+      "density": "balanced",
+      "maxPerPage": 5
+    }
   },
   {
     "id": "cinematic",
@@ -52,7 +143,33 @@
   {
     "id": "kids-playful",
     "name": "Kids & Playful",
-    "look": "Rounded frames, stickers, bright palette"
+    "look": "Rounded frames, stickers, bright palette",
+    "tokens": {
+      "gapMm": 6,
+      "marginMm": 16,
+      "background": {
+        "kind": "color",
+        "color": "#FFF4D6"
+      },
+      "border": {
+        "widthMm": 1.5,
+        "color": "#FFFFFF"
+      },
+      "radiusMm": 6,
+      "shadow": {
+        "dxMm": 0.8,
+        "dyMm": 1.2,
+        "blurMm": 2.5,
+        "color": "#5A3E1B",
+        "opacity": 0.25
+      },
+      "titleFont": "Poppins",
+      "bodyFont": "Poppins",
+      "textColor": "#3A2E7A",
+      "bleed": 0.1,
+      "density": "balanced",
+      "maxPerPage": 5
+    }
   },
   {
     "id": "corporate-clean",

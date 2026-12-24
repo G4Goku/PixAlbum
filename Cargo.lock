@@ -107,6 +107,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "album-layout"
+version = "0.1.0"
+dependencies = [
+ "album-doc",
+ "image",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.23",
+]
+
+[[package]]
 name = "album-library"
 version = "0.1.0"
 dependencies = [

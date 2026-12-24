@@ -1,0 +1,214 @@
+//! PixAlbum layouts: templates, their geometry on a print preset, and style tokens. Pure Rust,
+//! no I/O; the seed library ships in `assets/templates/layouts.json`.
+
+mod geometry;
+mod style;
+mod template;
+
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+use album_doc::{Binding, Preset};
+
+pub use geometry::{SlotRect, place, place_page, signature, usable};
+pub use style::{Density, FALLBACK, Tokens, scale, styles_with_tokens, tokens, tokens_for};
+pub use template::{Bleed, FreeSlot, Layout, LayoutSpec, Node, Part, Parts, Role, Scope};
+
+const LAYOUTS_JSON: &str = include_str!("../../../assets/templates/layouts.json");
+
+/// The most photo slots one layout may have.
+pub const MAX_SLOTS: usize = 24;
+
+#[derive(Debug, thiserror::Error, PartialEq)]
+pub enum LayoutError {
+    #[error("Layout notation: {0}")]
+    Notation(String),
+    #[error("Layout {id}: {why}")]
+    Invalid { id: String, why: String },
+    #[error("Layout library: {0}")]
+    Json(String),
+}
+
+fn invalid(id: &str, why: impl Into<String>) -> LayoutError {
+    LayoutError::Invalid {
+        id: id.to_owned(),
+        why: why.into(),
+    }
+}
+
+/// A set of layouts, with page references resolved.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Library {
+    layouts: Vec<Layout>,
+}
+
+/// A layout that suits a spread, with its slots placed.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Fit<'a> {
+    pub layout: &'a Layout,
+    pub slots: Vec<SlotRect>,
+}
+
+static BUILTIN: LazyLock<Library> = LazyLock::new(|| {
+    Library::from_json(LAYOUTS_JSON).expect("assets/templates/layouts.json is valid (tested)")
+});
+
+impl Library {
+    /// The seed library that ships with PixAlbum.
+    pub fn builtin() -> &'static Library {
+        &BUILTIN
+    }
+
+    pub fn from_json(text: &str) -> Result<Library, LayoutError> {
+        let specs: Vec<LayoutSpec> =
+            serde_json::from_str(text).map_err(|e| LayoutError::Json(e.to_string()))?;
+        Library::from_specs(&specs)
+    }
+
+    /// Checks every entry and resolves `@id` page references (to page layouts anywhere in the
+    /// list).
+    pub fn from_specs(specs: &[LayoutSpec]) -> Result<Library, LayoutError> {
+        let mut pages: HashMap<&str, Node> = HashMap::new();
+        for s in specs {
+            if s.scope == Scope::Page
+                && let Some(text) = &s.layout
+            {
+                pages.insert(
+                    &s.id,
+                    Node::parse(text).map_err(|e| invalid(&s.id, e.to_string()))?,
+                );
+            }
+        }
+        let mut seen = HashMap::new();
+        let mut layouts = Vec::with_capacity(specs.len());
+        for s in specs {
+            if s.id.is_empty() || s.id.len() > 64 {
+                return Err(invalid(&s.id, "an id is 1 to 64 characters"));
+            }
+            if seen.insert(s.id.as_str(), ()).is_some() {
+                return Err(invalid(&s.id, "the id is used twice"));
+            }
+            layouts.push(resolve(s, &pages)?);
+        }
+        Ok(Library { layouts })
+    }
+
+    pub fn layouts(&self) -> &[Layout] {
+        &self.layouts
+    }
+
+    pub fn get(&self, id: &str) -> Option<&Layout> {
+        self.layouts.iter().find(|l| l.id == id)
+    }
+
+    /// Layouts for a whole spread of this preset in this style, placed. Two-page spreads take
+    /// spread layouts (no fold-crossing ones on press books); single pages take page layouts and
+    /// fold-free spread-wide ones. The style limits photos a page and, when it never bleeds,
+    /// leaves out bleeding layouts; slots too small or too thin for a photo rule a layout out.
+    pub fn fitting(&self, preset: &Preset, style: &str) -> Vec<Fit<'_>> {
+        let t = tokens_for(style, preset);
+        let two_pages = preset.fold_x().is_some();
+        self.layouts
+            .iter()
+            .filter(|l| l.suits(style))
+            .filter(|l| !(l.fold && preset.binding == Binding::PressBook))
+            .filter(|l| match (&l.parts, two_pages) {
+                (Parts::Pages(p), true) => p
+                    .iter()
+                    .all(|n| n.as_ref().map_or(0, Node::slots) <= t.max_per_page),
+                (Parts::Pages(_), false) => false,
+                (_, true) => l.scope == Scope::Spread && l.photos <= 2 * t.max_per_page,
+                (_, false) => l.photos <= t.max_per_page,
+            })
+            .filter_map(|l| {
+                let slots = place(l, preset, &t)?;
+                let bleeds = slots.iter().any(|s| s.bleeds);
+                (usable(&slots) && !(bleeds && t.bleed <= 0.0)).then_some(Fit { layout: l, slots })
+            })
+            .collect()
+    }
+}
+
+fn resolve(s: &LayoutSpec, pages: &HashMap<&str, Node>) -> Result<Layout, LayoutError> {
+    let given = [s.layout.is_some(), s.pages.is_some(), s.free.is_some()];
+    if given.iter().filter(|g| **g).count() != 1 {
+        return Err(invalid(&s.id, "give one of layout, pages or free"));
+    }
+    let parse = |text: &str| Node::parse(text).map_err(|e| invalid(&s.id, e.to_string()));
+    let parts = if let Some(text) = &s.layout {
+        if s.scope == Scope::Spread && !s.fold {
+            return Err(invalid(
+                &s.id,
+                "a spread-wide layout crosses the fold: set fold",
+            ));
+        }
+        Parts::Whole(parse(text)?)
+    } else if let Some([left, right]) = &s.pages {
+        if s.scope != Scope::Spread {
+            return Err(invalid(&s.id, "pages belong to a spread layout"));
+        }
+        if s.fold {
+            return Err(invalid(&s.id, "two pages never cross the fold"));
+        }
+        let page = |text: &str| -> Result<Option<Node>, LayoutError> {
+            let text = text.trim();
+            if text == "_" {
+                return Ok(None);
+            }
+            let (mirror, rest) = match text.strip_prefix('~') {
+                Some(rest) => (true, rest),
+                None => (false, text),
+            };
+            let node = match rest.strip_prefix('@') {
+                Some(id) => pages
+                    .get(id)
+                    .cloned()
+                    .ok_or_else(|| invalid(&s.id, format!("no page layout {id}")))?,
+                None if mirror => return Err(invalid(&s.id, "~ goes before @id")),
+                None => parse(rest)?,
+            };
+            Ok(Some(if mirror { node.mirrored() } else { node }))
+        };
+        Parts::Pages([page(left)?, page(right)?])
+    } else {
+        let free = s.free.clone().unwrap_or_default();
+        for f in &free {
+            let ok = [f.x, f.y, f.w, f.h].iter().all(|v| v.is_finite())
+                && f.w > 0.0
+                && f.h > 0.0
+                && f.x >= -0.2
+                && f.y >= -0.2
+                && f.x + f.w <= 1.2
+                && f.y + f.h <= 1.2;
+            if !ok {
+                return Err(invalid(&s.id, "a free slot lies outside the page"));
+            }
+        }
+        Parts::Free(free)
+    };
+    if s.scope == Scope::Page && s.fold {
+        return Err(invalid(&s.id, "a page layout never crosses the fold"));
+    }
+    let photos = match &parts {
+        Parts::Whole(n) => n.slots(),
+        Parts::Pages(p) => p.iter().flatten().map(Node::slots).sum(),
+        Parts::Free(f) => f.len(),
+    };
+    if photos == 0 || photos > MAX_SLOTS {
+        return Err(invalid(
+            &s.id,
+            format!("a layout has 1 to {MAX_SLOTS} photos"),
+        ));
+    }
+    Ok(Layout {
+        id: s.id.clone(),
+        scope: s.scope,
+        parts,
+        fold: s.fold,
+        photos,
+        styles: s.styles.clone(),
+    })
+}
+
+#[cfg(test)]
+mod library_tests;
