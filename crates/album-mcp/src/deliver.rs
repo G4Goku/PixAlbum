@@ -36,9 +36,11 @@ pub(crate) fn deliver(host: &dyn Host, args: DeliverArgs) -> Result<String, Stri
     let spreads = parse_range(args.range.as_deref(), album.spreads)?;
     let checked = host.preflight(&album.id, &spreads)?;
     let shown = if spreads.is_empty() {
-        format!("{} spreads", album.spreads)
+        let s = if album.spreads == 1 { "" } else { "s" };
+        format!("{} spread{s}", album.spreads)
     } else {
-        format!("spreads {} of {}", range_text(&spreads), album.spreads)
+        let s = if spreads.len() == 1 { "" } else { "s" };
+        format!("spread{s} {} of {}", range_text(&spreads), album.spreads)
     };
     let mut out = format!(
         "album {} {} · {shown} · {}\n",

@@ -92,7 +92,7 @@ export function sampleNames(
   };
 }
 
-/** The pixel size of each file: the spread with bleed, or its first page when split at the fold. */
+/** The pixel size of each file: the spread with bleed, or one page (both are the same width) when split at the fold. */
 export function filePixels(preset: Preset, dpi: number, split: Split) {
   const perMm = Math.fround(Math.fround(dpi) / Math.fround(25.4));
   const bleed = preset.bleedMm ?? 0;

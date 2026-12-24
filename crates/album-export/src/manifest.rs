@@ -14,7 +14,8 @@ use crate::settings::ExportSettings;
 pub const MANIFEST: &str = ".pixalbum-export.json";
 
 /// Bump when the pipeline would draw the same spread differently, so old files are redone.
-const PIPELINE: u32 = 1;
+/// 2: both pages of a two-page spread are the same width.
+const PIPELINE: u32 = 2;
 
 /// One file the export wrote.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

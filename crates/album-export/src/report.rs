@@ -9,6 +9,7 @@ use album_doc::Album;
 use serde::Serialize;
 
 use crate::Error;
+use crate::encode::TiffCompression;
 use crate::manifest::FileEntry;
 use crate::profiles::Intent;
 use crate::run::Outcome;
@@ -115,7 +116,12 @@ fn text(r: &Report) -> String {
     let format = match s.format {
         FileKind::Jpeg { quality } => format!("JPEG, quality {quality}, 8-bit"),
         FileKind::Tiff { bits, compression } => {
-            format!("TIFF, {bits}-bit, {compression:?} compression")
+            let packing = match compression {
+                TiffCompression::None => "no compression",
+                TiffCompression::Lzw => "LZW compression",
+                TiffCompression::Deflate => "Deflate compression",
+            };
+            format!("TIFF, {bits}-bit, {packing}")
         }
         FileKind::Png { bits } => format!("PNG, {bits}-bit"),
     };

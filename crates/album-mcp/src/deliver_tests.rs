@@ -106,7 +106,7 @@ fn export_with_errors_does_not_start() {
     *host.findings.lock().unwrap() = vec![finding(true, Some(2), Some(4), "missing")];
     let text = run(&host, args("export", "Wedding", "2")).unwrap();
     insta::assert_snapshot!(text, @r"
-    album 1a2b3c4d Wedding · spreads 2 of 30 · 300 dpi, JPEG 95, sRGB
+    album 1a2b3c4d Wedding · spread 2 of 30 · 300 dpi, JPEG 95, sRGB
     errors 1 · warnings 0
     level|spread|photo|problem
     error|s02|p0004|missing

@@ -92,15 +92,15 @@ Goal: designing by hand feels fast and precise. Details: [steps/step-05-editor.m
 
 Done when: a 40-spread album can be designed by hand at 60 fps with 30 photos on a spread, and the parity test (editor vs export renderer) passes. Size: XL.
 
-## Step 6 — Print-quality export (M2)
+## Step 6 — Print-quality export (M2) ✅ (the owner's lab test print is still to come)
 Goal: files any lab accepts, at the best possible quality. Details: [steps/step-06-export.md](steps/step-06-export.md).
-- [ ] Skia export renderer (16-bit float surface) with the same drawing rules as the editor
-- [ ] Colour pipeline with LittleCMS: input ICC → working space → output profile
-- [ ] Exactly one high-quality resample per photo (Lanczos3), straight from the original
-- [ ] JPEG (4:4:4, quality up to 100, ICC + DPI tags), TIFF 8/16-bit, PNG; page splitting; lab file naming; zip
-- [ ] Banded rendering for huge sheets, parallel export queue, export report
-- [ ] Preflight: effective PPI per photo, faces or text in the gutter or unsafe area, empty frames, missing files, repeated photos, page-count rules
-- [ ] Golden-image tests and a colour-target ΔE test
+- [x] Skia export renderer (16-bit float surface) with the same drawing rules as the editor
+- [x] Colour pipeline with LittleCMS: input ICC → working space → output profile
+- [x] Exactly one high-quality resample per photo (Lanczos3), straight from the original
+- [x] JPEG (4:4:4, quality up to 100, ICC + DPI tags), TIFF 8/16-bit, PNG; page splitting; lab file naming; zip
+- [x] Banded rendering for huge sheets, parallel export queue, export report
+- [x] Preflight: effective PPI per photo, faces or text in the gutter or unsafe area, empty frames, missing files, repeated photos, page-count rules (faces come with Step 8's face detection)
+- [x] Golden-image tests and a colour-target ΔE test
 
 Done when: 40 spreads at 12×36 / 300 DPI export in < 2 min, golden tests and ΔE00 < 1 pass, and a real test print from a lab looks right. Size: L.
 

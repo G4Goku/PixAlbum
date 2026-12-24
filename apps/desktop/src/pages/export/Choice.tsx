@@ -25,7 +25,7 @@ export function Choice<T extends string | number>({
             title={o.title}
             disabled={disabled}
             onClick={() => onChange(o.value)}
-            className="flex-1 rounded-md px-2.5 py-1 text-mist text-sm hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-raised aria-pressed:text-ink"
+            className="flex-auto whitespace-nowrap rounded-md px-2 py-1 text-mist text-sm hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-raised aria-pressed:text-ink"
           >
             {o.label}
           </button>

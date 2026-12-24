@@ -164,9 +164,15 @@ function AlbumChooser({ current, onDone }: { current: AlbumView | null; onDone: 
                     className="w-full rounded-lg border border-line bg-panel px-4 py-3 text-left hover:border-mist/35 aria-[current=true]:border-gold/70"
                   >
                     <span className="block truncate font-medium text-[0.9375rem]">{a.name}</span>
-                    <span className="mt-1 block truncate text-dim text-xs">
-                      {a.preset.name}, {spreadsText(a.spreads)}
-                    </span>
+                    {a.problem ? (
+                      <span className="mt-1 block text-ember text-xs">
+                        Could not be read. Opening it restores its latest version.
+                      </span>
+                    ) : (
+                      <span className="mt-1 block truncate text-dim text-xs">
+                        {a.preset.name}, {spreadsText(a.spreads)}
+                      </span>
+                    )}
                   </button>
                 </li>
               ))}

@@ -127,22 +127,30 @@ pub fn pages(picture: Picture, album: &Album, px_per_mm: f32) -> Vec<Picture> {
     let Some(page_w) = album.preset.fold_x() else {
         return vec![picture];
     };
-    let fold = (((page_w + album.preset.bleed_mm) * f64::from(px_per_mm)).round() as u32)
-        .min(picture.width);
-    vec![
-        columns(&picture, 0, fold),
-        columns(&picture, fold, picture.width),
-    ]
+    let fold = ((page_w + album.preset.bleed_mm) * f64::from(px_per_mm)).round() as u32;
+    split(&picture, fold)
 }
 
-/// Columns `from..to` of the picture.
+/// Two pages `fold` pixels wide each. Rounding can leave the spread a pixel short of two pages
+/// or one past them: the right page then repeats or drops its outermost column, in the bleed.
+fn split(picture: &Picture, fold: u32) -> Vec<Picture> {
+    let fold = fold.clamp(1, picture.width.max(1));
+    vec![columns(picture, 0, fold), columns(picture, fold, 2 * fold)]
+}
+
+/// Columns `from..to` of the picture; columns past its right edge repeat the last one.
 fn columns(picture: &Picture, from: u32, to: u32) -> Picture {
     fn rows<T: Copy>(v: &[T], picture: &Picture, from: u32, to: u32) -> Vec<T> {
-        let (w, stride) = ((to - from) as usize * 3, picture.width as usize * 3);
-        let mut out = Vec::with_capacity(w * picture.height as usize);
-        for y in 0..picture.height as usize {
-            let start = y * stride + from as usize * 3;
-            out.extend_from_slice(&v[start..start + w]);
+        let stride = picture.width as usize * 3;
+        let inside = to.min(picture.width).saturating_sub(from) as usize;
+        let past = (to - from) as usize - inside;
+        let start = from as usize * 3;
+        let mut out = Vec::with_capacity((to - from) as usize * 3 * picture.height as usize);
+        for row in v.chunks_exact(stride) {
+            out.extend_from_slice(&row[start..start + inside * 3]);
+            for _ in 0..past {
+                out.extend_from_slice(&row[stride - 3..]);
+            }
         }
         out
     }
@@ -208,5 +216,29 @@ mod tests {
         );
         let Buffer::U16(v) = out else { unreachable!() };
         assert!(v.iter().all(|&c| c >= 65530), "white stays white: {v:?}");
+    }
+
+    #[test]
+    fn pages_are_the_same_width() {
+        // One row; each pixel's red value is its column.
+        let row = |w: u8| Picture {
+            width: u32::from(w),
+            height: 1,
+            pixels: Buffer::U8((0..w).flat_map(|x| [x, 0, 0]).collect()),
+        };
+        let red = |p: &Picture| match &p.pixels {
+            Buffer::U8(v) => v.iter().step_by(3).copied().collect::<Vec<u8>>(),
+            Buffer::U16(_) => unreachable!(),
+        };
+        // Even: an exact split.
+        let p = split(&row(6), 3);
+        assert_eq!((red(&p[0]), red(&p[1])), (vec![0, 1, 2], vec![3, 4, 5]));
+        // A pixel short: the right page repeats its outer column.
+        let p = split(&row(5), 3);
+        assert_eq!((red(&p[0]), red(&p[1])), (vec![0, 1, 2], vec![3, 4, 4]));
+        // A pixel past two pages: the outer column is dropped.
+        let p = split(&row(7), 3);
+        assert_eq!((red(&p[0]), red(&p[1])), (vec![0, 1, 2], vec![3, 4, 5]));
+        assert!(p.iter().all(|p| p.width == 3));
     }
 }

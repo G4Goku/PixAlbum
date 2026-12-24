@@ -167,7 +167,9 @@ pub(crate) fn start(
                 Ok(o) => {
                     tracing::info!(album = %album.id, written = o.written, reused = o.reused, seconds = o.seconds, "export done");
                     let name = folder.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                    job.finish(format!("{} spreads exported to {name}", o.written + o.reused));
+                    let n = o.written + o.reused;
+                    let s = if n == 1 { "" } else { "s" };
+                    job.finish(format!("{n} spread{s} exported to {name}"));
                 }
                 Err(album_export::Error::Cancelled) => job.finish("Export stopped. Finished spreads are kept; export again to continue."),
                 Err(e) => {
@@ -296,6 +298,13 @@ fn photos_of(
 }
 
 fn default_base(app: &AppHandle, project: &str, album: &Album) -> Result<PathBuf, Error> {
+    // Debug builds can keep test exports out of the Pictures folder, which may be synced.
+    #[cfg(debug_assertions)]
+    if let Some(dir) = std::env::var_os("PIXALBUM_EXPORTS_DIR") {
+        return Ok(PathBuf::from(dir)
+            .join(safe(project))
+            .join(safe(&album.name)));
+    }
     let pictures = app
         .path()
         .picture_dir()
