@@ -38,7 +38,8 @@ pub use previews::{
 };
 pub use project::{BUNDLE_EXT, Project, ProjectInfo, folder_name, looks_cloud_synced};
 pub use query::{
-    LABELS, PhotoColumns, PhotoInfo, PhotoSort, fingerprints, label_code, list_photos, photo_info,
+    LABELS, LayoutPhoto, PhotoColumns, PhotoInfo, PhotoSort, fingerprints, label_code,
+    layout_photos, list_photos, photo_info,
 };
 pub use recent::{RecentList, RecentProject};
 pub use rows::{LibraryCounts, PhotoPage, PhotoRow, library_counts, photo_rows};

@@ -21,6 +21,30 @@ fn finds_fingerprints_by_id() {
 }
 
 #[test]
+fn layout_photos_are_upright_with_stars_and_picks() {
+    let catalog = seeded();
+    let list = list_photos(catalog.conn(), "", PhotoSort::Name, false).unwrap();
+    let ids = names(catalog.conn(), &list.ids);
+    let id = |name: &str| list.ids[ids.iter().position(|n| n == name).unwrap()];
+    let found = layout_photos(
+        catalog.conn(),
+        &[id("IMG_0401.jpg"), id("IMG_0402.jpg"), 9999],
+    )
+    .unwrap();
+    assert_eq!(found.len(), 2, "an unknown id is left out");
+    let first = found[&id("IMG_0401.jpg")];
+    assert_eq!(
+        (first.width, first.height, first.rating, first.pick),
+        (6000, 4000, 5, true)
+    );
+    let turned = found[&id("IMG_0402.jpg")];
+    assert_eq!(
+        (turned.width, turned.height, turned.pick),
+        (4000, 6000, false)
+    );
+}
+
+#[test]
 fn lists_in_columns_with_upright_aspect() {
     let catalog = seeded();
     let list = list_photos(catalog.conn(), "", PhotoSort::Time, false).unwrap();

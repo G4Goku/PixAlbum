@@ -11,10 +11,10 @@ import { stepSpread, useEditor, useShownView, zoomStep } from "../../../store/ed
 import { followPhotoList, usePhotoList } from "../../../store/photoList";
 import { useProject } from "../../../store/project";
 import { SaveState, UndoRedo } from "../AlbumEditor";
-import { ArrangePanel } from "./ArrangePanel";
 import { EditorStage } from "./EditorStage";
 import { LeftPanel } from "./LeftPanel";
 import { PhotoDragGhost } from "./PhotoDragGhost";
+import { RightPanel } from "./RightPanel";
 import { SpreadStrip } from "./SpreadStrip";
 
 const NO_ELEMENTS: never[] = [];
@@ -39,7 +39,7 @@ export function SpreadEditor({ view, spreadId }: { view: AlbumView; spreadId: nu
               elements={view.album.spreads[index]?.elements ?? NO_ELEMENTS}
             />
             <EditorStage ck={engine.ck} album={view.album} index={index} />
-            <ArrangePanel
+            <RightPanel
               preset={view.album.preset}
               spread={view.album.spreads[index]}
               elements={view.album.spreads[index]?.elements ?? NO_ELEMENTS}

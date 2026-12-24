@@ -4,6 +4,7 @@
 mod crop;
 mod geometry;
 mod score;
+mod spread;
 mod style;
 mod template;
 
@@ -15,6 +16,7 @@ use album_doc::{Binding, Preset};
 pub use crop::{Area, CropChoice, Keep, Region, judge, placement, smart_crop};
 pub use geometry::{SlotRect, place, place_page, signature, usable};
 pub use score::{PhotoInfo, Ranked, Reason, Why, assign, rank, score};
+pub use spread::{Group, arrange, group, saved_spec};
 pub use style::{Density, FALLBACK, Tokens, scale, styles_with_tokens, tokens, tokens_for};
 pub use template::{Bleed, FreeSlot, Layout, LayoutSpec, Node, Part, Parts, Role, Scope};
 
@@ -97,6 +99,20 @@ impl Library {
         Ok(Library { layouts })
     }
 
+    /// This library with more layouts (the user's saved ones) after its own; their ids must be
+    /// new to it.
+    pub fn with(&self, specs: &[LayoutSpec]) -> Result<Library, LayoutError> {
+        let extra = Library::from_specs(specs)?;
+        let mut layouts = self.layouts.clone();
+        for l in extra.layouts {
+            if self.get(&l.id).is_some() {
+                return Err(invalid(&l.id, "the id is used twice"));
+            }
+            layouts.push(l);
+        }
+        Ok(Library { layouts })
+    }
+
     pub fn layouts(&self) -> &[Layout] {
         &self.layouts
     }
@@ -117,6 +133,8 @@ impl Library {
             .filter(|l| l.suits(style))
             .filter(|l| !(l.fold && preset.binding == Binding::PressBook))
             .filter(|l| match (&l.parts, two_pages) {
+                // Saved layouts are the user's own: offered whatever the style's limits.
+                (Parts::Free(_), _) => true,
                 (Parts::Pages(p), true) => p
                     .iter()
                     .all(|n| n.as_ref().map_or(0, Node::slots) <= t.max_per_page),
@@ -126,6 +144,9 @@ impl Library {
             })
             .filter_map(|l| {
                 let slots = place(l, preset, &t)?;
+                if matches!(l.parts, Parts::Free(_)) {
+                    return Some(Fit { layout: l, slots });
+                }
                 let bleeds = slots.iter().any(|s| s.bleeds);
                 (usable(&slots) && !(bleeds && t.bleed <= 0.0)).then_some(Fit { layout: l, slots })
             })

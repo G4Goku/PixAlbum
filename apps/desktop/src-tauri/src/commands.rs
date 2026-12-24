@@ -7,6 +7,7 @@ pub mod cameras;
 pub mod export;
 pub mod files;
 pub mod jobs;
+pub mod layouts;
 pub mod library;
 pub mod marks;
 pub mod mcp;

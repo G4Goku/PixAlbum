@@ -1,0 +1,129 @@
+/**
+ * Layouts: which panel shows right of the canvas, the suggested layouts for the open spread,
+ * and applying, saving and removing layouts. Applying is one undo step.
+ */
+
+import { commands, type LayoutItem_Serialize as LayoutItem } from "@pixalbum/bindings";
+import { create } from "zustand";
+import { errorMessage, inApp } from "../lib/app";
+import { DEFAULT_BLANK, layoutFrames, MAX_BLANK } from "../lib/layouts";
+import { useAlbum } from "./album";
+import { useEditor } from "./editor";
+import { openSpread } from "./elements";
+
+export type RightTab = "arrange" | "layouts";
+
+interface LayoutsState {
+  tab: RightTab;
+  /** The spread and key the suggestions are for; see `suggestionKey`. */
+  spread: number | null;
+  key: string | null;
+  items: LayoutItem[] | null;
+  error: string | null;
+  /** Which eight cards show; Shuffle steps it. */
+  page: number;
+  /** Empty frames to lay out on a spread with no photo frames. */
+  count: number;
+  /** A layout is being applied, saved or removed. */
+  busy: boolean;
+  setTab: (tab: RightTab) => void;
+  setCount: (count: number) => void;
+  shuffle: () => void;
+}
+
+export const useLayouts = create<LayoutsState>()((set) => ({
+  tab: "arrange",
+  spread: null,
+  key: null,
+  items: null,
+  error: null,
+  page: 0,
+  count: DEFAULT_BLANK,
+  busy: false,
+  setTab: (tab) => set({ tab }),
+  setCount: (count) => set({ count: Math.min(Math.max(Math.round(count), 1), MAX_BLANK) }),
+  shuffle: () => set((s) => ({ page: s.page + 1 })),
+}));
+
+useEditor.subscribe((s, prev) => {
+  if (s.spreadId !== prev.spreadId) useLayouts.setState({ page: 0 });
+});
+
+/** The count to send: only a spread with no photo frames lays out empty ones. */
+function blankCount(): number | null {
+  const spread = openSpread();
+  if (!spread || layoutFrames(spread.elements).length > 0) return null;
+  return useLayouts.getState().count;
+}
+
+let asked = 0;
+
+/** Fetches suggestions for `spread` unless those for `key` are already there. */
+export async function loadLayouts(spread: number, key: string, force = false): Promise<void> {
+  const s = useLayouts.getState();
+  if (!inApp || (!force && s.spread === spread && s.key === key)) return;
+  const ask = ++asked;
+  const fresh = s.spread !== spread || s.key !== key;
+  useLayouts.setState({ spread, key, error: null, ...(fresh ? { items: null, page: 0 } : {}) });
+  try {
+    const got = await commands.layoutSuggest(spread, blankCount());
+    if (ask === asked) useLayouts.setState({ items: got.items });
+  } catch (err) {
+    if (ask === asked) useLayouts.setState({ items: [], error: errorMessage(err) });
+  }
+}
+
+async function busy(work: () => Promise<void>): Promise<void> {
+  if (useLayouts.getState().busy) return;
+  useLayouts.setState({ busy: true });
+  try {
+    await work();
+  } finally {
+    useLayouts.setState({ busy: false });
+  }
+}
+
+/** Lays the open spread out with `layout`, as one step to undo. */
+export async function applyLayout(layout: string): Promise<void> {
+  const spread = openSpread();
+  if (!spread) return;
+  const count = blankCount();
+  await busy(async () => {
+    await useAlbum.getState().run(() => commands.layoutApply(spread.id, layout, count));
+  });
+}
+
+/** Keeps the open spread's photo frames as a layout of the user's own. */
+export async function saveLayout(): Promise<void> {
+  const spread = openSpread();
+  const { say } = useAlbum.getState();
+  if (!inApp || !spread) return;
+  await busy(async () => {
+    try {
+      say(await commands.layoutSave(spread.id));
+      await reload();
+    } catch (err) {
+      say(errorMessage(err));
+    }
+  });
+}
+
+/** Forgets a saved layout. */
+export async function removeLayout(id: string): Promise<void> {
+  const { say } = useAlbum.getState();
+  if (!inApp) return;
+  await busy(async () => {
+    try {
+      await commands.layoutRemove(id);
+      say("Removed the saved layout");
+      await reload();
+    } catch (err) {
+      say(errorMessage(err));
+    }
+  });
+}
+
+async function reload(): Promise<void> {
+  const { spread, key } = useLayouts.getState();
+  if (spread !== null && key !== null) await loadLayouts(spread, key, true);
+}

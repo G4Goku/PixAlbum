@@ -85,6 +85,13 @@ pub enum Edit {
         spread: u32,
         order: Vec<u32>,
     },
+    /// Puts these elements (bottom first) in place of the spread's and records the layout they
+    /// came from. Id 0 gets a new id; other ids must be the spread's own or unused.
+    SetLayout {
+        spread: u32,
+        template: Option<String>,
+        elements: Vec<Element>,
+    },
 }
 
 /// What applying an edit did.
@@ -134,6 +141,11 @@ pub fn apply(album: &mut Album, edit: &Edit) -> Result<Option<Applied>> {
         Edit::RemoveElements { spread, ids } => elements::remove(album, *spread, ids),
         Edit::UpdateElements { spread, elements } => elements::update(album, *spread, elements),
         Edit::ArrangeElements { spread, order } => elements::arrange(album, *spread, order),
+        Edit::SetLayout {
+            spread,
+            template,
+            elements,
+        } => crate::edit_layout::set_layout(album, *spread, template.clone(), elements),
     }
 }
 

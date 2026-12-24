@@ -3,7 +3,7 @@
 
 use album_doc::Preset;
 
-use crate::crop::{Area, CropChoice, Keep, Region, smart_crop};
+use crate::crop::{Area, CropChoice, Keep, Region, placement, smart_crop};
 use crate::geometry::{SlotRect, signature};
 use crate::style::Tokens;
 use crate::template::{Layout, Role};
@@ -55,6 +55,8 @@ pub struct Ranked<'a> {
     /// The photo (an index into the group) in each slot.
     pub photos: Vec<usize>,
     pub crops: Vec<CropChoice>,
+    /// Where each slot's photo lands, as fractions of the slot: x, y, width, height.
+    pub images: Vec<[f64; 4]>,
     /// 100 less the reasons' costs.
     pub score: f64,
     /// Costliest first.
@@ -106,6 +108,17 @@ pub fn score<'a>(
             let (fw, fh) = (s.rect.w, s.rect.h);
             let (w, h) = (f64::from(p.width), f64::from(p.height));
             smart_crop(w, h, fw, fh, &p.faces, &keep(s, preset))
+        })
+        .collect();
+    let images: Vec<[f64; 4]> = slots
+        .iter()
+        .zip(&order)
+        .zip(&crops)
+        .map(|((s, &i), c)| {
+            let p = &photos[i];
+            let (fw, fh) = (s.rect.w, s.rect.h);
+            let [x, y, w, h] = placement(f64::from(p.width), f64::from(p.height), fw, fh, c.crop);
+            [x / fw, y / fh, w / fw, h / fh]
         })
         .collect();
     let dpi = f64::from(preset.dpi);
@@ -203,6 +216,7 @@ pub fn score<'a>(
         layout: fit.layout,
         slots: slots.clone(),
         photos: order,
+        images,
         crops,
         score,
         reasons,

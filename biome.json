@@ -9,6 +9,7 @@
       "!**/src-tauri/gen",
       "!packages/bindings/src/bindings.ts",
       "!apps/desktop/public/splash.html",
+      "!assets/templates/layouts.json",
       "!brand",
       "!docs",
       "!**/*.md"

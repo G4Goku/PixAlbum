@@ -123,10 +123,13 @@ version = "0.1.0"
 dependencies = [
  "album-catalog",
  "album-core",
+ "album-doc",
  "album-imaging",
  "album-jobs",
+ "album-layout",
  "image",
  "rusqlite",
+ "serde_json",
  "tempfile",
  "thiserror 2.0.23",
  "tracing",

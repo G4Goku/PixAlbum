@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { perfNote } from "../../../lib/app";
 import type { DrawTool } from "../../../lib/editor/create";
 import { grouped } from "../../../lib/editor/layers";
+import { layoutFrames } from "../../../lib/layouts";
 import type { PaletteCommand } from "../../../lib/palette";
 import { buildSpreadCommands } from "../../../lib/paletteSpread";
 import { useAlbum } from "../../../store/album";
@@ -23,6 +24,7 @@ import {
   useElements,
 } from "../../../store/elements";
 import { groupSelected, toggleFlag, ungroupSelected, useLayers } from "../../../store/layers";
+import { saveLayout, useLayouts } from "../../../store/layouts";
 
 const ACTIONS = {
   tool: (tool: DrawTool) => useElements.getState().setTool(tool),
@@ -41,6 +43,8 @@ const ACTIONS = {
   front: () => void restackSelected("front"),
   back: () => void restackSelected("back"),
   showTab: (tab: "photos" | "layers") => useLayers.getState().setTab(tab),
+  showRight: (tab: "arrange" | "layouts") => useLayouts.getState().setTab(tab),
+  saveLayout: () => void saveLayout(),
   measure: () => void measureCanvas(useAlbum.getState().say, perfNote),
 };
 
@@ -52,6 +56,7 @@ export function useSpreadCommands(onDesign: boolean): PaletteCommand[] {
   const copied = useClipboard((s) => s.elements.length > 0);
   const look = useClipboard((s) => s.look !== null);
   const tab = useLayers((s) => s.tab);
+  const right = useLayouts((s) => s.tab);
   return useMemo(() => {
     const spread = view?.album.spreads.find((s) => s.id === spreadId);
     if (!onDesign || !spread) return [];
@@ -67,8 +72,10 @@ export function useSpreadCommands(onDesign: boolean): PaletteCommand[] {
         canPaste: copied,
         canPasteStyle: look && chosen.some((e) => !e.locked),
         tab,
+        right,
+        canSaveLayout: layoutFrames(spread.elements).length > 0,
       },
       ACTIONS,
     );
-  }, [onDesign, view, spreadId, selection, copied, look, tab]);
+  }, [onDesign, view, spreadId, selection, copied, look, tab, right]);
 }

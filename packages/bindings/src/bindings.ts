@@ -120,6 +120,13 @@ export const commands = {
 	presetDelete: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("preset_delete", { id }, options),
 	/** Event types and style families for the New album wizard. */
 	albumCatalog: (options?: InvokeOptions) => __TAURI_INVOKE<AlbumCatalog>("album_catalog", undefined, options),
+	/** Layouts for the spread's unlocked photo frames, or for `count` empty frames when it has none. */
+	layoutSuggest: (spread: number, count: number | null, options?: InvokeOptions) => __TAURI_INVOKE<LayoutSuggestions_Serialize>("layout_suggest", { spread, count }, options),
+	/** Lays the spread out with `layout`, as one step to undo. */
+	layoutApply: (spread: number, layout: string, count: number | null, options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("layout_apply", { spread, layout, count }, options),
+	/** Keeps the spread's photo frames as a layout of the user's own. Returns what to tell them. */
+	layoutSave: (spread: number, options?: InvokeOptions) => __TAURI_INVOKE<string>("layout_save", { spread }, options),
+	layoutRemove: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("layout_remove", { id }, options),
 	exportSetup: (album: string, options?: InvokeOptions) => __TAURI_INVOKE<ExportSetup>("export_setup", { album }, options),
 	exportSettingsSave: (album: string, settings: ExportSettings, options?: InvokeOptions) => __TAURI_INVOKE<null>("export_settings_save", { album, settings }, options),
 	/** What would print wrong with these settings: errors stop an export, warnings do not. */
@@ -410,7 +417,12 @@ export type Edit_Deserialize = { op: "rename"; name: string } |
 /**  Replaces elements by id, keeping their place in the stack. */
 { op: "updateElements"; spread: number; elements: Element_Deserialize[] } | 
 /**  Puts the spread's elements in this stacking order, bottom first (every id once). */
-{ op: "arrangeElements"; spread: number; order: number[] };
+{ op: "arrangeElements"; spread: number; order: number[] } | 
+/**
+ *  Puts these elements (bottom first) in place of the spread's and records the layout they
+ *  came from. Id 0 gets a new id; other ids must be the spread's own or unused.
+ */
+{ op: "setLayout"; spread: number; template?: string | null; elements: Element_Deserialize[] };
 
 export type Edit_Serialize = { op: "rename"; name: string } | 
 /**  Adds `count` blank spreads before position `at` (0-based; past the end appends). */
@@ -435,7 +447,12 @@ export type Edit_Serialize = { op: "rename"; name: string } |
 /**  Replaces elements by id, keeping their place in the stack. */
 { op: "updateElements"; spread: number; elements: Element_Serialize[] } | 
 /**  Puts the spread's elements in this stacking order, bottom first (every id once). */
-{ op: "arrangeElements"; spread: number; order: number[] };
+{ op: "arrangeElements"; spread: number; order: number[] } | 
+/**
+ *  Puts these elements (bottom first) in place of the spread's and records the layout they
+ *  came from. Id 0 gets a new id; other ids must be the spread's own or unused.
+ */
+{ op: "setLayout"; spread: number; template: string | null; elements: Element_Serialize[] };
 
 export type Element = Element_Serialize | Element_Deserialize;
 
@@ -564,6 +581,60 @@ export type JobProgress = {
 export type JobProgressEvent = JobProgress;
 
 export type JobState = "running" | "done" | "cancelled" | "failed";
+
+export type LayoutFrame = LayoutFrame_Serialize | LayoutFrame_Deserialize;
+
+export type LayoutFrame_Deserialize = {
+	rect: Rect,
+	photo?: number | null,
+	/**  Where the photo lands, as fractions of the frame: x, y, width, height. */
+	image: [(number | null), (number | null), (number | null), (number | null)],
+};
+
+export type LayoutFrame_Serialize = {
+	rect: Rect,
+	photo: number | null,
+	/**  Where the photo lands, as fractions of the frame: x, y, width, height. */
+	image: [(number | null), (number | null), (number | null), (number | null)],
+};
+
+export type LayoutItem = LayoutItem_Serialize | LayoutItem_Deserialize;
+
+export type LayoutItem_Deserialize = {
+	id: string,
+	/**  One the user saved. */
+	saved: boolean,
+	/**  Out of 100. */
+	score: number,
+	/**  What costs it most, in words ("crops 14 % of the photos"). */
+	reason?: string | null,
+	frames: LayoutFrame_Deserialize[],
+};
+
+export type LayoutItem_Serialize = {
+	id: string,
+	/**  One the user saved. */
+	saved: boolean,
+	/**  Out of 100. */
+	score: number,
+	/**  What costs it most, in words ("crops 14 % of the photos"). */
+	reason: string | null,
+	frames: LayoutFrame_Serialize[],
+};
+
+export type LayoutSuggestions = LayoutSuggestions_Serialize | LayoutSuggestions_Deserialize;
+
+export type LayoutSuggestions_Deserialize = {
+	spread: number,
+	/**  Best first. */
+	items: LayoutItem_Deserialize[],
+};
+
+export type LayoutSuggestions_Serialize = {
+	spread: number,
+	/**  Best first. */
+	items: LayoutItem_Serialize[],
+};
 
 export type Level = "error" | "warning";
 

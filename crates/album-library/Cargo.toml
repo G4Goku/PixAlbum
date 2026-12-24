@@ -9,8 +9,11 @@ publish.workspace = true
 [dependencies]
 album-catalog.workspace = true
 album-core.workspace = true
+album-doc.workspace = true
 album-imaging.workspace = true
 album-jobs.workspace = true
+album-layout.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 

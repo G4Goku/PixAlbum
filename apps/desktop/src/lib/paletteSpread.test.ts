@@ -10,6 +10,8 @@ const state = (over: Partial<SpreadState> = {}): SpreadState => ({
   canPaste: false,
   canPasteStyle: false,
   tab: "photos",
+  right: "arrange",
+  canSaveLayout: false,
   ...over,
 });
 
@@ -32,6 +34,8 @@ function actions(): SpreadActions {
     front: fn(),
     back: fn(),
     showTab: vi.fn(),
+    showRight: vi.fn(),
+    saveLayout: fn(),
     measure: fn(),
   };
 }
@@ -48,6 +52,7 @@ describe("spread palette commands", () => {
       "Add a line",
       "Select all elements",
       "Show layers",
+      "Show layouts",
       "Measure canvas dragging",
     ]);
     const a = actions();
@@ -65,12 +70,25 @@ describe("spread palette commands", () => {
     expect(some).not.toContain("Paste style");
     expect(some).toContain("Lock selection");
     expect(some).toContain("Hide selection");
-    expect(some.at(-2)).toBe("Show photos");
+    expect(some.slice(-3)).toEqual(["Show photos", "Show layouts", "Measure canvas dragging"]);
     const locked = labels(
       state({ selected: 1, grouped: true, allLocked: true, allHidden: true, canPasteStyle: true }),
     );
     expect(locked).toEqual(
       expect.arrayContaining(["Ungroup", "Unlock selection", "Show selection", "Paste style"]),
     );
+  });
+
+  it("switches the right panel, and saves a layout when the spread has photo frames", () => {
+    const a = actions();
+    const cmds = buildSpreadCommands(state({ right: "layouts", canSaveLayout: true }), a);
+    const names = cmds.map((c) => c.label);
+    expect(names).toContain("Show arrange tools");
+    expect(names).not.toContain("Show layouts");
+    cmds.find((c) => c.id === "spread.saveLayout")?.run();
+    expect(a.saveLayout).toHaveBeenCalled();
+    cmds.find((c) => c.id === "spread.arrange")?.run();
+    expect(a.showRight).toHaveBeenCalledWith("arrange");
+    expect(labels(state())).not.toContain("Save spread as layout");
   });
 });

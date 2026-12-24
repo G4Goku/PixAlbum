@@ -14,6 +14,10 @@ export interface SpreadState {
   canPasteStyle: boolean;
   /** What the panel left of the canvas lists. */
   tab: "photos" | "layers";
+  /** What the panel right of the canvas shows. */
+  right: "arrange" | "layouts";
+  /** The spread has unlocked photo frames to keep as a layout. */
+  canSaveLayout: boolean;
 }
 
 export interface SpreadActions {
@@ -33,6 +37,8 @@ export interface SpreadActions {
   front: () => void;
   back: () => void;
   showTab: (tab: "photos" | "layers") => void;
+  showRight: (tab: "arrange" | "layouts") => void;
+  saveLayout: () => void;
   /** The canvas bench. */
   measure: () => void;
 }
@@ -84,6 +90,22 @@ export function buildSpreadCommands(s: SpreadState, a: SpreadActions): PaletteCo
     s.tab === "photos"
       ? cmd("layers", "Show layers", () => a.showTab("layers"), undefined, ["stack", "order"])
       : cmd("photos", "Show photos", () => a.showTab("photos"), undefined, ["place"]),
+    s.right === "arrange"
+      ? cmd("layouts", "Show layouts", () => a.showRight("layouts"), undefined, [
+          "template",
+          "suggest",
+        ])
+      : cmd("arrange", "Show arrange tools", () => a.showRight("arrange"), undefined, [
+          "align",
+          "style",
+        ]),
+  );
+  if (s.canSaveLayout) {
+    commands.push(
+      cmd("saveLayout", "Save spread as layout", a.saveLayout, undefined, ["template"]),
+    );
+  }
+  commands.push(
     cmd("measure", "Measure canvas dragging", a.measure, undefined, [
       "bench",
       "performance",

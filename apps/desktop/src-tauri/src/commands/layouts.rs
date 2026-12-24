@@ -1,0 +1,154 @@
+//! Layout suggestions for the open album's spreads: ranked layouts for a spread's photos, one
+//! applied as a single undoable edit, a spread saved as a layout, a saved one removed.
+
+use album_catalog::Catalog;
+use album_core::{Error, IpcError};
+use album_doc::{Rect, now_ms};
+use album_library::{MAX_BLANK, apply_layout, spread_layout, suggest_layouts};
+use serde::Serialize;
+use specta::Type;
+use tauri::State;
+
+use crate::commands::albums::{AlbumView, changed, with_album};
+use crate::state::{AppState, OpenAlbum};
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LayoutSuggestions {
+    pub spread: u32,
+    /// Best first.
+    pub items: Vec<LayoutItem>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LayoutItem {
+    pub id: String,
+    /// One the user saved.
+    pub saved: bool,
+    /// Out of 100.
+    pub score: u32,
+    /// What costs it most, in words ("crops 14 % of the photos").
+    pub reason: Option<String>,
+    pub frames: Vec<LayoutFrame>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LayoutFrame {
+    pub rect: Rect,
+    pub photo: Option<u32>,
+    /// Where the photo lands, as fractions of the frame: x, y, width, height.
+    pub image: [f64; 4],
+}
+
+fn check_count(count: Option<u32>) -> Result<(), Error> {
+    match count {
+        Some(n) if n == 0 || n > MAX_BLANK => Err(Error::InvalidInput(format!(
+            "Lay out 1 to {MAX_BLANK} frames."
+        ))),
+        _ => Ok(()),
+    }
+}
+
+/// Runs `f` with the open album and the project's catalog, locking `project` before `album` as
+/// `AppState` asks.
+fn with_catalog<T>(
+    state: &AppState,
+    f: impl FnOnce(&mut OpenAlbum, &Catalog) -> Result<T, Error>,
+) -> Result<T, Error> {
+    let guard = state.project();
+    let project = guard
+        .as_ref()
+        .ok_or_else(|| Error::Conflict("Open a project to lay out spreads.".into()))?;
+    with_album(state, |open| f(open, project.catalog()))
+}
+
+/// Layouts for the spread's unlocked photo frames, or for `count` empty frames when it has none.
+#[tauri::command]
+pub async fn layout_suggest(
+    state: State<'_, AppState>,
+    spread: u32,
+    count: Option<u32>,
+) -> Result<LayoutSuggestions, IpcError> {
+    check_count(count)?;
+    let saved = state.layouts().list();
+    let items = with_catalog(&state, |open, catalog| {
+        Ok(suggest_layouts(
+            catalog,
+            open.session.album(),
+            spread,
+            &saved,
+            count,
+        )?)
+    })?;
+    Ok(LayoutSuggestions {
+        spread,
+        items: items
+            .into_iter()
+            .map(|s| LayoutItem {
+                id: s.id,
+                saved: s.saved,
+                score: s.score.clamp(0.0, 100.0).round() as u32,
+                reason: s.reason,
+                frames: s
+                    .frames
+                    .into_iter()
+                    .map(|f| LayoutFrame {
+                        rect: f.rect,
+                        photo: f.photo,
+                        image: f.image,
+                    })
+                    .collect(),
+            })
+            .collect(),
+    })
+}
+
+/// Lays the spread out with `layout`, as one step to undo.
+#[tauri::command]
+pub async fn layout_apply(
+    state: State<'_, AppState>,
+    spread: u32,
+    layout: String,
+    count: Option<u32>,
+) -> Result<AlbumView, IpcError> {
+    check_count(count)?;
+    let saved = state.layouts().list();
+    Ok(with_catalog(&state, |open, catalog| {
+        let edit = apply_layout(
+            catalog,
+            open.session.album(),
+            spread,
+            &layout,
+            &saved,
+            count,
+        )?;
+        let message = open.session.edit(&[edit], None, now_ms())?;
+        Ok(changed(&state, open, message))
+    })?)
+}
+
+/// Keeps the spread's photo frames as a layout of the user's own. Returns what to tell them.
+#[tauri::command]
+pub async fn layout_save(state: State<'_, AppState>, spread: u32) -> Result<String, IpcError> {
+    let spec = with_album(&state, |open| {
+        Ok(spread_layout(open.session.album(), spread)?)
+    })?;
+    let n = spec.free.as_ref().map_or(0, Vec::len);
+    state.layouts().save(spec).map_err(Error::from)?;
+    let photos = if n == 1 {
+        "1 photo".into()
+    } else {
+        format!("{n} photos")
+    };
+    Ok(format!(
+        "Saved the layout. It is offered for spreads of {photos}."
+    ))
+}
+
+#[tauri::command]
+pub async fn layout_remove(state: State<'_, AppState>, id: String) -> Result<(), IpcError> {
+    state.layouts().remove(&id).map_err(Error::from)?;
+    Ok(())
+}

@@ -6,6 +6,7 @@ mod atomic;
 mod catalog;
 mod edit;
 mod edit_elements;
+mod edit_layout;
 mod element;
 mod error;
 mod fonts;

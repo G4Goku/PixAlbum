@@ -11,7 +11,8 @@ impl Edit {
         match self {
             Edit::AddElements { elements, .. }
             | Edit::InsertElements { elements, .. }
-            | Edit::UpdateElements { elements, .. } => in_elements(elements, &mut out),
+            | Edit::UpdateElements { elements, .. }
+            | Edit::SetLayout { elements, .. } => in_elements(elements, &mut out),
             Edit::SetBackground { background, .. } => in_background(background, &mut out),
             Edit::InsertSpreads { spreads, .. } => {
                 for spread in spreads {

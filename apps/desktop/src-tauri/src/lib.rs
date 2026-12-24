@@ -13,9 +13,9 @@ use std::sync::Arc;
 use album_catalog::{RecentList, SettingsFile};
 use album_doc::{Saver, UserPresets};
 use album_jobs::{Jobs, Pool, default_threads};
-use album_library::{Previews, SidecarWriter};
+use album_library::{Previews, SavedLayouts, SidecarWriter};
 use commands::{
-    album_versions, albums, app as app_cmd, cameras, export, files, jobs, library, marks,
+    album_versions, albums, app as app_cmd, cameras, export, files, jobs, layouts, library, marks,
     mcp as mcp_cmd, photos, project,
 };
 use events::{
@@ -86,6 +86,10 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             album_versions::preset_save,
             album_versions::preset_delete,
             album_versions::album_catalog,
+            layouts::layout_suggest,
+            layouts::layout_apply,
+            layouts::layout_save,
+            layouts::layout_remove,
             export::export_setup,
             export::export_settings_save,
             export::export_preflight,
@@ -231,6 +235,7 @@ fn app_state(app: &AppHandle) -> tauri::Result<AppState> {
         AlbumServices {
             saver,
             presets: UserPresets::new(config_dir.join("presets.json")),
+            layouts: SavedLayouts::new(config_dir.join("layouts.json")),
         },
         cache_dir,
     ))

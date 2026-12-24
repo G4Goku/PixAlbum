@@ -46,7 +46,7 @@ const BUTTON =
   "flex items-center justify-center rounded-lg p-2 text-mist hover:bg-raised hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
 
 /**
- * Beside the canvas: the selection's photo or text, its style and shadow, then align,
+ * The Arrange tab right of the canvas: the selection's photo or text, its style and shadow, then align,
  * distribute and stack it, duplicate, delete, group, lock or hide it, and set the gap and margin
  * of its layout (or the whole spread's).
  * With nothing selected it starts with the spread's background.
@@ -71,10 +71,7 @@ export function ArrangePanel({
   const summary = chosen.length === 0 ? "Nothing selected" : capital(subject(chosen));
 
   return (
-    <aside
-      aria-label="Arrange"
-      className="flex w-60 shrink-0 flex-col gap-5 overflow-y-auto border-line border-l bg-canvas p-4"
-    >
+    <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
       <p className="text-ink text-sm">{summary}</p>
       {chosen.length === 0 && spread && <BackgroundSection spread={spread} swatches={swatches} />}
       <PhotoSection chosen={chosen} />
@@ -130,7 +127,7 @@ export function ArrangePanel({
         unit={preset.unit}
         whole={chosen.length === 0}
       />
-    </aside>
+    </div>
   );
 }
 

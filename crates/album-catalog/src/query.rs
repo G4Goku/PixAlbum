@@ -152,6 +152,41 @@ pub fn fingerprints(conn: &Connection, ids: &[u32]) -> Result<HashMap<u32, Strin
     Ok(found)
 }
 
+/// What choosing a layout needs to know about a photo.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct LayoutPhoto {
+    /// Upright size in pixels; 0 when unknown.
+    pub width: u32,
+    pub height: u32,
+    pub rating: u8,
+    pub pick: bool,
+}
+
+/// The photos among `ids` that the catalog has.
+pub fn layout_photos(conn: &Connection, ids: &[u32]) -> Result<HashMap<u32, LayoutPhoto>> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT width, height, orientation, rating, flag FROM photos WHERE id = ?",
+    )?;
+    let mut found = HashMap::new();
+    for &id in ids {
+        let row = stmt
+            .query_row([id], |r| {
+                let (width, height) = upright(r.get(0)?, r.get(1)?, r.get(2)?);
+                Ok(LayoutPhoto {
+                    width,
+                    height,
+                    rating: r.get(3)?,
+                    pick: r.get::<_, i8>(4)? == 1,
+                })
+            })
+            .optional()?;
+        if let Some(p) = row {
+            found.insert(id, p);
+        }
+    }
+    Ok(found)
+}
+
 pub fn photo_info(conn: &Connection, id: u32) -> Result<Option<PhotoInfo>> {
     let info = conn
         .query_row(

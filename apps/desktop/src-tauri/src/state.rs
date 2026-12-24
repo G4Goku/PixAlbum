@@ -8,7 +8,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use album_catalog::{Project, RecentList, SettingsFile};
 use album_doc::{AlbumSession, AlbumStore, Saver, UserPresets};
 use album_jobs::Jobs;
-use album_library::{MarkHistory, Previews, SidecarWriter};
+use album_library::{MarkHistory, Previews, SavedLayouts, SidecarWriter};
 
 pub struct AppState {
     project: Mutex<Option<Project>>,
@@ -95,15 +95,21 @@ impl AppState {
         &self.albums.presets
     }
 
+    /// Layouts the user saved, in the app's config folder.
+    pub fn layouts(&self) -> &SavedLayouts {
+        &self.albums.layouts
+    }
+
     pub fn cache_dir(&self) -> &Path {
         &self.cache_dir
     }
 }
 
-/// The album saver and the user's print sizes.
+/// The album saver, the user's print sizes and their saved layouts.
 pub struct AlbumServices {
     pub saver: Saver,
     pub presets: UserPresets,
+    pub layouts: SavedLayouts,
 }
 
 /// An open album and the project bundle it lives in.

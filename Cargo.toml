@@ -13,6 +13,7 @@ album-core = { path = "crates/album-core" }
 album-catalog = { path = "crates/album-catalog" }
 album-doc = { path = "crates/album-doc" }
 album-jobs = { path = "crates/album-jobs" }
+album-layout = { path = "crates/album-layout" }
 album-imaging = { path = "crates/album-imaging" }
 album-library = { path = "crates/album-library" }
 album-mcp = { path = "crates/album-mcp" }

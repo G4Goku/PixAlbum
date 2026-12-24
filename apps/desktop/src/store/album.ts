@@ -57,6 +57,8 @@ interface AlbumState {
   close: () => Promise<void>;
   remove: (id: string) => Promise<void>;
   edit: (edits: Edit[], label?: string) => Promise<void>;
+  /** Runs another command that changes the album and returns its view, such as a layout. */
+  run: (call: () => Promise<AlbumView>) => Promise<boolean>;
   undo: () => Promise<void>;
   redo: () => Promise<void>;
   rename: (name: string) => Promise<void>;
@@ -230,6 +232,7 @@ export const useAlbum = create<AlbumState>()((set, get) => {
     edit: async (edits, label) => {
       await change(() => commands.albumEdit(edits, label ?? null));
     },
+    run: (call) => change(call),
     undo: async () => {
       await change(() => commands.albumUndo());
     },
