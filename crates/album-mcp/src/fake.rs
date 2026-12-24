@@ -49,6 +49,8 @@ pub(crate) struct FakeHost {
     pub open: Mutex<Option<String>>,
     /// Each sheet asked for, with its width. A sheet holds 4 spreads or 6 photos.
     pub sheets: Mutex<Vec<(SheetOf, u32)>>,
+    /// What the next sheets report as soft.
+    pub soft: Mutex<usize>,
     _dir: Option<TempDir>,
 }
 
@@ -65,6 +67,7 @@ impl FakeHost {
             designs: Mutex::default(),
             open: Mutex::default(),
             sheets: Mutex::default(),
+            soft: Mutex::default(),
             _dir: None,
         })
     }
@@ -153,6 +156,7 @@ impl FakeHost {
             designs: Mutex::default(),
             open: Mutex::default(),
             sheets: Mutex::default(),
+            soft: Mutex::default(),
             _dir: Some(dir),
         })
     }
@@ -327,6 +331,7 @@ impl Host for FakeHost {
             height: 600,
             shown,
             missing: 0,
+            soft: *self.soft.lock().unwrap(),
         })
     }
 }

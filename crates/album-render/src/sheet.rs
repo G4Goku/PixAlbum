@@ -1,13 +1,15 @@
-//! Contact sheets for Claude Code's `view`: spreads drawn small under their numbers, or photos
-//! in a grid, each photo tagged with its id. One image, at most 1568 px a side and about
+//! Contact sheets for Claude Code's `view`: spreads drawn small under their numbers (with
+//! their chapter and the tags of `sheet_tags`, or numbers only in an overview), or photos in a
+//! grid, each photo tagged with its id. One image, at most 1568 px a side and about
 //! 1.15 megapixels: what Claude reads without scaling it down, so the tags stay legible.
 
-use album_doc::{Album, Element};
+use album_doc::Album;
 use skia_safe::{
     Canvas, ClipOp, Color, FilterMode, Font, Image, MipmapMode, Paint, RRect, Rect,
     SamplingOptions, jpeg_encoder, surfaces,
 };
 
+use crate::sheet_tags::{Tags, spread_tags};
 use crate::text::Fonts;
 use crate::{Images, RenderError, draw_spread};
 
@@ -21,12 +23,16 @@ const GAP: f32 = 12.0;
 const LABEL: f32 = 18.0;
 /// Spreads stay at least this tall, so their photos and tags can be read.
 const MIN_SPREAD_H: f32 = 220.0;
+/// In an overview, for pacing and variety: smaller, more of them.
+const MIN_OVERVIEW_H: f32 = 100.0;
 /// About this wide a photo in a grid of photos.
 const PHOTO_CELL: f32 = 170.0;
 const BACKDROP: Color = Color::from_rgb(0x2A, 0x2A, 0x2A);
 const WELL: Color = Color::from_rgb(0x34, 0x34, 0x34);
 const INK: Color = Color::from_rgb(0xF7, 0xF1, 0xEB);
 const TAG: Color = Color::from_argb(0xD9, 0x15, 0x14, 0x17);
+const WARN: Color = Color::from_argb(0xE6, 0xB3, 0x26, 0x1E);
+const CHAPTER: Color = Color::from_rgb(0xB8, 0xB0, 0xA8);
 
 /// Where the items of a sheet go, in pixels.
 #[derive(Debug, Clone, PartialEq)]
@@ -55,16 +61,22 @@ fn max_height(width: f32) -> f32 {
 }
 
 /// Lays out up to `count` spreads of `album` on a sheet `width` px wide (512–1568): as many
-/// columns (1–3) as keep each spread 220 px tall, and as many rows as fit.
-pub fn spread_layout(album: &Album, count: usize, width: u32) -> SheetLayout {
+/// columns as keep each spread 220 px tall (1–3; an overview: 100 px, 1–6), and as many rows as
+/// fit.
+pub fn spread_layout(album: &Album, count: usize, width: u32, overview: bool) -> SheetLayout {
     let width = sheet_width(width);
     let max_h = max_height(width);
     let trim = album.preset.spread();
     let aspect = (trim.w / trim.h) as f32;
     let fit_w = |cols: f32| ((width - GAP * (cols + 1.0)) / cols).floor();
-    let cols = [3.0, 2.0, 1.0]
-        .into_iter()
-        .find(|&c| fit_w(c) / aspect >= MIN_SPREAD_H)
+    let (most, min_h) = match overview {
+        true => (6, MIN_OVERVIEW_H),
+        false => (3, MIN_SPREAD_H),
+    };
+    let cols = (1..=most)
+        .rev()
+        .map(|c: u8| f32::from(c))
+        .find(|&c| fit_w(c) / aspect >= min_h)
         .unwrap_or(1.0);
     let mut cell_w = fit_w(cols);
     // One spread taller than the sheet may be (a tall spread on a wide sheet): draw it smaller.
@@ -118,15 +130,15 @@ fn height(cells: &[Rect]) -> i32 {
 }
 
 /// Draws spreads `indices` (0-based) of `album` into `layout`'s cells: each spread's trim box
-/// as `render_spread` draws it, its number above it, and with `tag` each photo frame's photo
-/// id at its top-left corner.
+/// as `render_spread` draws it and its number above it. With `tags`, also its chapter beside
+/// the number and the tags of `spread_tags` at their corners, red where they warn.
 pub fn spread_sheet(
     album: &Album,
     indices: &[usize],
     layout: &SheetLayout,
     images: &dyn Images,
     fonts: &Fonts,
-    tag: Option<&dyn Fn(u32) -> String>,
+    tags: Option<&Tags>,
 ) -> Result<Image, RenderError> {
     let mut surface = surface(layout)?;
     let canvas = surface.canvas();
@@ -139,7 +151,15 @@ pub fn spread_sheet(
     for (&index, &cell) in indices.iter().zip(&layout.cells) {
         if let Some(font) = &number_font {
             let number = format!("s{}", index + 1);
-            canvas.draw_str(number, (cell.left, cell.top - 6.0), font, &fill(INK));
+            let at = (cell.left, cell.top - 6.0);
+            canvas.draw_str(&number, at, font, &fill(INK));
+            let chapter = album.spreads[index].chapter.as_deref();
+            if let (Some(chapter), Some(_)) = (chapter, tags) {
+                let (advance, _) = font.measure_str(&number, None);
+                let left = cell.left + advance + 6.0;
+                let text = fit(chapter, cell.right - left, font);
+                canvas.draw_str(text, (left, at.1), font, &fill(CHAPTER));
+            }
         }
         canvas.save();
         canvas.clip_rect(cell, ClipOp::Intersect, true);
@@ -148,15 +168,12 @@ pub fn spread_sheet(
         let drawn = draw_spread(canvas, album, index, ppm, images, fonts);
         canvas.restore();
         drawn?;
-        if let (Some(tag), Some(font)) = (tag, &tag_font) {
-            for e in &album.spreads[index].elements {
-                let Element::Photo(f) = e else { continue };
-                let Some(photo) = f.photo.as_ref().filter(|_| !f.hidden) else {
-                    continue;
-                };
-                let (x, y) = corner(f.rect.x, f.rect.y, f.rect.w, f.rect.h, f.rotation);
+        if let (Some(tags), Some(font)) = (tags, &tag_font) {
+            for t in spread_tags(album, index, tags) {
+                let (x, y) = t.at_mm;
                 let at = (cell.left + x as f32 * ppm, cell.top + y as f32 * ppm);
-                label(canvas, &tag(photo.id), at, cell, font);
+                let back = if t.warn { WARN } else { TAG };
+                label(canvas, &t.text, at, t.before, cell, font, back);
             }
         }
     }
@@ -197,8 +214,10 @@ pub fn photo_sheet(
                 canvas,
                 &tag(id),
                 (cell.left, cell.bottom - 18.0),
+                false,
                 cell,
                 font,
+                TAG,
             );
         }
     }
@@ -219,22 +238,43 @@ fn surface(layout: &SheetLayout) -> Result<skia_safe::Surface, RenderError> {
     surfaces::raster_n32_premul((w, h)).ok_or(RenderError::Surface(w, h))
 }
 
-/// The top-left of a rectangle's bounding box once turned `degrees` about its centre.
-fn corner(x: f64, y: f64, w: f64, h: f64, degrees: f64) -> (f64, f64) {
-    let (sin, cos) = degrees.to_radians().sin_cos();
-    let half_w = (w * cos.abs() + h * sin.abs()) / 2.0;
-    let half_h = (w * sin.abs() + h * cos.abs()) / 2.0;
-    (x + w / 2.0 - half_w, y + h / 2.0 - half_h)
+/// As much of `text` as fits `room` px, cut at a character with "…".
+fn fit<'a>(text: &'a str, room: f32, font: &Font) -> std::borrow::Cow<'a, str> {
+    if font.measure_str(text, None).0 <= room {
+        return text.into();
+    }
+    let mut cut = String::new();
+    for c in text.chars() {
+        let next = format!("{cut}{c}…");
+        if font.measure_str(&next, None).0 > room {
+            break;
+        }
+        cut.push(c);
+    }
+    if cut.is_empty() {
+        return "".into();
+    }
+    format!("{}…", cut.trim_end()).into()
 }
 
-/// A small dark tag with `text`, 3 px in from `at`, kept inside `cell`.
-fn label(canvas: &Canvas, text: &str, at: (f32, f32), cell: Rect, font: &Font) {
+/// A small tag with `text` on `back`, 3 px in from `at` (or, `before`, 3 px to its left),
+/// kept inside `cell`.
+fn label(
+    canvas: &Canvas,
+    text: &str,
+    at: (f32, f32),
+    before: bool,
+    cell: Rect,
+    font: &Font,
+    back: Color,
+) {
     let (advance, _) = font.measure_str(text, None);
     let (w, h) = (advance + 8.0, 15.0);
-    let x = (at.0 + 3.0).min(cell.right - w).max(cell.left);
+    let left = if before { at.0 - w - 3.0 } else { at.0 + 3.0 };
+    let x = left.min(cell.right - w).max(cell.left);
     let y = (at.1 + 3.0).min(cell.bottom - h).max(cell.top);
-    let back = Rect::from_xywh(x, y, w, h);
-    canvas.draw_rrect(RRect::new_rect_xy(back, 3.0, 3.0), &fill(TAG));
+    let rect = Rect::from_xywh(x, y, w, h);
+    canvas.draw_rrect(RRect::new_rect_xy(rect, 3.0, 3.0), &fill(back));
     canvas.draw_str(text, (x + 4.0, y + 11.5), font, &fill(INK));
 }
 
@@ -243,19 +283,4 @@ fn fill(color: Color) -> Paint {
     paint.set_color(color);
     paint.set_anti_alias(true);
     paint
-}
-
-#[cfg(test)]
-mod tests {
-    use super::corner;
-
-    #[test]
-    fn a_turned_frame_tags_its_bounding_box() {
-        assert_eq!(corner(10.0, 20.0, 40.0, 20.0, 0.0), (10.0, 20.0));
-        let (x, y) = corner(10.0, 20.0, 40.0, 20.0, 90.0);
-        assert!(
-            (x - 20.0).abs() < 1e-9 && (y - 10.0).abs() < 1e-9,
-            "{x} {y}"
-        );
-    }
 }

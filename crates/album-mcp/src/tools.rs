@@ -209,7 +209,7 @@ impl Tools {
     }
 
     #[tool(
-        description = "Change an album's spreads with ops (swap, replace, add, remove, layout, text, background, move, insert, delete, style); one undo step, live in the app."
+        description = "Change spreads with ops: photos, hero, layout, crop, frames, text, background, swap, move…; one undo step, live in the app."
     )]
     pub(crate) async fn edit(
         &self,

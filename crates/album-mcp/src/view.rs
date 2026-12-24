@@ -21,7 +21,7 @@ pub(crate) struct ViewArgs {
     pub album: Option<String>,
     /// Spreads, e.g. 1-8 (with where: photo numbers); default: all.
     pub spreads: Option<String>,
-    /// outline (default), sheet (an image) or layouts (one spread's choices).
+    /// outline (default), sheet (an image), overview (small) or layouts.
     pub mode: Option<String>,
     /// Photo filter: a sheet of those photos instead.
     #[serde(rename = "where")]
@@ -51,9 +51,12 @@ pub(crate) fn view(
     let mode = match args.mode.as_deref().map(str::trim) {
         None | Some("") | Some("outline") => Mode::Outline,
         Some("sheet") => Mode::Sheet,
+        Some("overview") => Mode::Overview,
         Some("layouts") => Mode::Layouts,
         Some(other) => {
-            return Err(format!("mode is outline, sheet or layouts, not {other:?}."));
+            return Err(format!(
+                "mode is outline, sheet, overview or layouts, not {other:?}."
+            ));
         }
     };
     let albums = host.albums()?;
@@ -71,7 +74,7 @@ pub(crate) fn view(
             let text = layouts(&album, catalog, number, &host.saved_layouts())?;
             return Ok(Viewed::Outline(text));
         }
-        Mode::Sheet => {}
+        Mode::Sheet | Mode::Overview => {}
     }
     if numbers.is_empty() {
         numbers = (1..=total).collect();
@@ -79,12 +82,31 @@ pub(crate) fn view(
     let name = album.name.clone();
     let spreads = numbers.iter().map(|&n| n as usize - 1).collect();
     let album = Box::new(album);
-    let drawn = host.sheet(&SheetOf::Spreads { album, spreads }, width)?;
+    let overview = matches!(mode, Mode::Overview);
+    // Preflight warns below 2/3 of the DPI; the sheet tags those red.
+    let soft_ppi = album.preset.dpi * 2 / 3;
+    let of = SheetOf::Spreads {
+        album,
+        spreads,
+        overview,
+    };
+    let drawn = host.sheet(&of, width)?;
+    let mut tags = match overview {
+        true => "overview, numbers only".to_owned(),
+        false => "tags: pN photo, tN text box, empty frame".to_owned(),
+    };
+    if drawn.soft > 0 {
+        tags.push_str(&format!(
+            " · {} red: under {soft_ppi} PPI, as preflight warns",
+            drawn.soft
+        ));
+    }
     let legend = legend(
         &format!("{name} spreads"),
         &format!("of {total}"),
         &numbers,
         &drawn,
+        &tags,
     );
     Ok(Viewed::Sheet {
         jpeg: drawn.jpeg,
@@ -95,6 +117,7 @@ pub(crate) fn view(
 enum Mode {
     Outline,
     Sheet,
+    Overview,
     Layouts,
 }
 
@@ -128,6 +151,7 @@ fn photos(
         &format!("of {total} where {filter}, by time"),
         &numbers,
         &drawn,
+        "tags are photo ids",
     );
     Ok(Viewed::Sheet {
         jpeg: drawn.jpeg,
@@ -136,13 +160,13 @@ fn photos(
 }
 
 /// "Wedding spreads 1-8 of 16 · 1024×1100 px · tags are photo ids · more: spreads=9-16".
-fn legend(what: &str, of: &str, numbers: &[u32], drawn: &Sheet) -> String {
+fn legend(what: &str, of: &str, numbers: &[u32], drawn: &Sheet, tags: &str) -> String {
     let shown = drawn.shown.min(numbers.len());
     let mut text = format!(
-        "{what} {} {of} · {}×{} px · tags are photo ids",
+        "{what} {} {of} · {}×{} px · {tags}",
         range_text(&numbers[..shown]),
         drawn.width,
-        drawn.height
+        drawn.height,
     );
     if shown < numbers.len() {
         text.push_str(&format!(

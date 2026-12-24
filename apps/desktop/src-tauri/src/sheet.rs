@@ -1,18 +1,19 @@
 //! Contact sheets for Claude's `view`: spreads or photos drawn from the preview cache with
-//! `album_render`'s sheets, each photo tagged with its id, as one JPEG. Nothing is decoded from
+//! `album_render`'s sheets, each photo tagged with its id (and its PPI when it prints soft, from
+//! the catalog's photo sizes), as one JPEG. Nothing is decoded from
 //! the originals: a photo without cached images is left out of the picture.
 
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
-use album_catalog::fingerprints;
+use album_catalog::{fingerprints, layout_photos};
 use album_doc::{Album, Background, Element};
 use album_library::{CachedImage, cache_path};
 use album_mcp::{Sheet, SheetOf, photo_id};
 use album_render::{
-    Fonts, Image, Images, decode, encode_jpeg, photo_layout, photo_sheet, spread_layout,
-    spread_sheet,
+    Fonts, Image, Images, Tags, decode, encode_jpeg, photo_layout, photo_sheet, spread_layout,
+    spread_sheet, spread_tags,
 };
 use tauri::{AppHandle, Manager};
 
@@ -33,15 +34,37 @@ pub fn sheet(app: &AppHandle, of: &SheetOf, width: u32) -> Result<Sheet, String>
         .and_then(|dir| Fonts::load(&dir).ok())
         .unwrap_or_else(Fonts::none);
     let tag = |id: u32| photo_id(i64::from(id));
-    let (drawn, layout, missing) = match of {
-        SheetOf::Spreads { album, spreads } => {
-            let layout = spread_layout(album, spreads.len(), width);
+    let (drawn, layout, missing, soft) = match of {
+        SheetOf::Spreads {
+            album,
+            spreads,
+            overview,
+        } => {
+            let layout = spread_layout(album, spreads.len(), width, *overview);
             let shown = &spreads[..layout.shown()];
             let mut wanted = drawn_sizes(album, shown, f64::from(layout.px_per_mm));
             fill_fingerprints(&state, &mut wanted);
             let images = Cached::read(cache, &wanted);
-            let drawn = spread_sheet(album, shown, &layout, &images, &fonts, Some(&tag));
-            (drawn, layout, images.missing)
+            let sizes = photo_sizes(&state, &wanted);
+            let size = |id: u32| sizes.get(&id).copied();
+            let tags = Tags {
+                photo: &tag,
+                size: &size,
+            };
+            let tags = (!*overview).then_some(&tags);
+            let soft = tags.map_or(0, |tags| {
+                shown
+                    .iter()
+                    .map(|&i| {
+                        spread_tags(album, i, tags)
+                            .iter()
+                            .filter(|t| t.warn)
+                            .count()
+                    })
+                    .sum()
+            });
+            let drawn = spread_sheet(album, shown, &layout, &images, &fonts, tags);
+            (drawn, layout, images.missing, soft)
         }
         SheetOf::Photos(photos) => {
             let layout = photo_layout(photos.len(), width);
@@ -53,7 +76,7 @@ pub fn sheet(app: &AppHandle, of: &SheetOf, width: u32) -> Result<Sheet, String>
             let images = Cached::read(cache, &wanted);
             let ids: Vec<u32> = shown.iter().map(|(id, _)| *id).collect();
             let drawn = photo_sheet(&ids, &layout, &images, &fonts, &tag);
-            (drawn, layout, images.missing)
+            (drawn, layout, images.missing, 0)
         }
     };
     if !missing.is_empty() {
@@ -68,7 +91,25 @@ pub fn sheet(app: &AppHandle, of: &SheetOf, width: u32) -> Result<Sheet, String>
         height: layout.height as u32,
         shown: layout.shown(),
         missing: missing.len(),
+        soft,
     })
+}
+
+/// Upright pixel sizes of the photos drawn, from the catalog; unknown ones are left out.
+fn photo_sizes(state: &AppState, wanted: &HashMap<u32, (String, f64)>) -> HashMap<u32, (u32, u32)> {
+    let ids: Vec<u32> = wanted.keys().copied().collect();
+    let project = state.project();
+    let Some(found) = project
+        .as_ref()
+        .and_then(|p| layout_photos(p.catalog().conn(), &ids).ok())
+    else {
+        return HashMap::new();
+    };
+    found
+        .into_iter()
+        .filter(|(_, p)| p.width > 0 && p.height > 0)
+        .map(|(id, p)| (id, (p.width, p.height)))
+        .collect()
 }
 
 /// Each photo on the spreads: its fingerprint and the most pixels it is drawn across.

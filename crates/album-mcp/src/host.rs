@@ -83,17 +83,20 @@ pub struct Changed {
 /// What a contact sheet shows.
 #[derive(Debug, Clone, PartialEq)]
 pub enum SheetOf {
-    /// Spreads of an album, by index from 0, each photo tagged with its id.
+    /// Spreads of an album, by index from 0: each photo tagged with its id, text boxes, empty
+    /// frames and soft photos too; an overview draws them smaller, numbers only.
     Spreads {
         album: Box<Album>,
         spreads: Vec<usize>,
+        overview: bool,
     },
     /// Photos by id and fingerprint, in a grid.
     Photos(Vec<(u32, String)>),
 }
 
 /// A contact sheet: one JPEG holding the first `shown` of the items asked for. `missing` photos
-/// had no cached preview yet (they are queued to be made) and are left out of the picture.
+/// had no cached preview yet (they are queued to be made) and are left out of the picture;
+/// `soft` frames print below 2/3 of the DPI (preflight warns) and are tagged red with their PPI.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Sheet {
     pub jpeg: Vec<u8>,
@@ -101,6 +104,7 @@ pub struct Sheet {
     pub height: u32,
     pub shown: usize,
     pub missing: usize,
+    pub soft: usize,
 }
 
 /// Works out a change from the album as it is, the project's catalog and the saved layouts.

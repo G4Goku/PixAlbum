@@ -10,6 +10,7 @@ mod photo;
 mod placement;
 mod shaders;
 mod sheet;
+mod sheet_tags;
 pub mod ssim;
 mod text;
 
@@ -25,6 +26,7 @@ pub use sheet::{
     MAX_SIDE, MIN_WIDTH, SheetLayout, encode_jpeg, photo_layout, photo_sheet, spread_layout,
     spread_sheet,
 };
+pub use sheet_tags::{SheetTag, Tags, spread_tags};
 pub use text::{Fonts, MM_PER_PT, TextMetrics, UNITS_PER_MM};
 
 #[derive(Debug, thiserror::Error)]

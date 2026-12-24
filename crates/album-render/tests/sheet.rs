@@ -9,8 +9,8 @@ use std::path::Path;
 
 use album_doc::builtin_presets;
 use album_render::{
-    Fonts, Images, MAX_SIDE, SheetLayout, encode_jpeg, photo_layout, photo_sheet, render_spread,
-    rgba_pixels, spread_layout, spread_sheet, ssim::ssim,
+    Fonts, Images, MAX_SIDE, SheetLayout, Tags, encode_jpeg, photo_layout, photo_sheet,
+    render_spread, rgba_pixels, spread_layout, spread_sheet, ssim::ssim,
 };
 use skia_safe::{Data, Image};
 
@@ -78,11 +78,17 @@ fn sheets_stay_within_what_claude_reads() {
         album.preset = preset.clone();
         for width in [300, 512, 1024, 1568, 4000] {
             for count in [1, 7, 60] {
-                let layout = spread_layout(&album, count, width);
+                let overview = spread_layout(&album, count, width, true);
+                check(
+                    &overview,
+                    &format!("{} overview at {width}, {count} spreads", preset.id),
+                );
+                let layout = spread_layout(&album, count, width, false);
                 check(
                     &layout,
                     &format!("{} at {width}, {count} spreads", preset.id),
                 );
+                assert!(overview.shown() >= layout.shown(), "{}", preset.id);
                 assert!(layout.shown() <= count);
                 // Spreads under 220 px tall only where one column is all there is.
                 let first = layout.cells[0];
@@ -108,8 +114,17 @@ fn sheets_stay_within_what_claude_reads() {
         .find(|p| p.id == "square-12")
         .unwrap()
         .clone();
-    let layout = spread_layout(&album, 30, 1024);
+    let layout = spread_layout(&album, 30, 1024, false);
     assert_eq!(layout.shown(), 8, "{layout:?}");
+    // Two overview sheets hold a 30-spread 12 × 36 album at the default width.
+    album.preset = builtin_presets()
+        .iter()
+        .find(|p| p.id == "sheet-12x36")
+        .unwrap()
+        .clone();
+    let first = spread_layout(&album, 30, 1024, true);
+    assert!(first.shown() >= 15, "{first:?}");
+    assert!(first.cells[0].height() >= 100.0, "{first:?}");
     assert_eq!(photo_layout(500, 1024).shown(), 36);
 }
 
@@ -118,7 +133,7 @@ fn a_spread_on_a_sheet_is_the_spread_as_rendered() {
     let album = scenes::album();
     let (photos, fonts) = (photos(), fonts());
     let indices: Vec<usize> = (0..album.spreads.len()).collect();
-    let layout = spread_layout(&album, indices.len(), 512);
+    let layout = spread_layout(&album, indices.len(), 512, false);
     assert!(layout.shown() >= 3, "{layout:?}");
     let sheet = spread_sheet(&album, &indices, &layout, &photos, &fonts, None).unwrap();
     assert_eq!(
@@ -152,9 +167,14 @@ fn tags_cover_only_small_boxes() {
     let (photos, fonts) = (photos(), fonts());
     // The frame spreads (3, 4) hold the test photos.
     let indices = [2, 3];
-    let layout = spread_layout(&album, 2, 1024);
+    let layout = spread_layout(&album, 2, 1024, false);
     let plain = spread_sheet(&album, &indices, &layout, &photos, &fonts, None).unwrap();
-    let tagged = spread_sheet(&album, &indices, &layout, &photos, &fonts, Some(&tag)).unwrap();
+    let size = |_: u32| None;
+    let tags = Tags {
+        photo: &tag,
+        size: &size,
+    };
+    let tagged = spread_sheet(&album, &indices, &layout, &photos, &fonts, Some(&tags)).unwrap();
     let (a, b) = (rgba_pixels(&plain).unwrap(), rgba_pixels(&tagged).unwrap());
     let changed = a.chunks(4).zip(b.chunks(4)).filter(|(x, y)| x != y).count();
     let share = changed as f64 / (a.len() / 4) as f64;

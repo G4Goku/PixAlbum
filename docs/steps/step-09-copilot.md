@@ -31,7 +31,7 @@ text s3 add "Est. 2026" at=bottom    a new text box in the largest free space on
   - the chapter name beside the spread number (`s5 Muhurtham`);
   - text boxes tagged `t1`, `t2` (as `text s3 2 …` counts them);
   - empty frames marked `empty`;
-  - photos below the print DPI tagged in red with their PPI.
+  - photos that preflight would warn about (below 2/3 of the print DPI) tagged in red with their PPI.
 - The image limits stay: ≤ 1568 px a side and ≤ 1.15 MP.
 
 ## Prompts (Claude Code shows them as `/mcp__pixalbum__…`)
@@ -59,7 +59,8 @@ text s3 add "Est. 2026" at=bottom    a new text box in the largest free space on
 - [x] 0 Docs: this file, ACTION_PLAN link, mcp-design.
 - [x] 1 Creative spread ops and `view mode=layouts`
   - Result: `photos`, `hero`, `crop`, `frames` and `text` (looks, the Nth box, `add` at a side) as edit ops, plus `view spreads=N mode=layouts` (8 rows, ~160 tokens). Live on 80 photos with a 12 × 36 Royal Heritage album: build 122 ms, layouts 37 ms, a 6-op batch on s5 (3 photos, a hero, black, gold borders with a soft shadow, a gold Great Vibes caption over the hero, a crop) in 45 ms, shown live in the editor; Ctrl+Z took the whole batch back; bad fonts, photos, sizes, shadows and duplicates were refused as a whole.
-- [ ] 2 Contact sheets tuned for Claude
+- [x] 2 Contact sheets tuned for Claude
+  - Result: `mode=overview` (spreads ≥ 100 px tall, up to 6 columns): a 30-spread 12 × 36 album in two sheets at 1024 px (24 + 6 spreads, 1023 × 1116 and 1023 × 288 px, ~1.9k tokens). `mode=sheet`: chapter names beside the numbers, `t1`/`t2` just before each box's first line, `empty` frames, red `p0002 167ppi` tags; the legend counts the red ones. Tags come from `album_render::spread_tags` (pure, tested); the app passes photo sizes from the catalog. Checked live on 80 photos.
 - [ ] 3 Prompts
 - [ ] 4 Budgets and the brief replay
 - [ ] 5 Check
@@ -67,6 +68,7 @@ text s3 add "Est. 2026" at=bottom    a new text box in the largest free space on
 ## Notes
 - `text … add` on full-bleed or hero layouts often has no free band (they fill to the margins): `on=photos` sets the text over the photo there in white or the colour given, with a text shadow, and the no-room reply suggests it.
 - A crop is refused only when it lowers the print resolution below half the DPI, so moving the centre of a photo that is already soft still works.
+- Red tags follow preflight (below 2/3 of the DPI), not the DPI itself: at the DPI, a photo 1 % short (296 of 300) turned red, which is noise.
 - Free space (`album_layout::free_space`) is the largest empty rectangle in one page's safe area, kept a gap from every element; it never crosses the fold.
 - Step 8 adds `analyze`, `people`, `story`, faces in crops and the `cull_shoot` prompt; the family focus then uses named people instead of keywords.
 - A stored brief (`pixalbum://brief`, token rule 9) needs a field in the album document and a migration; after the MVP.

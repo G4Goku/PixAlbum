@@ -66,7 +66,10 @@ fn outlines_an_album_without_opening_it() {
     let why = outline_of(&host, args(Some("Reception"), None, None)).unwrap_err();
     assert!(why.starts_with("No album \"Reception\""), "{why}");
     let why = view(host.as_ref(), None, args(None, None, Some("film"))).unwrap_err();
-    assert_eq!(why, "mode is outline, sheet or layouts, not \"film\".");
+    assert_eq!(
+        why,
+        "mode is outline, sheet, overview or layouts, not \"film\"."
+    );
 }
 
 #[test]
@@ -144,23 +147,46 @@ fn a_sheet_of_spreads_says_what_it_holds_and_what_is_next() {
     assert_eq!(
         legend,
         format!(
-            "Anu & Rahul spreads 1-4 of {total} · 1024×600 px · tags are photo ids · more: spreads=5-{total}"
+            "Anu & Rahul spreads 1-4 of {total} · 1024×600 px · tags: pN photo, tN text box, empty frame · more: spreads=5-{total}"
         )
     );
     let viewed = view(host.as_ref(), None, args(None, Some("2,4"), Some("sheet"))).unwrap();
     assert_eq!(
         legend_of(viewed),
-        format!("Anu & Rahul spreads 2,4 of {total} · 1024×600 px · tags are photo ids")
+        format!(
+            "Anu & Rahul spreads 2,4 of {total} · 1024×600 px · tags: pN photo, tN text box, empty frame"
+        )
+    );
+    *host.soft.lock().unwrap() = 2;
+    let viewed = view(host.as_ref(), None, args(None, Some("1"), Some("sheet"))).unwrap();
+    assert!(
+        legend_of(viewed).ends_with("empty frame · 2 red: under 200 PPI, as preflight warns"),
+        "the soft photos are named"
+    );
+    *host.soft.lock().unwrap() = 0;
+    let viewed = view(host.as_ref(), None, args(None, None, Some("overview"))).unwrap();
+    assert!(
+        legend_of(viewed).contains(" px · overview, numbers only · more: spreads=5-"),
+        "an overview"
     );
     let sheets = host.sheets.lock().unwrap();
-    let SheetOf::Spreads { spreads, album } = &sheets[1].0 else {
+    let SheetOf::Spreads {
+        spreads,
+        album,
+        overview,
+    } = &sheets[1].0
+    else {
         panic!("{:?}", sheets[1]);
     };
     assert_eq!(
-        (spreads.as_slice(), album.id.as_str()),
-        ([1, 3].as_slice(), "b1")
+        (spreads.as_slice(), album.id.as_str(), *overview),
+        ([1, 3].as_slice(), "b1", false)
     );
     assert_eq!(sheets[1].1, 1024);
+    assert!(matches!(
+        sheets[3].0,
+        SheetOf::Spreads { overview: true, .. }
+    ));
 }
 
 #[test]
@@ -205,9 +231,11 @@ fn the_legend_says_when_previews_are_still_coming() {
         height: 600,
         shown: 2,
         missing: 1,
+        soft: 0,
     };
+    let of = "of 2 where flag:pick, by time";
     assert_eq!(
-        legend("photos", "of 2 where flag:pick, by time", &[1, 2], &drawn),
+        legend("photos", of, &[1, 2], &drawn, "tags are photo ids"),
         "photos 1-2 of 2 where flag:pick, by time · 1024×600 px · tags are photo ids · 1 photo without a preview yet, left blank: being made, view again shortly"
     );
 }
