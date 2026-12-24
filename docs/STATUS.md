@@ -1,14 +1,14 @@
 # Status
-Current step: **Step 7: Templates & Auto Build** (`docs/steps/step-07-templates.md`), increments 0–3 of 8 done. Updated 2026-12-24.
+Current step: **Step 7: Templates & Auto Build** (`docs/steps/step-07-templates.md`), increments 0–4 of 8 done. Updated 2026-12-24.
 
 ## Done
 - Steps 0–5: research, plan, brand, shell; library, import, previews, marking, MCP; album documents and presets; spread editor with parity renderers (results in the step files).
 - Step 6 (`docs/steps/step-06-export.md`): `crates/album-export` (Little CMS profiles, one Lanczos3 resample, banded half-float compositing, JPEG/TIFF/PNG with ICC + DPI, pages, zip, preflight, parallel run with cancel + resume, report); bench 40 × 12 × 36 in in 72.9 s; Export page, palette commands, MCP `deliver`; in-app walkthrough; lab test package (`examples/lab_test`).
-- Step 7.0–7.2: step file; `crates/album-layout` (template notation, geometry, style tokens for six styles, 153 seed layouts, review sheet), smart crop and layout scoring with reasons. Build output slimmed: a full build is 4.8 GB (was 66 GB).
-- Step 7.3: Layouts tab in the editor: ranked layouts for the spread's photos, one click to apply (one undo step), Shuffle, save a spread as a layout (`layouts.json` in app data); walkthrough done.
+- Step 7.0–7.3: `crates/album-layout` (template notation, geometry, tokens for six styles, 153 seed layouts, smart crop, scoring with reasons); the editor's Layouts tab (ranked layouts, one-click apply as one undo step, Shuffle, saved layouts in `layouts.json`). Build output slimmed to 4.8 GB (was 66 GB).
+- Step 7.4: Auto Build core (`chapters.rs`, `planner.rs`, `build.rs`): chapters from time gaps, pacing or a set spread count (lowest-rated left out when it is too few), a hero spread opening each chapter, seeded layout picks. Bench: 400 photos to 30 spreads in 2 ms.
 
 ## Next
-- Step 7.4: Auto Build core (`build.rs`: chapters, pacing, hero spreads, best layout per spread) and `examples/build_bench` (400 photos to 30 spreads, timed). Face detection is in Step 8 (compact, local app first).
+- Step 7.5: blueprints (4) and the Auto Build UI: dialog, New album wizard step, palette commands, title spread, one undo step (`Edit::ReplaceAll`). Face detection is in Step 8 (compact, local app first).
 
 ## Blockers / owner actions
 - Builds of `album-render` need `SKIA_BINARIES_URL` (see step-05 Notes). Build output: one `target/` on D:, with slim debug info since 2026-12-24 (it had grown to 66 GB); `cargo clean` drops stale copies.

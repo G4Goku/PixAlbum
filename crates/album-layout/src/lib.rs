@@ -1,8 +1,11 @@
 //! PixAlbum layouts: templates, their geometry on a print preset, style tokens, smart crops and
 //! layout scores. Pure Rust, no I/O; the seed library ships in `assets/templates/layouts.json`.
 
+mod build;
+mod chapters;
 mod crop;
 mod geometry;
+mod planner;
 mod score;
 mod spread;
 mod style;
@@ -13,6 +16,11 @@ use std::sync::LazyLock;
 
 use album_doc::{Binding, Preset};
 
+pub use build::{
+    Build, BuildError, BuildOptions, BuildPhoto, ChapterInfo, LeftOut, LeftOutWhy, LowPpi,
+    SpreadReport, build,
+};
+pub use chapters::{Chapters, MIN_BREAK_MS, MIN_CHAPTER, auto_spreads, share_spreads, time_order};
 pub use crop::{Area, CropChoice, Keep, Region, judge, placement, smart_crop};
 pub use geometry::{SlotRect, place, place_page, signature, usable};
 pub use score::{PhotoInfo, Ranked, Reason, Why, assign, rank, score};
