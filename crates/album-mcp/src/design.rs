@@ -13,7 +13,7 @@ use album_library::{
 use rmcp::schemars;
 use serde::Deserialize;
 
-use crate::albums::pick;
+use crate::albums::{pick, range_text};
 use crate::host::{Change, Changed, Host};
 use crate::outline::{header, line, outline};
 
@@ -182,15 +182,27 @@ pub(crate) fn edit(host: &dyn Host, args: EditArgs) -> Result<String, String> {
         .message
         .clone()
         .unwrap_or_else(|| "Nothing changed.".into());
-    for id in &touched {
-        if let Some(i) = changed.album.spread_index(*id) {
-            out.push('\n');
-            out.push_str(&line(&changed.album, i as u32 + 1));
-        }
+    let numbers: Vec<u32> = touched
+        .iter()
+        .filter_map(|id| changed.album.spread_index(*id))
+        .map(|i| i as u32 + 1)
+        .collect();
+    for &n in numbers.iter().take(SHOWN) {
+        out.push('\n');
+        out.push_str(&line(&changed.album, n));
+    }
+    if numbers.len() > SHOWN {
+        let rest = range_text(&numbers[SHOWN..]);
+        out.push_str(&format!(
+            "\nand spreads {rest}: view spreads={rest} shows them"
+        ));
     }
     out.push_str(&opened(&changed));
     Ok(out)
 }
+
+/// Changed spreads an edit's reply shows; the rest are named by number.
+const SHOWN: usize = 8;
 
 fn opened(changed: &Changed) -> String {
     if changed.opened {

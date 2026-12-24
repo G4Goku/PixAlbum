@@ -14,6 +14,8 @@
 //! own jobs. Album work is `album-library`'s. Token rules: `docs/architecture/mcp-design.md`.
 
 mod albums;
+#[cfg(test)]
+mod budget_tests;
 mod config;
 mod deliver;
 mod design;

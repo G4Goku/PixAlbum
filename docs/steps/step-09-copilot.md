@@ -63,7 +63,8 @@ text s3 add "Est. 2026" at=bottom    a new text box in the largest free space on
   - Result: `mode=overview` (spreads ≥ 100 px tall, up to 6 columns): a 30-spread 12 × 36 album in two sheets at 1024 px (24 + 6 spreads, 1023 × 1116 and 1023 × 288 px, ~1.9k tokens). `mode=sheet`: chapter names beside the numbers, `t1`/`t2` just before each box's first line, `empty` frames, red `p0002 167ppi` tags; the legend counts the red ones. Tags come from `album_render::spread_tags` (pure, tested); the app passes photo sizes from the catalog. Checked live on 80 photos.
 - [x] 3 Prompts
   - Result: `design_album` (~350 tokens with a long brief) and `review_album` (~185) in `album-mcp/src/prompts.rs`, served over `prompts/list` and `prompts/get` and named in the server instructions. `build photos=` also takes a filter (rejects left out), so "focus on family" builds from `keyword:family or flag:pick` instead of re-marking the user's picks. Checked over the dev app's endpoint: both prompts, a build from `name:EVT_00*` (9 photos), a filter with no match and a bad filter refused, no album left behind.
-- [ ] 4 Budgets and the brief replay
+- [x] 4 Budgets and the brief replay
+  - Result: `album-mcp/src/budget_tests.rs` over the real endpoint on a 400-photo fake wedding (`FakeHost::shoot`): a ceiling for every reply, resource and prompt (the table in mcp-design.md), and the brief replayed in 10 calls and 7,109 tokens before Claude's output. An edit that changes every spread now lists 8 and names the rest (395 → 126 tokens).
 - [ ] 5 Check
 
 ## Notes

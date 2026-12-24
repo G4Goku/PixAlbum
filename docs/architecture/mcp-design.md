@@ -70,18 +70,26 @@ Built the album · made and opened in the app; undo takes the build back
 - `cull_shoot(target_count?)` (Step 8): analyze, explain the buckets, propose picks.
 - Each prompt ≤ 400 tokens.
 
-## Target budget for one "design an album" session
-| Step | Calls | Tokens |
+## Budgets (measured, Step 9.4)
+`album-mcp/src/budget_tests.rs` measures over the real JSON-RPC endpoint on a 400-photo fake wedding (keywords family, couple, decor; stars; picks and rejects). Text counts as characters / 4; a sheet counts at the 1.15 MP ceiling (1,533 tokens), whatever its real size. Each reply has a ceiling the test holds:
+
+| What | Measured | Ceiling |
 |---|---|---|
-| status + open project | 2 | 400 |
-| analyze (+ wait) | 2 | 600 |
-| story + people | 2 | 800 |
-| build | 1 | 700 |
-| view (2 contact sheets) | 2 | 2,000 |
-| edit (batched) | 2 | 400 |
-| preflight + export | 2 | 500 |
-| Tool definitions (12 compact tools) | — | ~1,500 |
-| **Total** | **~13** | **~7k + Claude's own reasoning** |
+| Server instructions | 170 | 250 |
+| Tool definitions (7 tools) | 1,145 | 1,150 |
+| `pixalbum://help/ops` / `help/filter` | 326 / 59 | 400 / 150 |
+| Prompts `design_album` / `review_album` | 322 / 187 | 400 / 400 |
+| `status` | 30 | 60 |
+| `photos`: 50 rows, default fields / 10 rows, 3 fields | 419 / 35 | 800 / 80 |
+| `mark` | 6 | 40 |
+| `build`: 30 spreads from 400 photos (the outline) | 460 | 500 |
+| `view` outline, 30 spreads | 417 | 500 |
+| `view mode=layouts` | 241 | 250 |
+| `view mode=sheet` or `overview` (image + legend) | ~1,557 | 1,593 |
+| `edit`: one spread / every spread (8 shown, the rest by number) | 22 / 126 | 40 / 150 |
+| `deliver` preflight: clean / 45 findings (`deliver_tests`) | 24 / ≤ 400 | 60 / 400 |
+
+The brief replayed (`design_album`'s path): instructions, tool definitions and the prompt, then status, photos (family), build (30 spreads, `photos="keyword:family or flag:pick or rating>=4"`), two overview sheets, one detail sheet, layouts for one spread, two edit batches, preflight: **10 calls, 7,109 tokens** before Claude's own output (limits 15 and 12k). The three images are 4.7k of it.
 
 How the Step 9 brief is counted: PixAlbum's share of the session, i.e. its tool definitions, the prompt text, every tool result (an image as width × height / 750) and Claude's own output, < 30k tokens in ≤ 15 calls. Claude Code's own system prompt and tools are left out (PixAlbum cannot change them); the full session usage is recorded beside it.
 

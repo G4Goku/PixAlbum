@@ -133,10 +133,72 @@ impl FakeHost {
                 ..base
             },
         ];
+        let albums = vec![
+            album("1a2b3c4d", "Wedding", 30),
+            album("5e6f7a8b", "Reception", 12),
+        ];
+        Self::with_photos(dir, &mut project, &photos, albums)
+    }
+
+    /// A day-long wedding of `n` photos from two cameras, as a photographer delivers it from
+    /// Lightroom: keywords family (every 4th), couple (every 3rd) and decor (every 10th), stars
+    /// on a third, a few picks and rejects.
+    pub fn shoot(n: usize) -> Arc<Self> {
+        let dir = tempfile::tempdir().unwrap();
+        let mut project = Project::create(dir.path(), "Wedding").unwrap();
+        let cameras = [
+            camera("NIKON CORPORATION", "NIKON Z 6"),
+            camera("Canon", "Canon EOS R6"),
+        ];
+        let photos: Vec<NewPhoto> = (0..n)
+            .map(|i| {
+                let keywords = [(4, "family"), (3, "couple"), (10, "decor")]
+                    .iter()
+                    .filter(|(every, _)| i % every == 0)
+                    .map(|(_, k)| (*k).to_owned())
+                    .collect();
+                // Four events, gaps of an hour between them, 40 s between photos.
+                let at = DAY
+                    + 9 * 3_600_000
+                    + (i / (n / 4).max(1)) as i64 * 3_600_000
+                    + i as i64 * 40_000;
+                NewPhoto {
+                    folder: "D:/Shoots/Wedding".into(),
+                    name: format!("DSC_{:04}.jpg", i + 1),
+                    fp: format!("f{}", i + 1),
+                    size: 1000,
+                    mtime_ms: 1,
+                    format: "jpeg".into(),
+                    width: 6000,
+                    height: 4000,
+                    orientation: if i % 9 == 0 { 6 } else { 1 },
+                    imported_ms: 2,
+                    camera: cameras[i % 2].clone(),
+                    captured_ms: Some(at),
+                    rating: if i % 3 == 0 { [3, 4, 5][i / 3 % 3] } else { 0 },
+                    flag: match i % 25 {
+                        0 => 1,
+                        7 => -1,
+                        _ => 0,
+                    },
+                    keywords,
+                    ..NewPhoto::default()
+                }
+            })
+            .collect();
+        Self::with_photos(dir, &mut project, &photos, Vec::new())
+    }
+
+    fn with_photos(
+        dir: TempDir,
+        project: &mut Project,
+        photos: &[NewPhoto],
+        albums: Vec<AlbumBrief>,
+    ) -> Arc<Self> {
         let catalog = project.catalog_mut();
         let tx = catalog.begin_write().unwrap();
         let mut writer = PhotoWriter::default();
-        for photo in &photos {
+        for photo in photos {
             writer.insert(&tx, photo).unwrap();
         }
         tx.commit().unwrap();
@@ -147,10 +209,7 @@ impl FakeHost {
             }),
             jobs: Mutex::default(),
             marked: Mutex::default(),
-            albums: vec![
-                album("1a2b3c4d", "Wedding", 30),
-                album("5e6f7a8b", "Reception", 12),
-            ],
+            albums,
             findings: Mutex::default(),
             delivered: Mutex::default(),
             designs: Mutex::default(),
