@@ -13,6 +13,7 @@ bytemuck.workspace = true
 fast_image_resize.workspace = true
 image.workspace = true
 lcms2.workspace = true
+skia-safe.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

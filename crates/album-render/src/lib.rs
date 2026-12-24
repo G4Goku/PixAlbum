@@ -31,9 +31,31 @@ pub enum RenderError {
     Font(String),
 }
 
+/// A photo already resampled for one output (export): drawn as it is, not through its crop.
+#[derive(Clone)]
+pub struct Placed {
+    pub image: Image,
+    /// Where it goes, in millimetres from the top-left of its frame (or of the bleed box, for a
+    /// background), before the frame's rotation.
+    pub dst: Rect,
+    /// It lands 1:1 on whole device pixels, so it is drawn with nearest sampling and not
+    /// resampled again. Otherwise (rotated frames) a cubic resampler draws it.
+    pub exact: bool,
+}
+
 /// Decoded photos by catalog id. Missing photos are left out of the picture.
 pub trait Images {
     fn image(&self, photo: u32) -> Option<Image>;
+
+    /// A ready layer for the photo frame with element id `frame`; it wins over `image`.
+    fn placed(&self, _frame: u32) -> Option<Placed> {
+        None
+    }
+
+    /// A ready layer for the spread's photo background.
+    fn placed_background(&self) -> Option<Placed> {
+        None
+    }
 }
 
 /// No photos at all.

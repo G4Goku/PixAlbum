@@ -71,6 +71,7 @@ dependencies = [
  "lcms2",
  "serde",
  "serde_json",
+ "skia-safe",
  "tempfile",
  "thiserror 2.0.23",
 ]

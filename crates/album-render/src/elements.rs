@@ -6,7 +6,7 @@ use skia_safe::{BlurStyle, Canvas, ClipOp, MaskFilter, Paint, PaintStyle, RRect,
 
 use crate::Images;
 use crate::color::color4f;
-use crate::photo::draw_photo;
+use crate::photo::{draw_photo, draw_placed};
 use crate::text::{Fonts, UNITS_PER_MM};
 
 /// The parts every element shares.
@@ -100,7 +100,12 @@ fn silhouette(canvas: &Canvas, element: &Element, w: f32, h: f32, paint: &Paint,
 
 fn frame(canvas: &Canvas, f: &PhotoFrame, w: f32, h: f32, images: &dyn Images) {
     let radius = f.radius_mm as f32;
-    if let Some(image) = f.photo.as_ref().and_then(|p| images.image(p.id)) {
+    if let Some(placed) = images.placed(f.id) {
+        canvas.save();
+        canvas.clip_rrect(rounded(0.0, 0.0, w, h, radius), ClipOp::Intersect, true);
+        draw_placed(canvas, &placed, (0.0, 0.0), 1.0);
+        canvas.restore();
+    } else if let Some(image) = f.photo.as_ref().and_then(|p| images.image(p.id)) {
         canvas.save();
         canvas.clip_rrect(rounded(0.0, 0.0, w, h, radius), ClipOp::Intersect, true);
         draw_photo(canvas, &image, Rect::from_wh(w, h), f.crop, 1.0);

@@ -2,9 +2,11 @@
 
 use album_doc::Crop;
 use skia_safe::{
-    Canvas, FilterMode, Image, MipmapMode, Paint, Rect, SamplingOptions, canvas::SrcRectConstraint,
+    Canvas, CubicResampler, FilterMode, Image, MipmapMode, Paint, Rect, SamplingOptions,
+    canvas::SrcRectConstraint,
 };
 
+use crate::Placed;
 use crate::placement::photo_placement;
 
 /// Draws `image` placed in `area` by `crop`, at `alpha`. The caller clips to the area.
@@ -34,4 +36,19 @@ pub fn draw_photo(canvas: &Canvas, image: &Image, area: Rect, crop: Crop, alpha:
         SamplingOptions::new(FilterMode::Linear, MipmapMode::None),
         &paint,
     );
+}
+
+/// Draws a ready layer with its top-left area corner at `origin` (mm), at `alpha`. The caller
+/// clips to the area.
+pub fn draw_placed(canvas: &Canvas, placed: &Placed, origin: (f32, f32), alpha: f32) {
+    let dst = placed.dst.with_offset(origin);
+    let sampling = if placed.exact {
+        SamplingOptions::new(FilterMode::Nearest, MipmapMode::None)
+    } else {
+        SamplingOptions::from(CubicResampler::mitchell())
+    };
+    let mut paint = Paint::default();
+    paint.set_anti_alias(!placed.exact);
+    paint.set_alpha_f(alpha);
+    canvas.draw_image_rect_with_sampling_options(&placed.image, None, dst, sampling, &paint);
 }
