@@ -343,7 +343,7 @@ fn refuse_library_folder(state: &AppState, folder: &Path) -> Result<(), Error> {
 }
 
 /// The bundled fonts: the app's resources, or the repository's in a debug build.
-fn fonts_dir(app: &AppHandle) -> Result<PathBuf, Error> {
+pub(crate) fn fonts_dir(app: &AppHandle) -> Result<PathBuf, Error> {
     let bundled = app
         .path()
         .resource_dir()

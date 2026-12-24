@@ -3018,6 +3018,7 @@ dependencies = [
  "album-jobs",
  "album-library",
  "album-mcp",
+ "album-render",
  "serde",
  "serde_json",
  "specta",

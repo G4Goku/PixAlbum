@@ -1,6 +1,7 @@
 //! Draws album spreads with native Skia, following the renderer specification in
 //! `docs/steps/step-05-editor.md`. `packages/renderer` does the same with CanvasKit in the
-//! editor; the parity goldens in `fixtures/render/` hold both to it.
+//! editor; the parity goldens in `fixtures/render/` hold both to it. `sheet` draws contact
+//! sheets of spreads or photos for Claude Code.
 
 mod background;
 mod color;
@@ -8,15 +9,22 @@ mod elements;
 mod photo;
 mod placement;
 mod shaders;
+mod sheet;
 pub mod ssim;
 mod text;
 
 use album_doc::Album;
-use skia_safe::{Canvas, Color, Image, Rect, surfaces};
+use skia_safe::{Canvas, Color, Data, Rect, surfaces};
+
+pub use skia_safe::Image;
 
 pub use background::gradient_points;
 pub use placement::{Placement, photo_placement};
 pub use shaders::source as texture_source;
+pub use sheet::{
+    MAX_SIDE, MIN_WIDTH, SheetLayout, encode_jpeg, photo_layout, photo_sheet, spread_layout,
+    spread_sheet,
+};
 pub use text::{Fonts, MM_PER_PT, TextMetrics, UNITS_PER_MM};
 
 #[derive(Debug, thiserror::Error)]
@@ -119,6 +127,11 @@ pub fn render_spread(
     surface.canvas().clear(Color::WHITE);
     draw_spread(surface.canvas(), album, index, px_per_mm, images, fonts)?;
     Ok(surface.image_snapshot())
+}
+
+/// An encoded image (JPEG, PNG, …), decoded when it is first drawn.
+pub fn decode(bytes: &[u8]) -> Option<Image> {
+    Image::from_encoded(Data::new_copy(bytes))
 }
 
 /// The image as PNG bytes.

@@ -10,7 +10,7 @@ use album_jobs::JobProgress;
 use tempfile::TempDir;
 
 use crate::host::{
-    AlbumBrief, Changed, Checked, Finding, Host, Marked, OpenProject, Started, Work,
+    AlbumBrief, Changed, Checked, Finding, Host, Marked, OpenProject, Sheet, SheetOf, Started, Work,
 };
 
 /// 2026-12-20 00:00 as local wall-clock ms.
@@ -46,6 +46,8 @@ pub(crate) struct FakeHost {
     pub designs: Mutex<Vec<AlbumSession>>,
     /// The album open in the stand-in app.
     pub open: Mutex<Option<String>>,
+    /// Each sheet asked for, with its width. A sheet holds 4 spreads or 6 photos.
+    pub sheets: Mutex<Vec<(SheetOf, u32)>>,
     _dir: Option<TempDir>,
 }
 
@@ -61,6 +63,7 @@ impl FakeHost {
             delivered: Mutex::default(),
             designs: Mutex::default(),
             open: Mutex::default(),
+            sheets: Mutex::default(),
             _dir: None,
         })
     }
@@ -148,6 +151,7 @@ impl FakeHost {
             delivered: Mutex::default(),
             designs: Mutex::default(),
             open: Mutex::default(),
+            sheets: Mutex::default(),
             _dir: Some(dir),
         })
     }
@@ -303,6 +307,21 @@ impl Host for FakeHost {
             folder: dest
                 .unwrap_or("C:/Users/me/PixAlbum Exports/Wedding/Wedding")
                 .into(),
+        })
+    }
+
+    fn sheet(&self, of: &SheetOf, width: u32) -> Result<Sheet, String> {
+        self.sheets.lock().unwrap().push((of.clone(), width));
+        let shown = match of {
+            SheetOf::Spreads { spreads, .. } => spreads.len().min(4),
+            SheetOf::Photos(photos) => photos.len().min(6),
+        };
+        Ok(Sheet {
+            jpeg: vec![0xFF, 0xD8, 0xFF, 0xD9],
+            width: width.clamp(512, 1568),
+            height: 600,
+            shown,
+            missing: 0,
         })
     }
 }

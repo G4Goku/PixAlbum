@@ -5,12 +5,13 @@
 use std::path::Path;
 
 use album_doc::{TextAlign, TextBox, fonts};
+use skia_safe::font::Edging;
 use skia_safe::font_style::{Slant, Weight, Width};
 use skia_safe::textlayout::{
     FontCollection, Paragraph, ParagraphBuilder, ParagraphStyle, TextAlign as Align, TextStyle,
     TypefaceFontProvider,
 };
-use skia_safe::{Canvas, Data, FontMgr, FontStyle, Paint};
+use skia_safe::{Canvas, Data, Font, FontMgr, FontStyle, Paint};
 
 use crate::RenderError;
 use crate::color::color4f;
@@ -51,6 +52,19 @@ impl Fonts {
         Ok(Self {
             collection: Some(collection),
         })
+    }
+
+    /// The bundled sans (Poppins Bold) at `px`, for labels drawn over pictures such as contact
+    /// sheet tags. `None` without fonts.
+    pub fn label_font(&self, px: f32) -> Option<Font> {
+        let mut collection = self.collection.clone()?;
+        let face = collection
+            .find_typefaces(&["Poppins"], FontStyle::bold())
+            .into_iter()
+            .next()?;
+        let mut font = Font::from_typeface(face, px);
+        font.set_edging(Edging::AntiAlias);
+        Some(font)
     }
 
     /// The box's text laid out to its width, in layout units; `paint` overrides the colour

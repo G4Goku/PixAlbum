@@ -12,9 +12,9 @@ use album_jobs::JobState;
 use album_library::OPS_HELP;
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
 use rmcp::model::{
-    Implementation, ListResourcesResult, PaginatedRequestParams, ReadResourceRequestParams,
-    ReadResourceResponse, ReadResourceResult, Resource, ResourceContents, ServerCapabilities,
-    ServerConfig,
+    CallToolResult, ContentBlock, Implementation, ListResourcesResult, PaginatedRequestParams,
+    ReadResourceRequestParams, ReadResourceResponse, ReadResourceResult, Resource,
+    ResourceContents, ServerCapabilities, ServerConfig,
 };
 use rmcp::service::RequestContext;
 use rmcp::{ErrorData, RoleServer, ServerHandler, schemars, tool, tool_handler, tool_router};
@@ -25,7 +25,7 @@ use crate::deliver::{DeliverArgs, deliver};
 use crate::design::{self, BuildArgs, EditArgs};
 use crate::host::Host;
 use crate::text::{self, photo_id};
-use crate::view::{ViewArgs, view};
+use crate::view::{ViewArgs, Viewed, base64, view};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const MAX_WAIT: Duration = Duration::from_secs(20);
@@ -35,7 +35,7 @@ const FILTER_URI: &str = "pixalbum://help/filter";
 #[derive(Debug, Default, Deserialize, schemars::JsonSchema)]
 #[schemars(crate = "rmcp::schemars")]
 pub(crate) struct StatusArgs {
-    /// Seconds to wait for running jobs to finish first (max 20).
+    /// Seconds to wait for running jobs first (max 20).
     pub wait_s: Option<u32>,
 }
 
@@ -61,7 +61,7 @@ pub(crate) struct PhotosArgs {
 pub(crate) struct MarkArgs {
     /// Photo ids, e.g. ["p0412", "p0415"].
     pub ids: Option<Vec<String>>,
-    /// Or a filter: marks every matching photo.
+    /// Or a filter: marks every match.
     #[serde(rename = "where")]
     pub filter: Option<String>,
     /// 0-5 stars; 0 clears.
@@ -70,7 +70,7 @@ pub(crate) struct MarkArgs {
     pub flag: Option<String>,
     /// red, yellow, green, blue, purple or none.
     pub label: Option<String>,
-    /// true: undo the last change to marks (made here or in the app) instead.
+    /// true: undo the last change to marks instead.
     pub undo: Option<bool>,
 }
 
@@ -195,9 +195,7 @@ impl Tools {
         blocking(move || deliver(host.as_ref(), args)).await
     }
 
-    #[tool(
-        description = "Auto Build an album from photos: new=name (preset, style, event) or rebuild one. Replies with its outline."
-    )]
+    #[tool(description = "Auto Build a new album or rebuild one; replies with its outline.")]
     pub(crate) async fn build(
         &self,
         Parameters(args): Parameters<BuildArgs>,
@@ -211,7 +209,7 @@ impl Tools {
     }
 
     #[tool(
-        description = "Change an album's spreads with ops (swap, replace, add, remove, layout, text, background, move, insert, delete, style, undo); one undo step, live in the app."
+        description = "Change an album's spreads with ops (swap, replace, add, remove, layout, text, background, move, insert, delete, style); one undo step, live in the app."
     )]
     pub(crate) async fn edit(
         &self,
@@ -221,13 +219,29 @@ impl Tools {
         blocking(move || design::edit(host.as_ref(), args)).await
     }
 
-    #[tool(description = "An album as a text outline: each spread's chapter, photo ids and text.")]
+    #[tool(
+        description = "An album as a text outline, or a contact sheet image of its spreads or of photos."
+    )]
     pub(crate) async fn view(
         &self,
         Parameters(args): Parameters<ViewArgs>,
-    ) -> Result<String, String> {
+    ) -> Result<CallToolResult, String> {
         let host = Arc::clone(&self.host);
-        blocking(move || view(host.as_ref(), args)).await
+        let viewed = blocking(move || {
+            let catalog = match args.filter {
+                Some(_) => Some(open_project(host.as_ref())?),
+                None => None,
+            };
+            view(host.as_ref(), catalog.as_ref(), args)
+        })
+        .await?;
+        Ok(CallToolResult::success(match viewed {
+            Viewed::Outline(text) => vec![ContentBlock::text(text)],
+            Viewed::Sheet { jpeg, legend } => vec![
+                ContentBlock::image(base64(&jpeg), "image/jpeg"),
+                ContentBlock::text(legend),
+            ],
+        }))
     }
 }
 

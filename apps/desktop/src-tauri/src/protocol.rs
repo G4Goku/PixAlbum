@@ -59,7 +59,7 @@ pub fn respond(app: &AppHandle, request: &Request<Vec<u8>>) -> Response<Vec<u8>>
     for (i, image) in images.iter().enumerate() {
         let bytes = fs::read(cache_path(state.cache_dir(), &fp, *image));
         if bytes.is_err() && i == 0 && should_exist(kind, made) {
-            make_again(app, &state, id);
+            make_again(app, &state, &[id]);
         }
         if let Ok(bytes) = bytes {
             // A photo's images never change (the cache is keyed by its content), so the one
@@ -89,17 +89,17 @@ fn should_exist(kind: &str, state: u8) -> bool {
     }
 }
 
-/// The cache file was deleted (by hand, or by a disk clean-up): queue the photo again and tell
-/// the UI, which lists again and so asks for the image once it is remade.
-fn make_again(app: &AppHandle, state: &AppState, id: i64) {
+/// The cache file was deleted (by hand, or by a disk clean-up): queue the photos again and tell
+/// the UI, which lists again and so asks for the images once they are remade.
+pub(crate) fn make_again(app: &AppHandle, state: &AppState, ids: &[i64]) {
     let event = {
         let guard = state.project();
         let Some(project) = guard.as_ref() else {
             return;
         };
         let catalog = project.catalog();
-        if let Err(err) = set_preview_state(catalog.conn(), &[id], 0) {
-            tracing::warn!(%err, id, "cannot queue a deleted preview again");
+        if let Err(err) = set_preview_state(catalog.conn(), ids, 0) {
+            tracing::warn!(%err, ?ids, "cannot queue a deleted preview again");
             return;
         }
         LibraryChangedEvent {
@@ -107,7 +107,7 @@ fn make_again(app: &AppHandle, state: &AppState, id: i64) {
             photo_count: catalog.photo_count().unwrap_or(0),
         }
     };
-    tracing::info!(id, "cached image was deleted; making it again");
+    tracing::info!(?ids, "cached images were deleted; making them again");
     state.previews().ensure();
     if let Err(err) = event.emit(app) {
         tracing::warn!(%err, "could not tell the UI about a preview to remake");

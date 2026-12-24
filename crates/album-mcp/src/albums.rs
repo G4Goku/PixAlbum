@@ -54,6 +54,15 @@ pub(crate) fn pick<'a>(
 
 /// Spread numbers from `1-10,12` (sorted, once each); empty or `all` means all.
 pub(crate) fn parse_range(text: Option<&str>, count: u32) -> Result<Vec<u32>, String> {
+    parse_numbers(text, count, "Spreads")
+}
+
+/// Like `parse_range`, for numbered items such as photos in a list: `what` names them.
+pub(crate) fn parse_numbers(
+    text: Option<&str>,
+    count: u32,
+    what: &str,
+) -> Result<Vec<u32>, String> {
     let text = text.map(str::trim).unwrap_or_default();
     if text.is_empty() || text.eq_ignore_ascii_case("all") {
         return Ok(Vec::new());
@@ -66,7 +75,7 @@ pub(crate) fn parse_range(text: Option<&str>, count: u32) -> Result<Vec<u32>, St
             .parse()
             .map_err(|_| bad())?;
         if n == 0 || n > count {
-            return Err(format!("Spreads are 1 to {count}; {n} is not one."));
+            return Err(format!("{what} are 1 to {count}; {n} is not one."));
         }
         Ok(n)
     };

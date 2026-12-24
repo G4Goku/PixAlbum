@@ -10,7 +10,8 @@ use album_core::{Error, IpcError};
 use album_doc::{Album, NewAlbum, Preset};
 use album_jobs::JobProgress;
 use album_mcp::{
-    AlbumBrief, Changed, Checked, Host, Marked, McpConfig, OpenProject, Running, Started, Work,
+    AlbumBrief, Changed, Checked, Host, Marked, McpConfig, OpenProject, Running, Sheet, SheetOf,
+    Started, Work,
 };
 use serde::Serialize;
 use specta::Type;
@@ -19,7 +20,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::commands::marks::{self, Source};
 use crate::state::AppState;
-use crate::{deliver, design};
+use crate::{deliver, design, sheet};
 
 /// What Settings shows about the connection to Claude Code.
 #[derive(Debug, Clone, Serialize, Type)]
@@ -221,5 +222,9 @@ impl Host for AppHost {
 
     fn undo_album(&self, id: &str, redo: bool) -> Result<Changed, String> {
         design::undo(&self.0, &self.0.state::<AppState>(), id, redo)
+    }
+
+    fn sheet(&self, of: &SheetOf, width: u32) -> Result<Sheet, String> {
+        sheet::sheet(&self.0, of, width)
     }
 }

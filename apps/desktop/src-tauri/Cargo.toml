@@ -21,6 +21,7 @@ album-doc.workspace = true
 album-export.workspace = true
 album-library.workspace = true
 album-mcp.workspace = true
+album-render.workspace = true
 album-core.workspace = true
 album-jobs.workspace = true
 serde.workspace = true

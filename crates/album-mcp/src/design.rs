@@ -26,7 +26,7 @@ pub(crate) struct BuildArgs {
     pub new: Option<String>,
     /// Size id, e.g. square-12, sheet-12x36.
     pub preset: Option<String>,
-    /// e.g. royal-heritage, editorial, minimal-classic.
+    /// e.g. royal-heritage, editorial.
     pub style: Option<String>,
     /// e.g. wedding-kerala, birthday; default other.
     pub event: Option<String>,
@@ -42,10 +42,10 @@ pub(crate) struct BuildArgs {
     pub blueprint: Option<String>,
     /// Title spread text; default: kept, else the album name; "" for none.
     pub title: Option<String>,
-    /// Line under the title; default: kept, else the first photo's day.
+    /// Line under the title; default: kept, else the first day.
     pub subtitle: Option<String>,
     pub seed: Option<u64>,
-    /// true: rebuild an album that has photos (undo brings them back).
+    /// true: rebuild an album that has photos.
     pub confirm: Option<bool>,
 }
 

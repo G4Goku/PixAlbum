@@ -6,6 +6,7 @@ mod design;
 mod events;
 mod mcp;
 mod protocol;
+mod sheet;
 mod splash;
 mod state;
 

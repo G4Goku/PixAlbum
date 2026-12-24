@@ -1,23 +1,16 @@
 use album_catalog::Catalog;
 
 use super::*;
-use crate::design::{BuildArgs, build};
+use crate::design::{BuildArgs, EditArgs, build, edit};
 use crate::fake::FakeHost;
 
-fn view_of(host: &FakeHost, album: Option<&str>, spreads: Option<&str>) -> Result<String, String> {
-    view(
-        host,
-        ViewArgs {
-            album: album.map(str::to_owned),
-            spreads: spreads.map(str::to_owned),
-        },
-    )
+fn catalog(host: &FakeHost) -> Catalog {
+    Catalog::open(&host.project.as_ref().unwrap().catalog).unwrap()
 }
 
-#[test]
-fn outlines_an_album_without_opening_it() {
+/// A 12 × 12 album "Anu & Rahul" built from the wedding photos, then closed in the app.
+fn with_album() -> std::sync::Arc<FakeHost> {
     let host = FakeHost::wedding();
-    let catalog = Catalog::open(&host.project.as_ref().unwrap().catalog).unwrap();
     let args = BuildArgs {
         new: Some("Anu & Rahul".into()),
         preset: Some("square-12".into()),
@@ -25,10 +18,41 @@ fn outlines_an_album_without_opening_it() {
         photos: Some("not_rejected".into()),
         ..BuildArgs::default()
     };
-    build(host.as_ref(), &catalog, args).unwrap();
+    build(host.as_ref(), &catalog(&host), args).unwrap();
     *host.open.lock().unwrap() = None;
+    host
+}
 
-    let text = view_of(&host, Some("Anu & Rahul"), Some("2")).unwrap();
+fn args(album: Option<&str>, spreads: Option<&str>, mode: Option<&str>) -> ViewArgs {
+    ViewArgs {
+        album: album.map(str::to_owned),
+        spreads: spreads.map(str::to_owned),
+        mode: mode.map(str::to_owned),
+        ..ViewArgs::default()
+    }
+}
+
+fn outline_of(host: &FakeHost, args: ViewArgs) -> Result<String, String> {
+    match view(host, None, args)? {
+        Viewed::Outline(text) => Ok(text),
+        other => panic!("not an outline: {other:?}"),
+    }
+}
+
+fn legend_of(viewed: Viewed) -> String {
+    match viewed {
+        Viewed::Sheet { jpeg, legend } => {
+            assert_eq!(&jpeg[..2], &[0xFF, 0xD8]);
+            legend
+        }
+        other => panic!("not a sheet: {other:?}"),
+    }
+}
+
+#[test]
+fn outlines_an_album_without_opening_it() {
+    let host = with_album();
+    let text = outline_of(&host, args(Some("Anu & Rahul"), Some("2"), None)).unwrap();
     assert!(
         text.starts_with("album b1 Anu & Rahul · square-12 · editorial · "),
         "{text}"
@@ -37,8 +61,112 @@ fn outlines_an_album_without_opening_it() {
     assert!(text.lines().nth(1).unwrap().starts_with("s2 "), "{text}");
     assert!(host.open.lock().unwrap().is_none(), "view does not open it");
 
-    let why = view_of(&host, None, Some("9")).unwrap_err();
+    let why = outline_of(&host, args(None, Some("9"), None)).unwrap_err();
     assert!(why.contains("Spreads are 1 to"), "{why}");
-    let why = view_of(&host, Some("Reception"), None).unwrap_err();
+    let why = outline_of(&host, args(Some("Reception"), None, None)).unwrap_err();
     assert!(why.starts_with("No album \"Reception\""), "{why}");
+    let why = view(host.as_ref(), None, args(None, None, Some("film"))).unwrap_err();
+    assert_eq!(why, "mode is outline or sheet, not \"film\".");
+}
+
+#[test]
+fn a_sheet_of_spreads_says_what_it_holds_and_what_is_next() {
+    let host = with_album();
+    let ops = vec!["insert 2".into(); 4];
+    edit(
+        host.as_ref(),
+        EditArgs {
+            ops,
+            ..EditArgs::default()
+        },
+    )
+    .unwrap();
+    let total = host.album("b1").unwrap().spreads.len();
+    assert!(total > 4, "{total} spreads");
+
+    let viewed = view(host.as_ref(), None, args(None, None, Some("sheet"))).unwrap();
+    let legend = legend_of(viewed);
+    assert_eq!(
+        legend,
+        format!(
+            "Anu & Rahul spreads 1-4 of {total} · 1024×600 px · tags are photo ids · more: spreads=5-{total}"
+        )
+    );
+    let viewed = view(host.as_ref(), None, args(None, Some("2,4"), Some("sheet"))).unwrap();
+    assert_eq!(
+        legend_of(viewed),
+        format!("Anu & Rahul spreads 2,4 of {total} · 1024×600 px · tags are photo ids")
+    );
+    let sheets = host.sheets.lock().unwrap();
+    let SheetOf::Spreads { spreads, album } = &sheets[1].0 else {
+        panic!("{:?}", sheets[1]);
+    };
+    assert_eq!(
+        (spreads.as_slice(), album.id.as_str()),
+        ([1, 3].as_slice(), "b1")
+    );
+    assert_eq!(sheets[1].1, 1024);
+}
+
+#[test]
+fn a_sheet_of_photos_from_a_filter() {
+    let host = with_album();
+    let catalog = catalog(&host);
+    let photos = |filter: &str, spreads: Option<&str>| {
+        let args = ViewArgs {
+            filter: Some(filter.into()),
+            spreads: spreads.map(str::to_owned),
+            width: Some(1568),
+            ..ViewArgs::default()
+        };
+        view(host.as_ref(), Some(&catalog), args)
+    };
+    let legend = legend_of(photos("rating>=3", None).unwrap());
+    assert_eq!(
+        legend,
+        "photos 1-2 of 2 where rating>=3, by time · 1568×600 px · tags are photo ids"
+    );
+    assert_eq!(
+        host.sheets.lock().unwrap()[0],
+        (
+            SheetOf::Photos(vec![(4, "f4".into()), (2, "f2".into())]),
+            1568
+        )
+    );
+    let legend = legend_of(photos("rating>=3", Some("2")).unwrap());
+    assert!(legend.starts_with("photos 2 of 2 where"), "{legend}");
+
+    let why = photos("rating>=3", Some("5")).unwrap_err();
+    assert_eq!(why, "Photos are 1 to 2; 5 is not one.");
+    let why = photos("keyword:cake", None).unwrap_err();
+    assert_eq!(why, "No photos match \"keyword:cake\".");
+}
+
+#[test]
+fn the_legend_says_when_previews_are_still_coming() {
+    let drawn = Sheet {
+        jpeg: Vec::new(),
+        width: 1024,
+        height: 600,
+        shown: 2,
+        missing: 1,
+    };
+    assert_eq!(
+        legend("photos", "of 2 where flag:pick, by time", &[1, 2], &drawn),
+        "photos 1-2 of 2 where flag:pick, by time · 1024×600 px · tags are photo ids · 1 photo without a preview yet, left blank: being made, view again shortly"
+    );
+}
+
+#[test]
+fn base64_as_rfc_4648_writes_it() {
+    for (plain, coded) in [
+        ("", ""),
+        ("f", "Zg=="),
+        ("fo", "Zm8="),
+        ("foo", "Zm9v"),
+        ("foobar", "Zm9vYmFy"),
+    ] {
+        assert_eq!(base64(plain.as_bytes()), coded);
+    }
+    assert_eq!(base64(&[0xFF, 0xD8, 0xFF]), "/9j/");
 }

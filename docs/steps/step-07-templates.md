@@ -90,7 +90,7 @@ Result: an `Album` and warnings (low PPI). Every included photo is used once; th
   - Walkthrough on a scratch project (80 photos with EXIF times in three events, 12 × 12 Royal Heritage, Kerala blueprint). The wizard previewed 80 photos → 16 spreads in 6 chapters. The album came out as previewed: title "Anjali & Rahul" / "20 December 2026" in Playfair Display and Lora, every photo placed once, the blueprint's six chapters, heroes opening them, one undo step. In the editor the title spread draws in the style's fonts. Ctrl+Z gave back the one-spread album, redo the build. The palette's "Rebuild spreads…" made a variation as a second undo step, keeping the title. App data restored, originals unchanged.
   - Fixed during it: chapter names cut off in the preview; the album name running under the header buttons; textured and gradient backgrounds showing white in the spread grid; a rebuild with the names left empty replaced the title with the album name (it now keeps the title spread's text and says so).
 - [ ] 6 Re-flow (after the MVP)
-- [ ] 7 MCP build, edit, view (two commits):
+- [x] 7 MCP build, edit, view (two commits):
   - [x] (a) build, edit, outline view and live UI.
     - `album-library`: `design_ops.rs` (op syntax, `OPS_HELP`) and `design.rs` + `design_photos.rs` (`design_edits`: each op applied to a scratch copy before the next is worked out, all or nothing, one undo step).
     - `album-mcp`: `albums.rs` (album and range picking, shared with `deliver`), `design.rs` (`build`, `edit`), `outline.rs`, `view.rs`. Also the `pixalbum://help/ops` and `help/filter` resources, and lean schemas (no `$schema`, formats or null types), so the seven definitions stay ≤ 1,150 tokens.
@@ -105,7 +105,12 @@ Result: an `Album` and warnings (low PPI). Every included photo is used once; th
       - a rebuild with confirm kept the title.
     - Fixed during it: the editor's fallback when its spread is gone recursed until the stack overflowed. After that the window stopped following changes. A rebuild did this every time; in the app, undoing the open spread's creation did it too. The spread is now set before the selection.
     - App data restored, originals unchanged.
-  - [ ] (b) contact sheets (`view mode=sheet`, `where=`).
+  - [x] (b) contact sheets (`view mode=sheet`, `where=`).
+    - `album-render` `sheet.rs`: the layout (spreads in 1–3 columns, photos in squares of about 170 px, at most 1568 px a side and 1.15 MP), the spread sheet (numbers, photo id tags), the photo grid, JPEG out.
+    - App `sheet.rs`: images from the preview cache (thumbnail or preview by drawn size), fonts as export loads them; photos without a cached preview are queued again, as the Library grid does.
+    - `view`: `mode=sheet`, `where`, `width`; image content plus a one-line legend (what it holds, `more: spreads=…`, previews still coming). Definitions still ≤ 1,150 tokens (a few descriptions shortened).
+    - Tests: 4 new Rust tests in `album-render` (sizes on all 21 presets, a spread on a sheet matches `render_spread` by SSIM, tags cover small boxes, JPEG) and 2 in `album-mcp`.
+    - Walkthrough (80 photos): 16 spreads of 12 × 12 in two sheets of 8 (1024 × 1120, ~350 ms); the photo grid (36 a sheet at 1568, next page by `spreads=37-80`); a 12 × 36 album, 3 a sheet. Previews the app had not made yet came back blank with a note, were queued, and showed on the next call. App data restored, originals unchanged.
 - [ ] 8 Check
 - Faces: moved to Step 8 (owner: compact app first).
 

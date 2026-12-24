@@ -80,6 +80,29 @@ pub struct Changed {
     pub opened: bool,
 }
 
+/// What a contact sheet shows.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SheetOf {
+    /// Spreads of an album, by index from 0, each photo tagged with its id.
+    Spreads {
+        album: Box<Album>,
+        spreads: Vec<usize>,
+    },
+    /// Photos by id and fingerprint, in a grid.
+    Photos(Vec<(u32, String)>),
+}
+
+/// A contact sheet: one JPEG holding the first `shown` of the items asked for. `missing` photos
+/// had no cached preview yet (they are queued to be made) and are left out of the picture.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Sheet {
+    pub jpeg: Vec<u8>,
+    pub width: u32,
+    pub height: u32,
+    pub shown: usize,
+    pub missing: usize,
+}
+
 /// Works out a change from the album as it is, the project's catalog and the saved layouts.
 pub type Work<'a> = dyn FnMut(&Album, &Catalog, &[LayoutSpec]) -> Result<Change, String> + 'a;
 
@@ -124,4 +147,8 @@ pub trait Host: Send + Sync + 'static {
 
     /// Undoes (or redoes) the album's last change, made here or in the app.
     fn undo_album(&self, id: &str, redo: bool) -> Result<Changed, String>;
+
+    /// Draws a contact sheet `width` px wide (512–1568) from the cached previews, as many of the
+    /// items as fit within what Claude reads unscaled.
+    fn sheet(&self, of: &SheetOf, width: u32) -> Result<Sheet, String>;
 }

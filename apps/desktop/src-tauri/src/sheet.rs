@@ -1,0 +1,166 @@
+//! Contact sheets for Claude's `view`: spreads or photos drawn from the preview cache with
+//! `album_render`'s sheets, each photo tagged with its id, as one JPEG. Nothing is decoded from
+//! the originals: a photo without cached images is left out of the picture.
+
+use std::collections::HashMap;
+use std::fs;
+use std::path::Path;
+
+use album_catalog::fingerprints;
+use album_doc::{Album, Background, Element};
+use album_library::{CachedImage, cache_path};
+use album_mcp::{Sheet, SheetOf, photo_id};
+use album_render::{
+    Fonts, Image, Images, decode, encode_jpeg, photo_layout, photo_sheet, spread_layout,
+    spread_sheet,
+};
+use tauri::{AppHandle, Manager};
+
+use crate::commands::export::fonts_dir;
+use crate::protocol::make_again;
+use crate::state::AppState;
+
+const QUALITY: u32 = 80;
+/// A photo drawn at most this many px (its frame's long side times the crop's zoom) takes the
+/// 256 px thumbnail; one drawn larger, the 2048 px preview.
+const THUMB_PX: f64 = 256.0;
+
+pub fn sheet(app: &AppHandle, of: &SheetOf, width: u32) -> Result<Sheet, String> {
+    let state = app.state::<AppState>();
+    let cache = state.cache_dir();
+    let fonts = fonts_dir(app)
+        .ok()
+        .and_then(|dir| Fonts::load(&dir).ok())
+        .unwrap_or_else(Fonts::none);
+    let tag = |id: u32| photo_id(i64::from(id));
+    let (drawn, layout, missing) = match of {
+        SheetOf::Spreads { album, spreads } => {
+            let layout = spread_layout(album, spreads.len(), width);
+            let shown = &spreads[..layout.shown()];
+            let mut wanted = drawn_sizes(album, shown, f64::from(layout.px_per_mm));
+            fill_fingerprints(&state, &mut wanted);
+            let images = Cached::read(cache, &wanted);
+            let drawn = spread_sheet(album, shown, &layout, &images, &fonts, Some(&tag));
+            (drawn, layout, images.missing)
+        }
+        SheetOf::Photos(photos) => {
+            let layout = photo_layout(photos.len(), width);
+            let shown = &photos[..layout.shown()];
+            let wanted = shown
+                .iter()
+                .map(|(id, fp)| (*id, (fp.clone(), 0.0)))
+                .collect();
+            let images = Cached::read(cache, &wanted);
+            let ids: Vec<u32> = shown.iter().map(|(id, _)| *id).collect();
+            let drawn = photo_sheet(&ids, &layout, &images, &fonts, &tag);
+            (drawn, layout, images.missing)
+        }
+    };
+    if !missing.is_empty() {
+        let ids: Vec<i64> = missing.iter().map(|&id| i64::from(id)).collect();
+        make_again(app, &state, &ids);
+    }
+    let image = drawn.map_err(|e| format!("Could not draw the sheet: {e}"))?;
+    let jpeg = encode_jpeg(&image, QUALITY).ok_or("Could not encode the sheet.")?;
+    Ok(Sheet {
+        jpeg,
+        width: layout.width as u32,
+        height: layout.height as u32,
+        shown: layout.shown(),
+        missing: missing.len(),
+    })
+}
+
+/// Each photo on the spreads: its fingerprint and the most pixels it is drawn across.
+fn drawn_sizes(album: &Album, spreads: &[usize], ppm: f64) -> HashMap<u32, (String, f64)> {
+    let mut wanted: HashMap<u32, (String, f64)> = HashMap::new();
+    let mut note = |id: u32, fp: &str, px: f64| {
+        let entry = wanted.entry(id).or_insert_with(|| (fp.to_owned(), 0.0));
+        entry.1 = entry.1.max(px);
+    };
+    let bleed = album.preset.spread_with_bleed();
+    for spread in spreads.iter().filter_map(|&i| album.spreads.get(i)) {
+        if let Background::Image { photo, crop, .. } = &spread.background {
+            note(
+                photo.id,
+                &photo.fp,
+                bleed.w.max(bleed.h) * ppm * crop.zoom.max(1.0),
+            );
+        }
+        for e in &spread.elements {
+            if let Element::Photo(f) = e
+                && let Some(photo) = &f.photo
+            {
+                let px = f.rect.w.max(f.rect.h) * ppm * f.crop.zoom.max(1.0);
+                note(photo.id, &photo.fp, px);
+            }
+        }
+    }
+    wanted
+}
+
+/// Photo references saved without a fingerprint get theirs from the catalog.
+fn fill_fingerprints(state: &AppState, wanted: &mut HashMap<u32, (String, f64)>) {
+    let missing: Vec<u32> = wanted
+        .iter()
+        .filter(|(_, (fp, _))| fp.is_empty())
+        .map(|(id, _)| *id)
+        .collect();
+    if missing.is_empty() {
+        return;
+    }
+    let project = state.project();
+    let Some(found) = project
+        .as_ref()
+        .and_then(|p| fingerprints(p.catalog().conn(), &missing).ok())
+    else {
+        return;
+    };
+    for (id, fp) in found {
+        if let Some(entry) = wanted.get_mut(&id) {
+            entry.0 = fp;
+        }
+    }
+}
+
+/// Photos read from the preview cache, decoded when drawn, and the ones with nothing cached.
+struct Cached {
+    images: HashMap<u32, Image>,
+    missing: Vec<u32>,
+}
+
+impl Cached {
+    fn read(cache: &Path, wanted: &HashMap<u32, (String, f64)>) -> Self {
+        let mut images = HashMap::new();
+        let mut missing = Vec::new();
+        for (&id, (fp, px)) in wanted {
+            if fp.is_empty() {
+                missing.push(id);
+                continue;
+            }
+            // Not the EXIF thumbnail: it may not be turned upright.
+            let order = if *px <= THUMB_PX {
+                [CachedImage::Thumb, CachedImage::Preview]
+            } else {
+                [CachedImage::Preview, CachedImage::Thumb]
+            };
+            let image = order
+                .iter()
+                .find_map(|&kind| fs::read(cache_path(cache, fp, kind)).ok())
+                .and_then(|bytes| decode(&bytes));
+            match image {
+                Some(image) => {
+                    images.insert(id, image);
+                }
+                None => missing.push(id),
+            }
+        }
+        Self { images, missing }
+    }
+}
+
+impl Images for Cached {
+    fn image(&self, photo: u32) -> Option<Image> {
+        self.images.get(&photo).cloned()
+    }
+}

@@ -8,7 +8,7 @@ Goal: Claude Code can cull, design, review and export albums through a handful o
 3. **Compact text tables, not pretty JSON.** Every list takes `fields`, `limit` (default 50, max 200) and `cursor`.
 4. **Summary first:** counts and the top problems; details only on request.
 5. **Batch everything:** `mark` and `edit` take many targets or operations in one call.
-6. **Images only on demand** via `view`: one contact sheet per call, 1024 px wide by default (≈ 1k tokens), 1568 px max.
+6. **Images only on demand** via `view`: one contact sheet per call, 1024 px wide by default, 1568 px max, and never over about 1.15 megapixels (what Claude reads without scaling it down; ≈ 1.5k tokens).
 7. **Long work is a job:** the call returns a job id at once; `status` long-polls (waits up to 20 s), so Claude does not spin.
 8. **Hard caps:** normal responses ≤ 2k tokens; absolute cap 8k (Claude Code warns above 10k). Bigger data is written to a file in the project and the path is returned.
 9. **State lives in the app:** the brief, style and decisions are stored in the project, so Claude never has to resend them.
@@ -33,7 +33,7 @@ Goal: Claude Code can cull, design, review and export albums through a handful o
 | `story` | Chapters: detect / list / set | `action`, … | ~200 |
 | `build` | Auto Build a new album (`new`=name with `preset`, `style`, `event`) or rebuild one (`confirm=true` over photos); the app opens it | `album`, `new`, `photos`, `stars`, `pacing`, `spreads`, `blueprint`, `title`, `subtitle`, `seed`, `confirm` | the outline, ≤ 25 tokens a spread |
 | `edit` | Batched spread ops, all or nothing, one undo step; `["undo"]`, `["redo"]`, `["help"]` alone | `album`, `ops[]`, `confirm` (delete) | the message and the touched spreads, ~50 |
-| `view` | Text outline; contact sheets of spreads or photos | `album`, `spreads`, `mode`, `where`, `width` | ≤ 25 tokens a spread, or 1 image |
+| `view` | Text outline, or `mode=sheet`: one JPEG of spreads (numbered, each photo tagged with its id); `where` = a grid of the photos a filter matches (`spreads` then numbers those photos) | `album`, `spreads`, `mode`, `where`, `width` | ≤ 25 tokens a spread, or 1 image + a one-line legend |
 | `deliver` | Preflight or export with the album's saved export settings (proofs later) | `action`, `album`, `range`, `dest` | issues table or job id, ≤ 400 tokens |
 
 ## Resources (read only when needed)
@@ -88,4 +88,5 @@ Built the album · made and opened in the app; undo takes the build back
 - Progress notifications where the client supports them; otherwise `status` long-polls.
 - Tool schemas are versioned: deprecate, never break.
 - Every change made through MCP shows up live in the UI and lands in the undo history. An album Claude builds or edits is opened in the app first (owner, 2026-12-24): the open one is saved and closed, the Design page shows the new one, and `AlbumChangedEvent` carries each change with "Claude Code: …" in the status line. `view` only reads.
+- Contact sheets (`album_render::sheet`): spreads in 1–3 columns, each at least 220 px tall where it can be, drawn as `render_spread` draws them (tested by SSIM); photos fitted whole in squares of about 170 px. Images come from the preview cache only (the 256 px thumbnail for photos drawn that small, else the 2048 px preview), never from the originals. The legend says what the sheet holds and how to ask for the rest (`Wedding spreads 1-8 of 16 · 1024×1120 px · tags are photo ids · more: spreads=9-16`); photos without a cached preview are left blank, queued to be made, and counted in the legend.
 - `edit` works every op out on a scratch copy of the album as the ops before it left it, then applies them all as one step; one op that cannot be done changes nothing, and the reply names it (`op 2 "background s9 #000000": No spread 9 …`).
