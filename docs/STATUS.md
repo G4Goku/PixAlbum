@@ -1,5 +1,5 @@
 # Status
-Current step: **Step 7: Templates & Auto Build** (`docs/steps/step-07-templates.md`), increments 0–1 of 9 done. Updated 2026-12-24.
+Current step: **Step 7: Templates & Auto Build** (`docs/steps/step-07-templates.md`), increments 0–1 of 8 done. Updated 2026-12-24.
 
 ## Done
 - Steps 0–5: research, plan, brand, shell; library, import, previews, marking, MCP; album documents and presets; spread editor with parity renderers (results in the step files).
@@ -7,8 +7,8 @@ Current step: **Step 7: Templates & Auto Build** (`docs/steps/step-07-templates.
 - Step 7.0–7.1: step file; `crates/album-layout` (template notation, geometry, style tokens for six styles, 153 seed layouts, review sheet).
 
 ## Next
-- Step 7.2: faces. `crates/album-ai` (YuNet on `ort`, proving it builds on Windows first), `pnpm models:fetch`, catalog migration 0002, the faces job, filter `faces>=N`, MCP field; public-domain test photos.
+- Step 7.2: smart crop and scoring in `album-layout` (face boxes as an optional input). Face detection moved to Step 8: compact, local app first (owner).
 
 ## Blockers / owner actions
-- Builds of `album-render` need `SKIA_BINARIES_URL` (see step-05 Notes). D: has about 8 GB free: run export tests and release builds with `CARGO_TARGET_DIR` on C:.
+- Builds of `album-render` need `SKIA_BINARIES_URL` (see step-05 Notes). Build output: one `target/` on D:, with slim debug info since 2026-12-24 (it had grown to 66 GB); `cargo clean` drops stale copies.
 - Owner: lab test print of the package in the PixAlbum folder (`Lab test print`). Before release: IJG and FreeType credits in the About box; trademark check for "PixAlbum".

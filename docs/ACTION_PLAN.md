@@ -109,7 +109,6 @@ Done when: 40 spreads at 12×36 / 300 DPI export in < 2 min, golden tests and Δ
 ## Step 7 — Templates & Auto Build (M3 = MVP)
 Goal: from selected photos to a full first draft in seconds. Details: [steps/step-07-templates.md](steps/step-07-templates.md).
 - [x] Template model (layout × style × metadata) + seed library (~150 layouts, 6 styles to start)
-- [ ] Face detection (YuNet) brought forward from Step 8 for smart crops
 - [ ] Layout scoring: crop loss, faces cut, faces in the gutter, balance, variety
 - [ ] Suggestions panel for the current spread, shuffle, save spread as template, template packs
 - [ ] Auto Build: timeline → chapters (time gaps) → spreads with pacing (airy / balanced / dense) and hero spreads
@@ -117,12 +116,13 @@ Goal: from selected photos to a full first draft in seconds. Details: [steps/ste
 - [ ] Re-flow an album to another size (parent albums)
 - [ ] MCP tools: `build`, `edit`, `view` (outline + contact sheet)
 
-Done when: 400 photos become a 30-spread draft in < 5 s, the test set has 0 faces cut or in the gutter, and designers keep ≥ 70 % of spreads in a blind review. Size: XL.
+Done when: 400 photos become a 30-spread draft in < 5 s, no photo is placed below half the print DPI, and designers keep ≥ 70 % of spreads in a blind review. Size: XL.
 
 ## Step 8 — Smart selection (M4)
 Goal: find the best photos and explain why, fully offline.
 - [ ] Model manager: download on demand, SHA-256 check, GPU (DirectML on Windows / CoreML on macOS) with CPU fallback
 - [ ] Technical scores: sharpness (whole photo and faces), exposure, noise
+- [ ] Face detection (YuNet) for face-safe crops and the face-in-gutter / face-cut preflight warnings (moved here from Step 7 to keep the app compact; done when the test set has 0 faces cut or in the gutter)
 - [ ] Faces: eyes open/closed, smile, face sharpness; emotion-aware rule (a kiss or embrace with closed eyes is not a reject)
 - [ ] Duplicates and bursts with a suggested best shot; survey view
 - [ ] Aesthetic score + a personal taste model that learns from your picks

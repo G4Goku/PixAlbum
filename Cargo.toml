@@ -68,9 +68,15 @@ unsafe_code = "deny"
 dbg_macro = "warn"
 todo = "warn"
 
+# Debug info is most of what a build writes to target/ (PDB files on Windows): our crates keep line
+# numbers for backtraces, dependencies keep none.
+[profile.dev]
+debug = "line-tables-only"
+
 # Dependencies build optimised even in dev: image work is unusable at opt-level 0.
 [profile.dev.package."*"]
 opt-level = 2
+debug = false
 
 # Image code is generic, so much of it is compiled into album-imaging itself: optimise that crate
 # too, or previews in `pnpm dev` are about ten times slower.
