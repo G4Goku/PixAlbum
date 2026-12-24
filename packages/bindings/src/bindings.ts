@@ -93,7 +93,7 @@ export const commands = {
 	/** The project's albums, last changed first. */
 	albumsList: (options?: InvokeOptions) => __TAURI_INVOKE<AlbumSummary_Serialize[]>("albums_list", undefined, options),
 	/** Creates an album in the open project and opens it. */
-	albumCreate: (spec: NewAlbum, options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_create", { spec }, options),
+	albumCreate: (spec: NewAlbum_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_create", { spec }, options),
 	/** Opens an album; the open one, if any, is saved and closed first. */
 	albumOpen: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_open", { id }, options),
 	/** The open album, or `null` when none is open. */
@@ -113,9 +113,9 @@ export const commands = {
 	/** Makes the open album match a version, as one step that Undo takes back. */
 	albumVersionRestore: (file: string, options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_version_restore", { file }, options),
 	/** Built-in print sizes, then the user's own. */
-	presetsList: (options?: InvokeOptions) => __TAURI_INVOKE<Preset[]>("presets_list", undefined, options),
+	presetsList: (options?: InvokeOptions) => __TAURI_INVOKE<Preset_Serialize[]>("presets_list", undefined, options),
 	/** Saves a size of the user's own (a new id when it has none of theirs) and returns it. */
-	presetSave: (preset: Preset, options?: InvokeOptions) => __TAURI_INVOKE<Preset>("preset_save", { preset }, options),
+	presetSave: (preset: Preset_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<Preset_Serialize>("preset_save", { preset }, options),
 	/** Deletes a size of the user's own. Albums keep their copy of it. */
 	presetDelete: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("preset_delete", { id }, options),
 	/** Event types and style families for the New album wizard. */
@@ -213,7 +213,7 @@ export type AlbumSummary_Deserialize = {
 	name: string,
 	event: string,
 	style: string,
-	preset: Preset,
+	preset: Preset_Deserialize,
 	spreads: number,
 	modifiedMs: number | null,
 	/**  Set when the file cannot be read; opening it recovers the latest version. */
@@ -226,7 +226,7 @@ export type AlbumSummary_Serialize = {
 	name: string,
 	event: string,
 	style: string,
-	preset: Preset,
+	preset: Preset_Serialize,
 	spreads: number,
 	modifiedMs: number | null,
 	/**  Set when the file cannot be read; opening it recovers the latest version. */
@@ -277,7 +277,7 @@ export type Album_Deserialize = {
 	/**  Style family id (`"minimal-classic"`); styles shape templates from Step 7. */
 	style: string,
 	/**  A full copy, so editing or deleting a preset never moves a designed album. */
-	preset: Preset,
+	preset: Preset_Deserialize,
 	spreads: Spread_Deserialize[],
 	/**  The id the next spread or element gets. */
 	nextId: number,
@@ -296,7 +296,7 @@ export type Album_Serialize = {
 	/**  Style family id (`"minimal-classic"`); styles shape templates from Step 7. */
 	style: string,
 	/**  A full copy, so editing or deleting a preset never moves a designed album. */
-	preset: Preset,
+	preset: Preset_Serialize,
 	spreads: Spread_Serialize[],
 	/**  The id the next spread or element gets. */
 	nextId: number,
@@ -645,11 +645,23 @@ export type NameMatch = {
 };
 
 /**  What a new album starts from. */
-export type NewAlbum = {
+export type NewAlbum = NewAlbum_Serialize | NewAlbum_Deserialize;
+
+/**  What a new album starts from. */
+export type NewAlbum_Deserialize = {
 	name: string,
 	event: string,
 	style: string,
-	preset: Preset,
+	preset: Preset_Deserialize,
+	spreads: number,
+};
+
+/**  What a new album starts from. */
+export type NewAlbum_Serialize = {
+	name: string,
+	event: string,
+	style: string,
+	preset: Preset_Serialize,
 	spreads: number,
 };
 
@@ -776,7 +788,17 @@ export type PhotoSort =
 /**  Import order. */
 "imported";
 
-export type Preset = {
+export type Preset = Preset_Serialize | Preset_Deserialize;
+
+export type PresetGroup = "square" | "portrait" | "landscape" | 
+/**  A-series paper sizes. */
+"paper" | 
+/**  Indian sheet albums (12×36 and friends). */
+"sheet" | "magazine" | 
+/**  Made by the user. */
+"custom";
+
+export type Preset_Deserialize = {
 	id: string,
 	name: string,
 	group: PresetGroup,
@@ -796,15 +818,37 @@ export type Preset = {
 	/**  Export file names: `{album}`, `{spread}` or `{page}`, with an optional width (`{spread:02}`). */
 	naming: string,
 	unit: Unit,
+	/**  The fewest spreads the print allows (a lab's limit), if it has one. Preflight warns. */
+	minSpreads?: number | null,
+	/**  The most spreads the print allows, if it has a limit. */
+	maxSpreads?: number | null,
 };
 
-export type PresetGroup = "square" | "portrait" | "landscape" | 
-/**  A-series paper sizes. */
-"paper" | 
-/**  Indian sheet albums (12×36 and friends). */
-"sheet" | "magazine" | 
-/**  Made by the user. */
-"custom";
+export type Preset_Serialize = {
+	id: string,
+	name: string,
+	group: PresetGroup,
+	binding: Binding,
+	/**  One page, trimmed. */
+	page: Size,
+	/**  2 for facing pages (books, sheets folding in the middle), 1 for single pages. */
+	pagesPerSpread: number,
+	bleedMm: number | null,
+	/**  Keep text and faces this far inside the trim. */
+	safeMm: number | null,
+	/**  Keep important content this far from the fold, on each side. */
+	gutterMm: number | null,
+	dpi: number,
+	color: ColorSpace,
+	file: FileFormat,
+	/**  Export file names: `{album}`, `{spread}` or `{page}`, with an optional width (`{spread:02}`). */
+	naming: string,
+	unit: Unit,
+	/**  The fewest spreads the print allows (a lab's limit), if it has one. Preflight warns. */
+	minSpreads?: number,
+	/**  The most spreads the print allows, if it has a limit. */
+	maxSpreads?: number,
+};
 
 /**  Previews and thumbnails of these photos are ready: the UI can swap in the real images. */
 export type PreviewsReadyEvent = {

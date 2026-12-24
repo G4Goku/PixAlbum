@@ -1,4 +1,4 @@
-import type { Preset } from "@pixalbum/bindings";
+import type { Preset_Serialize as Preset } from "@pixalbum/bindings";
 import { useMemo } from "react";
 import { type Area, spreadGuides } from "../../../lib/editor/guides";
 import type { View } from "../../../lib/editor/viewport";

@@ -1,5 +1,9 @@
 // The New album wizard: event, then size and spread count, then style and name.
-import type { EventType, NewAlbum, Preset } from "@pixalbum/bindings";
+import type {
+  EventType,
+  NewAlbum_Deserialize as NewAlbum,
+  Preset_Serialize as Preset,
+} from "@pixalbum/bindings";
 
 export const WIZARD_STEPS = ["event", "size", "style"] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number];

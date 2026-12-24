@@ -1,4 +1,4 @@
-import type { Preset } from "@pixalbum/bindings";
+import type { Preset_Serialize as Preset } from "@pixalbum/bindings";
 import { useState } from "react";
 import {
   BINDING_NAMES,

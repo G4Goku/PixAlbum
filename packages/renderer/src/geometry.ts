@@ -1,6 +1,6 @@
 /** Spread sizes and gradient lines; mirrors the Rust renderer. */
 
-import type { Preset } from "@pixalbum/bindings";
+import type { Preset_Serialize as Preset } from "@pixalbum/bindings";
 
 /** A number from the bindings (Rust f64 arrives as `number | null`). */
 export function num(v: number | null | undefined, fallback = 0): number {

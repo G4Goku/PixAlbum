@@ -1,4 +1,4 @@
-import type { EventType, Preset } from "@pixalbum/bindings";
+import type { EventType, Preset_Serialize as Preset } from "@pixalbum/bindings";
 import { describe, expect, it } from "vitest";
 import {
   albumName,

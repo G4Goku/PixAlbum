@@ -1,0 +1,410 @@
+use album_doc::{Crop, PhotoFrame, PhotoRef, Spread, TextBox, album_from_json};
+
+use super::*;
+
+/// 80 × 60 mm pages, two per spread, 3 mm bleed, 5 mm safe area, 4 mm gutter: the fold is at
+/// 80 mm and the gutter runs from 76 to 84.
+fn album(spreads: Vec<Spread>) -> Album {
+    let mut album = album_from_json(include_bytes!("../../../fixtures/render/album.json")).unwrap();
+    album.spreads = spreads;
+    album
+}
+
+fn spread(id: u32, elements: Vec<Element>) -> Spread {
+    Spread {
+        id,
+        background: Background::Color {
+            color: "#ffffff".into(),
+        },
+        elements,
+        template: None,
+        chapter: None,
+    }
+}
+
+fn rect(x: f64, y: f64, w: f64, h: f64) -> Rect {
+    Rect { x, y, w, h }
+}
+
+/// A 40 × 30 mm frame at (10, 10) showing photo `shows`.
+fn frame(id: u32, shows: u32) -> Element {
+    let mut f = PhotoFrame::new(id, rect(10.0, 10.0, 40.0, 30.0));
+    f.photo = photo(shows);
+    Element::Photo(f)
+}
+
+fn photo(id: u32) -> Option<PhotoRef> {
+    Some(PhotoRef {
+        id,
+        fp: String::new(),
+    })
+}
+
+fn background(id: u32) -> Background {
+    Background::Image {
+        photo: photo(id).unwrap(),
+        crop: Crop::default(),
+        opacity: 1.0,
+        color: "#ffffff".into(),
+    }
+}
+
+/// The ids of the elements with `problem`.
+fn elements_with(issues: Vec<Issue>, problem: Problem) -> Vec<u32> {
+    issues
+        .into_iter()
+        .filter(|i| i.problem == problem)
+        .map(|i| i.element.unwrap())
+        .collect()
+}
+
+fn text(id: u32, r: Rect) -> Element {
+    Element::Text(TextBox::new(id, r, "Anu & Rahul", "Lora", 18.0))
+}
+
+/// In a 40 × 30 mm frame: photo 1 (600 × 450) prints at 381 PPI, photo 2 (280 × 210) at 178,
+/// photo 3 (200 × 150) at 127. Photo 4 is missing.
+fn facts() -> HashMap<u32, PhotoFacts> {
+    let f = |width, height, missing| PhotoFacts {
+        width,
+        height,
+        missing,
+    };
+    HashMap::from([
+        (1, f(600, 450, false)),
+        (2, f(280, 210, false)),
+        (3, f(200, 150, false)),
+        (4, f(600, 450, true)),
+    ])
+}
+
+fn problems(issues: &[Issue]) -> Vec<(Level, Option<u32>, Option<u32>, Problem)> {
+    issues
+        .iter()
+        .map(|i| (i.level, i.spread, i.element, i.problem.clone()))
+        .collect()
+}
+
+#[test]
+fn a_clean_album_has_no_issues() {
+    let a = album(vec![spread(
+        1,
+        vec![frame(10, 1), text(11, rect(10.0, 45.0, 50.0, 8.0))],
+    )]);
+    assert_eq!(preflight(&a, 300, &facts()), vec![]);
+}
+
+#[test]
+fn missing_originals_are_errors() {
+    let mut s = spread(1, vec![frame(10, 4), frame(11, 9)]);
+    s.background = background(4);
+    let issues = preflight(&album(vec![s]), 300, &facts());
+    let missing: Vec<_> = issues
+        .iter()
+        .filter(|i| i.problem == Problem::Missing)
+        .map(|i| (i.level, i.element, i.photo))
+        .collect();
+    // The background first, then the frames; photo 9 is not in the library at all.
+    assert_eq!(
+        missing,
+        vec![
+            (Level::Error, None, Some(4)),
+            (Level::Error, Some(10), Some(4)),
+            (Level::Error, Some(11), Some(9))
+        ]
+    );
+}
+
+#[test]
+fn low_resolution_warns_below_two_thirds_and_stops_below_half() {
+    let mut zoomed = PhotoFrame::new(13, rect(10.0, 10.0, 40.0, 30.0));
+    zoomed.photo = photo(1);
+    zoomed.crop = Crop {
+        cx: 0.5,
+        cy: 0.5,
+        zoom: 2.5,
+    }; // 240 of photo 1's pixels across: 152 PPI
+    let a = album(vec![spread(
+        1,
+        vec![
+            frame(10, 1),
+            frame(11, 2),
+            frame(12, 3),
+            Element::Photo(zoomed),
+        ],
+    )]);
+    let low: Vec<_> = preflight(&a, 300, &facts())
+        .into_iter()
+        .filter_map(|i| match i.problem {
+            Problem::LowResolution { ppi, dpi } => {
+                Some((i.element.unwrap(), i.level, ppi.round(), dpi))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        low,
+        vec![
+            (11, Level::Warning, 178.0, 300),
+            (12, Level::Error, 127.0, 300),
+            (13, Level::Warning, 152.0, 300)
+        ]
+    );
+    // At 190 DPI every one of them is fine.
+    assert!(
+        preflight(&a, 190, &facts())
+            .iter()
+            .all(|i| !matches!(i.problem, Problem::LowResolution { .. }))
+    );
+    // Exactly two thirds is enough: photo 2 gives 200 PPI in a 35.56 mm wide frame.
+    let mut exact = PhotoFrame::new(20, rect(10.0, 10.0, 35.56, 26.67));
+    exact.photo = photo(2);
+    assert_eq!(
+        preflight(
+            &album(vec![spread(1, vec![Element::Photo(exact)])]),
+            300,
+            &facts()
+        ),
+        vec![]
+    );
+}
+
+#[test]
+fn empty_frames_warn_unless_hidden() {
+    let mut hidden = PhotoFrame::new(11, rect(60.0, 10.0, 10.0, 10.0));
+    hidden.hidden = true;
+    let a = album(vec![spread(
+        1,
+        vec![
+            Element::Photo(PhotoFrame::new(10, rect(10.0, 10.0, 20.0, 20.0))),
+            Element::Photo(hidden),
+        ],
+    )]);
+    assert_eq!(
+        problems(&preflight(&a, 300, &facts())),
+        vec![(Level::Warning, Some(0), Some(10), Problem::EmptyFrame)]
+    );
+}
+
+#[test]
+fn text_past_the_safe_area_warns() {
+    let mut rotated = TextBox::new(13, rect(90.0, 20.0, 60.0, 10.0), "With love", "Lora", 18.0);
+    rotated.rotation = 30.0; // its top corner reaches above the trim
+    rotated.rect.y = 12.0;
+    let mut hidden = TextBox::new(14, rect(0.0, 0.0, 20.0, 5.0), "hidden", "Lora", 12.0);
+    hidden.hidden = true;
+    let blank = TextBox::new(15, rect(0.0, 0.0, 20.0, 5.0), "  ", "Lora", 12.0);
+    let a = album(vec![spread(
+        1,
+        vec![
+            text(10, rect(5.0, 5.0, 60.0, 50.0)), // exactly on the safe lines
+            text(11, rect(3.0, 20.0, 30.0, 10.0)), // 2 mm too far left
+            text(12, rect(100.0, 50.0, 40.0, 8.0)), // 3 mm too low
+            Element::Text(rotated),
+            Element::Text(hidden),
+            Element::Text(blank),
+        ],
+    )]);
+    assert_eq!(
+        elements_with(preflight(&a, 300, &facts()), Problem::OutsideSafeArea),
+        vec![11, 12, 13]
+    );
+}
+
+#[test]
+fn text_in_the_gutter_warns_on_two_page_spreads() {
+    let elements = vec![
+        text(10, rect(30.0, 20.0, 46.0, 10.0)), // ends where the gutter starts
+        text(11, rect(70.0, 20.0, 20.0, 10.0)), // across the fold
+        text(12, rect(83.0, 35.0, 20.0, 10.0)), // 1 mm into the right-hand gutter
+    ];
+    let a = album(vec![spread(1, elements.clone())]);
+    assert_eq!(
+        elements_with(preflight(&a, 300, &facts()), Problem::InGutter),
+        vec![11, 12]
+    );
+    // Single pages have no fold; a zero gutter checks nothing.
+    let mut single = album(vec![spread(1, elements.clone())]);
+    single.preset.pages_per_spread = 1;
+    single.preset.page.w = 160.0;
+    let mut none = album(vec![spread(1, elements)]);
+    none.preset.gutter_mm = 0.0;
+    for a in [single, none] {
+        assert_eq!(
+            elements_with(preflight(&a, 300, &facts()), Problem::InGutter),
+            Vec::<u32>::new()
+        );
+    }
+}
+
+#[test]
+fn photos_printed_more_than_once_warn_at_each_later_use() {
+    let mut s2 = spread(2, vec![frame(20, 1)]);
+    s2.background = background(1);
+    let mut hidden = PhotoFrame::new(21, rect(60.0, 10.0, 40.0, 30.0));
+    hidden.photo = photo(1);
+    hidden.hidden = true;
+    s2.elements.push(Element::Photo(hidden));
+    let a = album(vec![spread(1, vec![frame(10, 1), frame(11, 2)]), s2]);
+    let repeated: Vec<_> = preflight(&a, 300, &facts())
+        .into_iter()
+        .filter(|i| matches!(i.problem, Problem::Repeated { .. }))
+        .map(|i| (i.spread, i.element, i.problem))
+        .collect();
+    // The hidden frame does not print, so photo 1 prints three times.
+    assert_eq!(
+        repeated,
+        vec![
+            (Some(1), None, Problem::Repeated { uses: 3, first: 0 }),
+            (Some(1), Some(20), Problem::Repeated { uses: 3, first: 0 }),
+        ]
+    );
+}
+
+#[test]
+fn spread_count_outside_the_presets_limits_warns_first() {
+    let mut a = album(vec![
+        spread(
+            1,
+            vec![Element::Photo(PhotoFrame::new(
+                10,
+                rect(10.0, 10.0, 20.0, 20.0),
+            ))],
+        ),
+        spread(2, vec![]),
+    ]);
+    assert!(
+        preflight(&a, 300, &facts())
+            .iter()
+            .all(|i| !matches!(i.problem, Problem::SpreadCount { .. })),
+        "no limits set"
+    );
+    a.preset.min_spreads = Some(3);
+    a.preset.max_spreads = Some(10);
+    let issues = preflight(&a, 300, &facts());
+    assert_eq!(
+        issues[0].problem,
+        Problem::SpreadCount {
+            count: 2,
+            min: Some(3),
+            max: Some(10)
+        }
+    );
+    assert_eq!((issues[0].level, issues[0].spread), (Level::Warning, None));
+    assert_eq!(issues[1].problem, Problem::EmptyFrame);
+    a.preset.min_spreads = Some(2);
+    assert!(
+        preflight(&a, 300, &facts())
+            .iter()
+            .all(|i| !matches!(i.problem, Problem::SpreadCount { .. }))
+    );
+    a.preset.max_spreads = Some(1);
+    a.preset.min_spreads = None;
+    assert_eq!(
+        preflight(&a, 300, &facts())[0].problem,
+        Problem::SpreadCount {
+            count: 2,
+            min: None,
+            max: Some(1)
+        }
+    );
+}
+
+#[test]
+fn messages_say_where_and_what() {
+    let low = Issue {
+        level: Level::Error,
+        spread: Some(2),
+        element: Some(12),
+        photo: Some(3),
+        problem: Problem::LowResolution {
+            ppi: 127.4,
+            dpi: 300,
+        },
+    };
+    assert_eq!(
+        low.message(),
+        "Spread 3: photo 3 prints at 127 PPI, below the 300 DPI asked for"
+    );
+    let bg = Issue {
+        level: Level::Error,
+        spread: Some(0),
+        element: None,
+        photo: Some(4),
+        problem: Problem::Missing,
+    };
+    assert_eq!(
+        bg.message(),
+        "Spread 1, background: photo 4 is missing; relink it in the Library"
+    );
+    let rep = Issue {
+        level: Level::Warning,
+        spread: Some(1),
+        element: Some(20),
+        photo: Some(1),
+        problem: Problem::Repeated { uses: 3, first: 0 },
+    };
+    assert_eq!(
+        rep.message(),
+        "Spread 2: photo 1 is used 3 times (first on spread 1)"
+    );
+    let count = Issue {
+        level: Level::Warning,
+        spread: None,
+        element: None,
+        photo: None,
+        problem: Problem::SpreadCount {
+            count: 2,
+            min: Some(3),
+            max: None,
+        },
+    };
+    assert_eq!(
+        count.message(),
+        "The album has 2 spreads; the print takes at least 3"
+    );
+}
+
+#[test]
+fn issues_serialise_for_the_app() {
+    let low = Issue {
+        level: Level::Warning,
+        spread: Some(0),
+        element: Some(11),
+        photo: Some(2),
+        problem: Problem::LowResolution {
+            ppi: 190.5,
+            dpi: 300,
+        },
+    };
+    assert_eq!(
+        serde_json::to_value(&low).unwrap(),
+        serde_json::json!({"level": "warning", "spread": 0, "element": 11, "photo": 2, "problem": {"kind": "lowResolution", "ppi": 190.5, "dpi": 300}})
+    );
+    let empty = Issue {
+        level: Level::Warning,
+        spread: Some(0),
+        element: Some(10),
+        photo: None,
+        problem: Problem::EmptyFrame,
+    };
+    assert_eq!(
+        serde_json::to_value(&empty).unwrap()["problem"],
+        serde_json::json!({"kind": "emptyFrame"})
+    );
+}
+
+#[test]
+fn rotated_bounds() {
+    let b = bounds(rect(0.0, 0.0, 20.0, 10.0), 90.0);
+    assert!(
+        (b.x - 5.0).abs() < 1e-9
+            && (b.y + 5.0).abs() < 1e-9
+            && (b.w - 10.0).abs() < 1e-9
+            && (b.h - 20.0).abs() < 1e-9
+    );
+    assert_eq!(
+        bounds(rect(1.0, 2.0, 3.0, 4.0), 0.0),
+        rect(1.0, 2.0, 3.0, 4.0)
+    );
+}

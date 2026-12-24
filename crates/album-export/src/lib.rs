@@ -7,6 +7,7 @@ pub mod lab;
 pub mod layer;
 pub mod naming;
 pub mod output;
+pub mod preflight;
 pub mod profiles;
 pub mod resample;
 pub mod source;

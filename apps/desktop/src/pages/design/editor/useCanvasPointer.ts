@@ -1,4 +1,4 @@
-import type { Element_Serialize as Element, Preset } from "@pixalbum/bindings";
+import type { Element_Serialize as Element, Preset_Serialize as Preset } from "@pixalbum/bindings";
 import { type PointerEvent, type RefObject, useEffect, useRef } from "react";
 import { subject } from "../../../lib/editor/align";
 import { CLICK_SIZE, type DrawTool, newElement } from "../../../lib/editor/create";

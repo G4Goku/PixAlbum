@@ -1,6 +1,6 @@
 import type {
   Element_Serialize as Element,
-  Preset,
+  Preset_Serialize as Preset,
   Spread_Serialize as Spread,
 } from "@pixalbum/bindings";
 import {

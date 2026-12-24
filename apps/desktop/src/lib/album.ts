@@ -1,6 +1,6 @@
 // Album helpers for the Design page: sizes in the preset's unit, custom sizes, and spread
 // selection and moves. Pure, so they are tested without the app.
-import type { Binding, Preset, PresetGroup, Unit } from "@pixalbum/bindings";
+import type { Binding, Preset_Serialize as Preset, PresetGroup, Unit } from "@pixalbum/bindings";
 
 const MM_PER: Record<Unit, number> = { in: 25.4, mm: 1, cm: 10 };
 

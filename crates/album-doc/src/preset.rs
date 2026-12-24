@@ -33,6 +33,12 @@ pub struct Preset {
     /// Export file names: `{album}`, `{spread}` or `{page}`, with an optional width (`{spread:02}`).
     pub naming: String,
     pub unit: Unit,
+    /// The fewest spreads the print allows (a lab's limit), if it has one. Preflight warns.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_spreads: Option<u32>,
+    /// The most spreads the print allows, if it has a limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_spreads: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Type)]
@@ -158,6 +164,11 @@ impl Preset {
             && !(50..=100).contains(&quality)
         {
             return bad("JPEG quality is 50 to 100");
+        }
+        let limit_ok = |n: Option<u32>| n.is_none_or(|n| (1..=1000).contains(&n));
+        let (lo, hi) = (self.min_spreads, self.max_spreads);
+        if !limit_ok(lo) || !limit_ok(hi) || lo.zip(hi).is_some_and(|(lo, hi)| lo > hi) {
+            return bad("spread limits are 1 to 1,000, the fewest no more than the most");
         }
         if !(self.naming.contains("{spread") || self.naming.contains("{page")) {
             return bad("file names need {spread} or {page}, so each file gets its own name");

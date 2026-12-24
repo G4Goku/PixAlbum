@@ -1,4 +1,4 @@
-import type { Binding, Preset, Unit } from "@pixalbum/bindings";
+import type { Binding, Preset_Serialize as Preset, Unit } from "@pixalbum/bindings";
 import { type KeyboardEvent, useState } from "react";
 import { BINDING_NAMES, type CustomSize, checkCustomSize, customPreset } from "../../lib/album";
 import { useAlbum } from "../../store/album";

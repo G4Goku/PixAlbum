@@ -1,4 +1,4 @@
-import type { Preset } from "@pixalbum/bindings";
+import type { Preset_Serialize as Preset } from "@pixalbum/bindings";
 import { describe, expect, it } from "vitest";
 import {
   checkCustomSize,

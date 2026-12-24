@@ -5,8 +5,8 @@ import {
   commands,
   type Edit_Deserialize as Edit,
   events,
-  type NewAlbum,
-  type Preset,
+  type NewAlbum_Deserialize as NewAlbum,
+  type Preset_Serialize as Preset,
   type VersionInfo,
 } from "@pixalbum/bindings";
 import { create } from "zustand";

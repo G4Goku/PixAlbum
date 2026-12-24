@@ -1,6 +1,6 @@
 /** Print guides for a spread, in millimetres from the trim box's top-left. */
 
-import type { Preset } from "@pixalbum/bindings";
+import type { Preset_Serialize as Preset } from "@pixalbum/bindings";
 import { mm } from "../album";
 
 export interface Area {

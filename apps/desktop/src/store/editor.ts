@@ -3,7 +3,7 @@
  * and whether guides show. The album itself lives in `store/album.ts`.
  */
 
-import type { Preset } from "@pixalbum/bindings";
+import type { Preset_Serialize as Preset } from "@pixalbum/bindings";
 import { spreadBox } from "@pixalbum/renderer";
 import { useMemo } from "react";
 import { create } from "zustand";

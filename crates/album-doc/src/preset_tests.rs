@@ -119,6 +119,21 @@ fn check_rejects_impossible_settings() {
         ),
         (
             Preset {
+                min_spreads: Some(30),
+                max_spreads: Some(20),
+                ..ok.clone()
+            },
+            "spread limits",
+        ),
+        (
+            Preset {
+                max_spreads: Some(0),
+                ..ok.clone()
+            },
+            "spread limits",
+        ),
+        (
+            Preset {
                 name: " ".into(),
                 ..ok.clone()
             },
@@ -139,4 +154,18 @@ fn check_rejects_impossible_settings() {
         let err = preset.check().expect_err(expected).to_string();
         assert!(err.contains(expected), "{err:?} mentions {expected:?}");
     }
+}
+
+#[test]
+fn built_in_presets_set_no_spread_limits() {
+    assert!(
+        builtin_presets()
+            .iter()
+            .all(|p| p.min_spreads.is_none() && p.max_spreads.is_none())
+    );
+    let json = serde_json::to_string(&find("square-10")).unwrap();
+    assert!(
+        !json.contains("Spreads"),
+        "unset limits are left out of saved presets"
+    );
 }
