@@ -7,12 +7,12 @@ import {
   spreadAspect,
   spreadSize,
 } from "../../lib/album";
-import { type Draft, MAX_START_SPREADS } from "../../lib/albumWizard";
+import type { Draft } from "../../lib/albumWizard";
 import { useAlbum } from "../../store/album";
 import { CustomSizeForm } from "./CustomSizeForm";
 import { SpreadShape } from "./SpreadShape";
 
-/** Step 2: the print size (built-in or the user's own) and how many spreads to start with. */
+/** Step 2: the print size, built-in or the user's own. */
 export function WizardSize({
   draft,
   onChange,
@@ -25,19 +25,6 @@ export function WizardSize({
 
   return (
     <div className="flex flex-col gap-5">
-      <label className="flex items-center gap-3 text-sm">
-        <span className="font-medium">Spreads to start with</span>
-        <input
-          type="number"
-          min={1}
-          max={MAX_START_SPREADS}
-          value={Number.isNaN(draft.spreads) ? "" : draft.spreads}
-          onChange={(e) => onChange({ spreads: e.target.valueAsNumber })}
-          className="w-20 rounded-lg border border-line bg-canvas/60 px-3 py-1.5 text-ink tabular-nums"
-        />
-        <span className="text-dim text-xs">Add or remove spreads at any time.</span>
-      </label>
-
       {!presets && <p className="text-dim text-sm">Loading sizes…</p>}
       {presets &&
         groupPresets(presets).map(([group, list]) => (

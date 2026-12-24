@@ -1,5 +1,6 @@
 import type { ExportSettings, FileKind, ProfileChoice } from "@pixalbum/bindings";
 import { useEffect, useState } from "react";
+import { Choice, Field, Section } from "../../components/Choice";
 import {
   parseRange,
   profileName,
@@ -8,7 +9,6 @@ import {
   withKind,
 } from "../../lib/exportSettings";
 import { useExport } from "../../store/exportPage";
-import { Choice, Field, Section } from "./Choice";
 
 const input =
   "w-full rounded-lg border border-line bg-canvas px-2.5 py-1 text-ink text-sm outline-none focus:border-gold/70 disabled:opacity-40";

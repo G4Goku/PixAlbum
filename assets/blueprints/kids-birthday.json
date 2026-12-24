@@ -1,0 +1,17 @@
+{
+  "id": "kids-birthday",
+  "name": "Kids' birthday",
+  "events": ["birthday"],
+  "pacing": "balanced",
+  "title": {
+    "text": "{name} turns {age}",
+    "fields": [{ "key": "name", "label": "Name" }, { "key": "age", "label": "Age" }]
+  },
+  "chapters": [
+    { "title": "Details", "spreads": [1, 2] },
+    { "title": "Arrivals", "spreads": [1, 3] },
+    { "title": "Games", "spreads": [2, 4] },
+    { "title": "Cake", "spreads": [1, 3] },
+    { "title": "Family and friends", "spreads": [1, 3] }
+  ]
+}

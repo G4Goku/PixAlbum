@@ -1,9 +1,12 @@
 use std::collections::{HashMap, HashSet};
 
-use album_doc::{Album, Element, NewAlbum, builtin_presets};
+use album_doc::{Album, Element, NewAlbum, PhotoRef, builtin_presets};
 
 use super::*;
 use crate::{Region, styles_with_tokens};
+
+#[path = "build_plan_tests.rs"]
+mod plans;
 
 const MIN: i64 = 60 * 1000;
 
@@ -334,7 +337,10 @@ fn requests_it_cannot_meet_are_refused() {
     assert_eq!(err(&photos, Some(501)), BuildError::Spreads);
     assert_eq!(
         err(&photos, Some(11)),
-        BuildError::TooFewPhotos { photos: 10 }
+        BuildError::TooFewPhotos {
+            photos: 10,
+            most: 10
+        }
     );
     let mut tiny = photos.clone();
     for p in &mut tiny {

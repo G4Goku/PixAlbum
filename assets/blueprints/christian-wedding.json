@@ -1,0 +1,18 @@
+{
+  "id": "christian-wedding",
+  "name": "Christian wedding",
+  "events": ["wedding-christian"],
+  "pacing": "balanced",
+  "title": {
+    "text": "{bride} & {groom}",
+    "fields": [{ "key": "bride", "label": "Bride" }, { "key": "groom", "label": "Groom" }]
+  },
+  "chapters": [
+    { "title": "Getting ready", "spreads": [2, 4] },
+    { "title": "Church", "spreads": [2, 4] },
+    { "title": "Vows and rings", "spreads": [2, 4] },
+    { "title": "Family", "spreads": [1, 3] },
+    { "title": "Couple", "spreads": [2, 4] },
+    { "title": "Reception", "spreads": [2, 5] }
+  ]
+}

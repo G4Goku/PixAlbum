@@ -22,10 +22,11 @@ const events: EventType[] = [
 const preset = { id: "square-12", name: "12 × 12 square" } as Preset;
 
 describe("New album wizard", () => {
-  it("walks event, size, style", () => {
+  it("walks event, size, style, start", () => {
     expect(nextStep("event")).toBe("size");
     expect(nextStep("size")).toBe("style");
-    expect(nextStep("style")).toBeNull();
+    expect(nextStep("style")).toBe("start");
+    expect(nextStep("start")).toBeNull();
     expect(prevStep("size")).toBe("event");
     expect(prevStep("event")).toBeNull();
   });
@@ -34,10 +35,13 @@ describe("New album wizard", () => {
     expect(canContinue("event", EMPTY_DRAFT)).toBe(false);
     expect(canContinue("event", { ...EMPTY_DRAFT, event: "other" })).toBe(true);
     expect(canContinue("size", { ...EMPTY_DRAFT, preset })).toBe(true);
-    expect(canContinue("size", { ...EMPTY_DRAFT, preset, spreads: 0 })).toBe(false);
-    expect(canContinue("size", { ...EMPTY_DRAFT, preset, spreads: 2.5 })).toBe(false);
-    expect(canContinue("size", { ...EMPTY_DRAFT, preset, spreads: 101 })).toBe(false);
+    expect(canContinue("size", EMPTY_DRAFT)).toBe(false);
     expect(canContinue("style", { ...EMPTY_DRAFT, style: "editorial" })).toBe(true);
+    expect(canContinue("start", EMPTY_DRAFT)).toBe(true);
+    expect(canContinue("start", { ...EMPTY_DRAFT, spreads: 0 })).toBe(false);
+    expect(canContinue("start", { ...EMPTY_DRAFT, spreads: 2.5 })).toBe(false);
+    expect(canContinue("start", { ...EMPTY_DRAFT, spreads: 101 })).toBe(false);
+    expect(canContinue("start", { ...EMPTY_DRAFT, spreads: 0, start: "build" })).toBe(true);
   });
 
   it("names the album after the event until a name is typed", () => {
@@ -57,6 +61,8 @@ describe("New album wizard", () => {
       preset,
       spreads: DEFAULT_SPREADS,
     });
+    const built = toSpec({ ...draft, style: "playful", start: "build" }, events);
+    expect(built?.spreads).toBe(1);
   });
 
   it("filters events by name or group and keeps the groups in order", () => {

@@ -1,6 +1,7 @@
 //! Auto Build's first steps, in plain numbers: the order photos are laid out in, chapters at
 //! large time gaps, and how many spreads each chapter gets.
 
+use std::cmp::Reverse;
 use std::ops::Range;
 
 use crate::style::Density;
@@ -11,6 +12,16 @@ pub const MIN_BREAK_MS: i64 = 20 * 60 * 1000;
 const BREAK_FACTOR: i64 = 12;
 /// Chapters with fewer photos join a neighbour.
 pub const MIN_CHAPTER: usize = 6;
+/// A chapter split to follow a blueprint keeps at least this many photos on each side.
+const MIN_SPLIT: usize = 3;
+
+/// A chapter as a blueprint plans it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChapterPlan {
+    pub name: String,
+    /// The fewest and most spreads it takes when the pacing decides the length.
+    pub spreads: Option<(usize, usize)>,
+}
 
 /// Photos to lay out per spread for each pacing (the middle of its range).
 pub fn target(density: Density) -> f64 {
@@ -70,6 +81,33 @@ impl Chapters {
         c
     }
 
+    /// Like `split`, then fitted to `n` chapters as far as the shoot allows: joined across the
+    /// smallest gaps when there are more, split at the largest gaps inside chapters when there
+    /// are fewer (each part keeping `MIN_SPLIT` photos).
+    pub fn fit(times: &[Option<i64>], n: usize) -> Chapters {
+        let mut c = Chapters::split(times);
+        c.at_most(n);
+        while c.len() < n {
+            let best = c
+                .ranges
+                .iter()
+                .enumerate()
+                .flat_map(|(at, r)| {
+                    let cuts = r.start + MIN_SPLIT..=r.end.saturating_sub(MIN_SPLIT);
+                    cuts.filter_map(move |cut| Some((times[cut]? - times[cut - 1]?, at, cut)))
+                })
+                .max_by_key(|&(gap, _, cut)| (gap, Reverse(cut)));
+            let Some((gap, at, cut)) = best else {
+                break;
+            };
+            let end = c.ranges[at].end;
+            c.ranges[at].end = cut;
+            c.ranges.insert(at + 1, cut..end);
+            c.gaps.insert(at, gap);
+        }
+        c
+    }
+
     pub fn len(&self) -> usize {
         self.ranges.len()
     }
@@ -117,6 +155,19 @@ impl Chapters {
     pub fn sizes(&self) -> Vec<usize> {
         self.ranges.iter().map(Range::len).collect()
     }
+}
+
+/// Which of `plans` blueprint chapters each of `chapters` takes its name from: one each while
+/// they last, else spaced evenly from the first to the last.
+pub fn spaced(chapters: usize, plans: usize) -> Vec<usize> {
+    if chapters >= plans || chapters <= 1 {
+        return (0..chapters)
+            .map(|i| i.min(plans.saturating_sub(1)))
+            .collect();
+    }
+    (0..chapters)
+        .map(|i| (i * (plans - 1) + (chapters - 1) / 2) / (chapters - 1))
+        .collect()
 }
 
 /// Spreads per chapter when the album's length is up to the pacing: about `target` photos a

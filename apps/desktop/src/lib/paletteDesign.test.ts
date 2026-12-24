@@ -19,6 +19,8 @@ function actions(over: Partial<AlbumActions> = {}): AlbumActions {
     duplicate: vi.fn(),
     remove: vi.fn(),
     versions: vi.fn(),
+    autoBuild: vi.fn(),
+    rebuild: false,
     closeAlbum: vi.fn(),
     keys: true,
     ...over,
@@ -40,11 +42,23 @@ describe("Album palette commands", () => {
     expect(labels(a)).toEqual([
       "Undo: Added 1 spread",
       "Add spread",
+      "Auto Build album…",
       "Show versions",
       "Close Wedding",
       "New album",
       "Open Reception",
     ]);
+  });
+
+  it("offers Auto Build, as a rebuild once the album holds photos, not in the spread editor", () => {
+    const open = { id: "a1", name: "Wedding" };
+    const a = actions({ open, rebuild: true });
+    expect(labels(a)).toContain("Rebuild spreads…");
+    buildAlbumCommands(a)
+      .find((c) => c.id === "album.build")
+      ?.run();
+    expect(a.autoBuild).toHaveBeenCalled();
+    expect(labels(actions({ open, autoBuild: null })).some((l) => l.includes("Build"))).toBe(false);
   });
 
   it("offers duplicate and delete only with a selection", () => {

@@ -22,7 +22,7 @@ pub use cameras::{
     CameraInfo, MAX_OFFSET_MS, TimeShift, format_offset, list_cameras, match_moment,
     set_camera_offset,
 };
-pub use civil::format_ms;
+pub use civil::{format_day, format_ms};
 pub use db::{Catalog, SCHEMA_VERSION};
 pub use error::{CatalogError, Result};
 pub use files::{
@@ -38,8 +38,8 @@ pub use previews::{
 };
 pub use project::{BUNDLE_EXT, Project, ProjectInfo, folder_name, looks_cloud_synced};
 pub use query::{
-    LABELS, LayoutPhoto, PhotoColumns, PhotoInfo, PhotoSort, fingerprints, label_code,
-    layout_photos, list_photos, photo_info,
+    BuildRow, LABELS, LayoutPhoto, PhotoColumns, PhotoInfo, PhotoSort, build_photos, fingerprints,
+    label_code, layout_photos, list_photos, photo_info,
 };
 pub use recent::{RecentList, RecentProject};
 pub use rows::{LibraryCounts, PhotoPage, PhotoRow, library_counts, photo_rows};

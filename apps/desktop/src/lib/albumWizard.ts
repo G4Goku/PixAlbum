@@ -1,18 +1,22 @@
-// The New album wizard: event, then size and spread count, then style and name.
+// The New album wizard: event, then size, then style and name, then empty spreads or Auto Build.
 import type {
   EventType,
   NewAlbum_Deserialize as NewAlbum,
   Preset_Serialize as Preset,
 } from "@pixalbum/bindings";
 
-export const WIZARD_STEPS = ["event", "size", "style"] as const;
+export const WIZARD_STEPS = ["event", "size", "style", "start"] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number];
 
 export const STEP_TITLES: Record<WizardStep, string> = {
   event: "What is the event?",
   size: "Album size",
   style: "Style and name",
+  start: "How to start",
 };
+
+/** Empty spreads to design by hand, or Auto Build from the project's photos. */
+export type StartWith = "empty" | "build";
 
 /** The catalog's catch-all event. */
 export const OTHER_EVENT = "other";
@@ -27,6 +31,7 @@ export interface Draft {
   style: string | null;
   /** What the user typed; empty means the name follows the event. */
   name: string;
+  start: StartWith;
 }
 
 export const EMPTY_DRAFT: Draft = {
@@ -35,6 +40,7 @@ export const EMPTY_DRAFT: Draft = {
   spreads: DEFAULT_SPREADS,
   style: null,
   name: "",
+  start: "empty",
 };
 
 export function spreadsValid(n: number): boolean {
@@ -46,9 +52,11 @@ export function canContinue(step: WizardStep, draft: Draft): boolean {
     case "event":
       return draft.event !== null;
     case "size":
-      return draft.preset !== null && spreadsValid(draft.spreads);
+      return draft.preset !== null;
     case "style":
       return draft.style !== null;
+    case "start":
+      return draft.start === "build" || spreadsValid(draft.spreads);
   }
 }
 
@@ -68,7 +76,7 @@ export function albumName(draft: Draft, events: readonly EventType[]): string {
   return event ? `${event.name} album` : "New album";
 }
 
-/** The album to create, once every step is done. */
+/** The album to create, once every step is done. Auto Build starts from one spread it replaces. */
 export function toSpec(draft: Draft, events: readonly EventType[]): NewAlbum | null {
   if (!WIZARD_STEPS.every((s) => canContinue(s, draft))) return null;
   if (!draft.event || !draft.preset || !draft.style) return null;
@@ -77,7 +85,7 @@ export function toSpec(draft: Draft, events: readonly EventType[]): NewAlbum | n
     event: draft.event,
     style: draft.style,
     preset: draft.preset,
-    spreads: draft.spreads,
+    spreads: draft.start === "build" ? 1 : draft.spreads,
   };
 }
 

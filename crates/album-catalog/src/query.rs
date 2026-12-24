@@ -187,6 +187,48 @@ pub fn layout_photos(conn: &Connection, ids: &[u32]) -> Result<HashMap<u32, Layo
     Ok(found)
 }
 
+/// What Auto Build needs to know about a photo.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct BuildRow {
+    pub id: u32,
+    pub fp: String,
+    /// Upright size in pixels; 0 when unknown.
+    pub width: u32,
+    pub height: u32,
+    pub rating: u8,
+    pub pick: bool,
+    /// Capture time after camera sync.
+    pub taken_ms: Option<i64>,
+}
+
+/// The photos that pass `filter` (the filter language), by time, untimed ones last.
+pub fn build_photos(conn: &Connection, filter: &str) -> Result<Vec<BuildRow>> {
+    let f = filter::parse(filter)?;
+    let sql = format!(
+        "SELECT p.id, p.fp, p.width, p.height, p.orientation, p.rating, p.flag, p.taken_ms \
+         FROM photos p WHERE {} ORDER BY {}",
+        f.sql,
+        order_by(PhotoSort::Time, false)
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let mut rows = stmt.query(params_from_iter(f.params))?;
+    let mut out = Vec::new();
+    while let Some(r) = rows.next()? {
+        let id: i64 = r.get(0)?;
+        let (width, height) = upright(r.get(2)?, r.get(3)?, r.get(4)?);
+        out.push(BuildRow {
+            id: u32::try_from(id).map_err(|_| CatalogError::IdRange(id))?,
+            fp: r.get(1)?,
+            width,
+            height,
+            rating: r.get(5)?,
+            pick: r.get::<_, i8>(6)? == 1,
+            taken_ms: r.get(7)?,
+        });
+    }
+    Ok(out)
+}
+
 pub fn photo_info(conn: &Connection, id: u32) -> Result<Option<PhotoInfo>> {
     let info = conn
         .query_row(

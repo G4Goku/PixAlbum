@@ -14,7 +14,7 @@ import { dropTarget, insertPosition, moveChanges, selectRange, stepTarget } from
 import { errorMessage, inApp } from "../lib/app";
 import { useProject } from "./project";
 
-export type AlbumDialog = "wizard" | "versions";
+export type AlbumDialog = "wizard" | "versions" | "build";
 export type SelectHow = "only" | "toggle" | "range";
 
 /** Picks the selection after a change from the spread order before and after it. */

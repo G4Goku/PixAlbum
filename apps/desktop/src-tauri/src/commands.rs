@@ -3,6 +3,7 @@
 pub mod album_versions;
 pub mod albums;
 pub mod app;
+pub mod build;
 pub mod cameras;
 pub mod export;
 pub mod files;

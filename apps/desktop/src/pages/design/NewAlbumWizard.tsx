@@ -12,13 +12,20 @@ import {
   type WizardStep,
 } from "../../lib/albumWizard";
 import { useAlbum } from "../../store/album";
+import { useAutoBuild } from "../../store/autoBuild";
 import { WizardEvent } from "./WizardEvent";
 import { WizardSize } from "./WizardSize";
+import { WizardStart } from "./WizardStart";
 import { WizardStyle } from "./WizardStyle";
 
-const STEP_NAMES: Record<WizardStep, string> = { event: "Event", size: "Size", style: "Style" };
+const STEP_NAMES: Record<WizardStep, string> = {
+  event: "Event",
+  size: "Size",
+  style: "Style",
+  start: "Start",
+};
 
-/** New album: the event, then the print size and spread count, then a style and the name. */
+/** New album: the event, the print size, a style and the name, then empty spreads or Auto Build. */
 export function NewAlbumWizard() {
   const open = useAlbum((s) => s.dialog === "wizard");
   const setDialog = useAlbum((s) => s.setDialog);
@@ -53,7 +60,10 @@ function WizardBody() {
   const events = catalog?.events ?? [];
   const next = nextStep(step);
   const back = prevStep(step);
-  const ready = canContinue(step, draft);
+  const building = step === "start" && draft.start === "build";
+  const built = useAutoBuild((s) => s.preview !== null && s.problem === null);
+  const ready = canContinue(step, draft) && (!building || built);
+  const spec = toSpec(draft, events);
 
   const advance = async (e?: FormEvent) => {
     e?.preventDefault();
@@ -62,11 +72,13 @@ function WizardBody() {
       setStep(next);
       return;
     }
-    const spec = toSpec(draft, events);
     if (!spec) return;
     setBusy(true);
-    setError(await useAlbum.getState().create(spec));
+    const problem = await useAlbum.getState().create(spec);
     setBusy(false);
+    setError(problem);
+    // The new album is open (and the wizard closed): lay it out as one step to undo.
+    if (!problem && building) await useAutoBuild.getState().build();
   };
 
   return (
@@ -100,6 +112,7 @@ function WizardBody() {
           />
         )}
         {step === "size" && <WizardSize draft={draft} onChange={change} />}
+        {step === "start" && <WizardStart draft={draft} spec={spec} onChange={change} />}
         {step === "style" && (
           <WizardStyle
             styles={catalog?.styles ?? []}
@@ -136,7 +149,7 @@ function WizardBody() {
             disabled={!ready || busy}
             className="rounded-lg bg-gold px-4 py-2 font-medium text-canvas text-sm hover:bg-sunbeam disabled:cursor-not-allowed disabled:opacity-45"
           >
-            {next ? "Continue" : "Create album"}
+            {next ? "Continue" : building ? "Create and build" : "Create album"}
           </button>
         </div>
       </footer>

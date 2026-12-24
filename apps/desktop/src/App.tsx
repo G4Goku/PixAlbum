@@ -7,6 +7,7 @@ import { SettingsDialog } from "./components/SettingsDialog";
 import { Sidebar } from "./components/Sidebar";
 import { StatusBar } from "./components/StatusBar";
 import { loadAppInfo, openLogFolder, perfNote, reportReady } from "./lib/app";
+import { albumHasPhotos } from "./lib/autoBuild";
 import { pageById } from "./lib/pages";
 import { buildPaletteCommands } from "./lib/palette";
 import { buildAlbumCommands } from "./lib/paletteDesign";
@@ -19,6 +20,7 @@ import { useSpreadCommands } from "./pages/design/editor/useSpreadCommands";
 import { ExportPage } from "./pages/export/ExportPage";
 import { LibraryPage } from "./pages/library/LibraryPage";
 import { followAlbums, useAlbum } from "./store/album";
+import { useEditor } from "./store/editor";
 import { useExport } from "./store/exportPage";
 import { followFiles } from "./store/files";
 import { followJobs } from "./store/jobs";
@@ -46,6 +48,8 @@ export function App() {
   const albumUndo = useAlbum((s) => s.view?.undo ?? null);
   const albumRedo = useAlbum((s) => s.view?.redo ?? null);
   const spreadsSelected = useAlbum((s) => s.selection.length > 0);
+  const albumBuilt = useAlbum((s) => (s.view ? albumHasPhotos(s.view.album) : false));
+  const editingSpread = useEditor((s) => s.spreadId !== null);
   const spreadCommands = useSpreadCommands(page === "design");
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -148,6 +152,8 @@ export function App() {
           duplicate: toDesign(() => void album().duplicateSelected()),
           remove: toDesign(() => void album().deleteSelected()),
           versions: toDesign(() => album().setDialog("versions")),
+          autoBuild: editingSpread ? null : toDesign(() => album().setDialog("build")),
+          rebuild: albumBuilt,
           closeAlbum: toDesign(() => void album().close()),
           keys: onDesign,
         })
@@ -198,6 +204,8 @@ export function App() {
     albumUndo,
     albumRedo,
     spreadsSelected,
+    albumBuilt,
+    editingSpread,
     spreadCommands,
   ]);
 

@@ -58,7 +58,9 @@ export function SpreadGrid({ view }: { view: AlbumView }) {
       {spreads.map((spread, i) => {
         const selected = selection.includes(spread.id);
         const moving = drag?.ids.includes(spread.id) ?? false;
-        const color = spread.background.kind === "color" ? spread.background.color : undefined;
+        const bg = spread.background;
+        // The base colour of any background: a gradient starts from its first.
+        const color = bg.kind === "gradient" ? bg.from : bg.color;
         return (
           <Fragment key={spread.id}>
             {drag?.gap === i && mark}

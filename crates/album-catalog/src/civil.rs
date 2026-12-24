@@ -40,6 +40,27 @@ pub fn format_ms(ms: i64) -> String {
     )
 }
 
+const MONTHS: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
+
+/// "20 December 2026" for a naive capture time.
+pub fn format_day(ms: i64) -> String {
+    let (year, month, day) = civil_from_days(ms.div_euclid(DAY_MS));
+    format!("{day} {} {year}", MONTHS[month as usize - 1])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -58,6 +79,11 @@ mod tests {
     #[test]
     fn formats_capture_times() {
         let ms = days_from_civil(2026, 12, 20) * DAY_MS + ((16 * 60 + 5) * 60 + 9) * 1000;
+        assert_eq!(format_day(ms), "20 December 2026");
+        assert_eq!(
+            format_day(days_from_civil(2027, 1, 5) * DAY_MS),
+            "5 January 2027"
+        );
         assert_eq!(format_ms(ms), "2026-12-20 16:05:09");
     }
 }

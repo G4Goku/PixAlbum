@@ -5,100 +5,21 @@
 
 use std::collections::HashSet;
 
-use album_doc::{Album, Element, MAX_SPREADS, PhotoFrame, PhotoRef, Spread};
+use album_doc::{Album, Element, MAX_SPREADS, PhotoFrame, Preset, Spread};
 
 use crate::Library;
-use crate::chapters::{Chapters, auto_spreads, share_spreads, time_order};
+use crate::chapters::{ChapterPlan, Chapters, auto_spreads, share_spreads, spaced, time_order};
 use crate::planner::Planner;
+use crate::report::{
+    Build, BuildError, BuildOptions, BuildPhoto, ChapterInfo, LeftOut, LeftOutWhy, LowPpi,
+    SpreadReport,
+};
 use crate::score::{PhotoInfo, Ranked};
-use crate::style::{Density, Tokens, tokens_for};
+use crate::style::{Tokens, tokens_for};
+use crate::title::{Title, title_elements};
 
-/// A photo to build with.
-#[derive(Debug, Clone, PartialEq)]
-pub struct BuildPhoto {
-    pub photo: PhotoRef,
-    /// When it was taken (camera offsets applied).
-    pub taken_ms: Option<i64>,
-    pub info: PhotoInfo,
-}
-
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct BuildOptions {
-    /// The pacing; the style's own when None.
-    pub density: Option<Density>,
-    /// Exactly this many spreads; from the pacing when None.
-    pub spreads: Option<usize>,
-    /// Picks among equally good layouts: another seed gives a variation.
-    pub seed: u64,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ChapterInfo {
-    pub name: String,
-    /// Its first spread's index in the album.
-    pub first: usize,
-    pub spreads: usize,
-    pub photos: usize,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct SpreadReport {
-    pub layout: String,
-    pub score: f64,
-    /// The lowest print resolution on the spread.
-    pub min_ppi: f64,
-    pub faces_cut: usize,
-    pub faces_in_gutter: usize,
-    /// One photo opening its chapter.
-    pub hero: bool,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LeftOutWhy {
-    /// The spreads asked for hold fewer photos (the lowest-rated stay out).
-    NoRoom,
-    /// Too few pixels for half the print DPI in any frame.
-    TooSmall,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LeftOut {
-    pub photo: u32,
-    pub why: LeftOutWhy,
-}
-
-/// A photo placed below the preset's DPI (never below half of it).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct LowPpi {
-    pub spread: usize,
-    pub photo: u32,
-    pub ppi: f64,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Build {
-    /// The base album with the new spreads; ids continue from its `next_id`.
-    pub album: Album,
-    pub chapters: Vec<ChapterInfo>,
-    /// One for each spread, in order.
-    pub spreads: Vec<SpreadReport>,
-    pub left_out: Vec<LeftOut>,
-    pub low_ppi: Vec<LowPpi>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum BuildError {
-    #[error("Choose some photos to build the album from.")]
-    NoPhotos,
-    #[error("Ask for 1 to {MAX_SPREADS} spreads.")]
-    Spreads,
-    #[error("No layout of this style fits the album's print size.")]
-    NoLayouts,
-    #[error("None of these photos has enough pixels to print at this size.")]
-    TooSmall,
-    #[error("{photos} photos fill at most {photos} spreads: ask for fewer.")]
-    TooFewPhotos { photos: usize },
-}
+/// The `template` and report layout of the title spread.
+pub const TITLE: &str = "title";
 
 /// Lays `photos` out as `base`'s spreads (its own spreads are replaced). Every photo is placed
 /// once or listed in `left_out`.
@@ -111,9 +32,11 @@ pub fn build(
     if photos.is_empty() {
         return Err(BuildError::NoPhotos);
     }
+    let title = options.title.as_ref().filter(|t| !t.text.trim().is_empty());
+    let extra = usize::from(title.is_some());
     if options
         .spreads
-        .is_some_and(|s| !(1..=MAX_SPREADS).contains(&s))
+        .is_some_and(|s| !(1 + extra..=MAX_SPREADS).contains(&s))
     {
         return Err(BuildError::Spreads);
     }
@@ -140,11 +63,16 @@ pub fn build(
     let times: Vec<Option<i64>> = usable.iter().map(|&i| photos[i].taken_ms).collect();
     let order: Vec<usize> = time_order(&times).into_iter().map(|k| usable[k]).collect();
     let times: Vec<Option<i64>> = order.iter().map(|&i| photos[i].taken_ms).collect();
-    let mut chapters = Chapters::split(&times);
-    let counts = match options.spreads {
+    let mut chapters = if options.chapters.is_empty() {
+        Chapters::split(&times)
+    } else {
+        Chapters::fit(&times, options.chapters.len())
+    };
+    let counts = match options.spreads.map(|s| s - extra) {
         Some(s) if s > order.len() => {
             return Err(BuildError::TooFewPhotos {
                 photos: order.len(),
+                most: order.len() + extra,
             });
         }
         Some(s) => {
@@ -153,10 +81,13 @@ pub fn build(
         }
         None => {
             let density = options.density.unwrap_or(tokens.density);
-            let k = auto_spreads(&chapters.sizes(), density, plan.hold);
-            if k.iter().sum::<usize>() > MAX_SPREADS {
-                chapters.at_most(MAX_SPREADS);
-                share_spreads(&chapters.sizes(), MAX_SPREADS)
+            let sizes = chapters.sizes();
+            let k = auto_spreads(&sizes, density, plan.hold);
+            let k = within_plans(k, &sizes, &planned(&chapters, options), plan.hold);
+            let most = MAX_SPREADS - extra;
+            if k.iter().sum::<usize>() > most {
+                chapters.at_most(most);
+                share_spreads(&chapters.sizes(), most)
             } else {
                 k
             }
@@ -164,9 +95,13 @@ pub fn build(
     };
 
     let mut out = Assembly::new(base, &plan, &tokens, photos);
+    if let Some(t) = title {
+        out.title(preset, t);
+    }
+    let names = planned(&chapters, options);
     let mut infos_out = Vec::new();
     for (c, range) in chapters.ranges.iter().enumerate() {
-        let name = format!("Chapter {}", c + 1);
+        let name = names[c].map_or_else(|| format!("Chapter {}", c + 1), |p| p.name.clone());
         let first = out.spreads.len();
         let placed_before = out.placed;
         let mut members = order[range.clone()].to_vec();
@@ -209,6 +144,39 @@ pub fn build(
     })
 }
 
+/// The blueprint chapter each chapter follows, if the options name any.
+fn planned<'o>(chapters: &Chapters, options: &'o BuildOptions) -> Vec<Option<&'o ChapterPlan>> {
+    if options.chapters.is_empty() {
+        return vec![None; chapters.len()];
+    }
+    spaced(chapters.len(), options.chapters.len())
+        .into_iter()
+        .map(|i| options.chapters.get(i))
+        .collect()
+}
+
+/// Spreads per chapter kept inside the blueprint's ranges, but never too few to hold the
+/// chapter's photos and never more than it has photos.
+fn within_plans(
+    k: Vec<usize>,
+    sizes: &[usize],
+    plans: &[Option<&ChapterPlan>],
+    hold: usize,
+) -> Vec<usize> {
+    k.into_iter()
+        .zip(sizes)
+        .zip(plans)
+        .map(|((k, &n), p)| match p.and_then(|p| p.spreads) {
+            Some((lo, hi)) => k
+                .clamp(lo, hi.max(lo))
+                .max(n.div_ceil(hold.max(1)))
+                .min(n)
+                .max(1),
+            None => k,
+        })
+        .collect()
+}
+
 /// The spreads made so far.
 struct Assembly<'p, 'a> {
     plan: &'p Planner<'a>,
@@ -248,6 +216,28 @@ impl<'p, 'a> Assembly<'p, 'a> {
     fn take_id(&mut self) -> u32 {
         self.next_id += 1;
         self.next_id - 1
+    }
+
+    /// The title spread, before any other.
+    fn title(&mut self, preset: &Preset, title: &Title) {
+        let id = self.take_id();
+        let elements = title_elements(preset, self.tokens, title, self.next_id);
+        self.next_id += u32::try_from(elements.len()).expect("two text boxes at most");
+        self.spreads.push(Spread {
+            id,
+            background: self.tokens.background.clone(),
+            elements,
+            template: Some(TITLE.to_owned()),
+            chapter: None,
+        });
+        self.reports.push(SpreadReport {
+            layout: TITLE.to_owned(),
+            score: 100.0,
+            min_ppi: f64::INFINITY,
+            faces_cut: 0,
+            faces_in_gutter: 0,
+            hero: false,
+        });
     }
 
     /// Leaves the lowest-rated photos out until `room` remain: not picked first, then fewest

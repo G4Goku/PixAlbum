@@ -1,0 +1,18 @@
+{
+  "id": "north-indian-wedding",
+  "name": "North Indian wedding",
+  "events": ["wedding-north-indian", "wedding-sikh"],
+  "pacing": "balanced",
+  "title": {
+    "text": "{bride} & {groom}",
+    "fields": [{ "key": "bride", "label": "Bride" }, { "key": "groom", "label": "Groom" }]
+  },
+  "chapters": [
+    { "title": "Getting ready", "spreads": [2, 4] },
+    { "title": "Baraat", "spreads": [2, 4] },
+    { "title": "Jaimala", "spreads": [1, 3] },
+    { "title": "Pheras", "spreads": [3, 6] },
+    { "title": "Vidaai", "spreads": [1, 3] },
+    { "title": "Reception", "spreads": [2, 5] }
+  ]
+}

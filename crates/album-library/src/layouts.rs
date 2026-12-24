@@ -55,13 +55,7 @@ fn spread(catalog: &Catalog, album: &Album, id: u32, count: Option<u32>) -> Resu
     let group = group(&album.spreads[index]);
     let ids: Vec<u32> = group.photos.iter().flatten().map(|p| p.id).collect();
     let known = layout_photos(catalog.conn(), &ids)?;
-    let info = |width: u32, height: u32, rating: u8, pick: bool| PhotoInfo {
-        width,
-        height,
-        faces: Vec::new(),
-        rating,
-        pick,
-    };
+    let info = photo_info;
     let blank = info(BLANK.0, BLANK.1, 0, false);
     let photos: Vec<PhotoInfo> = if group.photos.is_empty() {
         vec![blank; count.unwrap_or(0).min(MAX_BLANK) as usize]
@@ -87,6 +81,17 @@ fn spread(catalog: &Catalog, album: &Album, id: u32, count: Option<u32>) -> Resu
         photos,
         recent,
     })
+}
+
+/// What layouts need to know about a photo, from the catalog (faces arrive with Step 8).
+pub(crate) fn photo_info(width: u32, height: u32, rating: u8, pick: bool) -> PhotoInfo {
+    PhotoInfo {
+        width,
+        height,
+        faces: Vec::new(),
+        rating,
+        pick,
+    }
 }
 
 /// The built-in layouts and the saved ones; saved ones that do not load are left out.

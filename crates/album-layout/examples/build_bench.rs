@@ -36,6 +36,7 @@ fn main() {
         density: None,
         spreads: (spreads != "auto").then(|| spreads.parse().expect("spreads is a number or auto")),
         seed,
+        ..BuildOptions::default()
     };
 
     let library = Library::builtin();

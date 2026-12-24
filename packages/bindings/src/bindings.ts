@@ -127,6 +127,15 @@ export const commands = {
 	/** Keeps the spread's photo frames as a layout of the user's own. Returns what to tell them. */
 	layoutSave: (spread: number, options?: InvokeOptions) => __TAURI_INVOKE<string>("layout_save", { spread }, options),
 	layoutRemove: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("layout_remove", { id }, options),
+	/** The blueprints Auto Build can follow. */
+	buildBlueprints: (options?: InvokeOptions) => __TAURI_INVOKE<BlueprintItem[]>("build_blueprints", undefined, options),
+	/**
+	 * What building would make: for the New album wizard's draft when `spec` is given, else for
+	 * the open album. Changes nothing.
+	 */
+	albumBuildPreview: (choice: BuildChoice_Deserialize, spec: NewAlbum_Deserialize | null, options?: InvokeOptions) => __TAURI_INVOKE<BuildPreview_Serialize>("album_build_preview", { choice, spec }, options),
+	/** Lays the open album out from the chosen photos, replacing its spreads, as one step to undo. */
+	albumBuild: (choice: BuildChoice_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_build", { choice }, options),
 	exportSetup: (album: string, options?: InvokeOptions) => __TAURI_INVOKE<ExportSetup>("export_setup", { album }, options),
 	exportSettingsSave: (album: string, settings: ExportSettings, options?: InvokeOptions) => __TAURI_INVOKE<null>("export_settings_save", { album, settings }, options),
 	/** What would print wrong with these settings: errors stop an export, warnings do not. */
@@ -351,6 +360,107 @@ export type Binding =
 "pressBook" | 
 /**  One printed sheet per spread, folded in the middle. */
 "sheet";
+
+export type BlueprintField = {
+	key: string,
+	label: string,
+};
+
+export type BlueprintItem = {
+	id: string,
+	name: string,
+	/**  Event types it is the default for. */
+	events: string[],
+	pacing: Pacing,
+	/**  The title with `{key}` for each field, e.g. `{bride} & {groom}`. */
+	title: string,
+	fields: BlueprintField[],
+	/**  Chapter titles in order. */
+	chapters: string[],
+};
+
+export type BuildChapter = {
+	name: string,
+	spreads: number,
+	photos: number,
+};
+
+/**  What the user chose in the Auto Build form. */
+export type BuildChoice = BuildChoice_Serialize | BuildChoice_Deserialize;
+
+/**  What the user chose in the Auto Build form. */
+export type BuildChoice_Deserialize = {
+	photos: BuildPhotos,
+	/**  0 for any. */
+	minStars: number,
+	/**  The style's own when None. */
+	pacing?: Pacing | null,
+	/**  Spreads in all, the title spread included; from the pacing when None. */
+	spreads?: number | null,
+	blueprint?: string | null,
+	/**  No title spread when blank. */
+	title: string,
+	subtitle: string,
+	/**  The same seed gives the same album. */
+	seed: number,
+};
+
+/**  What the user chose in the Auto Build form. */
+export type BuildChoice_Serialize = {
+	photos: BuildPhotos,
+	/**  0 for any. */
+	minStars: number,
+	/**  The style's own when None. */
+	pacing: Pacing | null,
+	/**  Spreads in all, the title spread included; from the pacing when None. */
+	spreads: number | null,
+	blueprint: string | null,
+	/**  No title spread when blank. */
+	title: string,
+	subtitle: string,
+	/**  The same seed gives the same album. */
+	seed: number,
+};
+
+export type BuildPhotos = 
+/**  The picks when any match, else every photo not rejected. */
+"auto" | "picks" | "notRejected";
+
+export type BuildPreview = BuildPreview_Serialize | BuildPreview_Deserialize;
+
+export type BuildPreview_Deserialize = {
+	/**  Photos chosen to build from. */
+	photos: number,
+	/**  They are the picks. */
+	picks: boolean,
+	chapters: BuildChapter[],
+	spreads: number,
+	/**  Left out because the spreads asked for hold fewer. */
+	noRoom: number,
+	/**  Left out with too few pixels to print at this size. */
+	tooSmall: number,
+	/**  Placed below the print DPI. */
+	lowPpi: number,
+	/**  The first photo's day, "24 December 2026". */
+	firstDay?: string | null,
+};
+
+export type BuildPreview_Serialize = {
+	/**  Photos chosen to build from. */
+	photos: number,
+	/**  They are the picks. */
+	picks: boolean,
+	chapters: BuildChapter[],
+	spreads: number,
+	/**  Left out because the spreads asked for hold fewer. */
+	noRoom: number,
+	/**  Left out with too few pixels to print at this size. */
+	tooSmall: number,
+	/**  Placed below the print DPI. */
+	lowPpi: number,
+	/**  The first photo's day, "24 December 2026". */
+	firstDay: string | null,
+};
 
 export type BuildProfile = "debug" | "release";
 
@@ -811,6 +921,8 @@ export type NewAlbum_Serialize = {
 	preset: Preset_Serialize,
 	spreads: number,
 };
+
+export type Pacing = "airy" | "balanced" | "dense";
 
 /**
  *  The photos of one list, as parallel columns: index `i` of every vector is one photo. Columns

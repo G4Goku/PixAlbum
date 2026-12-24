@@ -1,7 +1,8 @@
 //! PixAlbum library work, shared by the app's commands and the MCP server.
-//! Import, previews, marking with undo, XMP sidecar write-back, finding missing files, and layout
-//! suggestions for album spreads.
+//! Import, previews, marking with undo, XMP sidecar write-back, finding missing files, layout
+//! suggestions for album spreads, and Auto Build.
 
+mod auto_build;
 mod cache;
 mod error;
 mod files;
@@ -13,6 +14,11 @@ mod saved_layouts;
 mod sidecars;
 mod walk;
 
+/// Auto Build's pacing and blueprints, for the app's commands.
+pub use album_layout::{Blueprint, Density, blueprints};
+pub use auto_build::{
+    BuildRequest, BuildSummary, PhotoChoice, Planned, build_edit, plan as plan_build,
+};
 pub use cache::{CachedImage, cache_path};
 pub use error::{LibraryError, Result};
 pub use files::{FileCheck, RelinkSummary, check_files, relink};

@@ -20,7 +20,7 @@ export function PageHeader({
   return (
     <header className="flex items-center justify-between gap-6 px-8 pt-6 pb-5">
       <div className="flex min-w-0 items-baseline gap-4">
-        <h1 id="page-title" className="font-semibold text-[1.75rem] tracking-[-0.015em]">
+        <h1 id="page-title" className="min-w-0 font-semibold text-[1.75rem] tracking-[-0.015em]">
           {title}
         </h1>
         {context}

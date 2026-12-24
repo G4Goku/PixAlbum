@@ -53,7 +53,7 @@ fn check_count(count: Option<u32>) -> Result<(), Error> {
 
 /// Runs `f` with the open album and the project's catalog, locking `project` before `album` as
 /// `AppState` asks.
-fn with_catalog<T>(
+pub(crate) fn with_catalog<T>(
     state: &AppState,
     f: impl FnOnce(&mut OpenAlbum, &Catalog) -> Result<T, Error>,
 ) -> Result<T, Error> {

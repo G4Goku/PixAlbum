@@ -177,3 +177,35 @@ fn camera_names_read_naturally() {
     );
     assert_eq!(camera_name(None, None), None);
 }
+
+#[test]
+fn build_photos_pass_the_filter_by_time_and_upright() {
+    let catalog = seeded();
+    let all = build_photos(catalog.conn(), "").unwrap();
+    let names_all = names(
+        catalog.conn(),
+        &all.iter().map(|r| r.id).collect::<Vec<_>>(),
+    );
+    assert_eq!(
+        names_all,
+        [
+            "IMG_0401.jpg",
+            "IMG_0402.jpg",
+            "DSC_1000.jpg",
+            "DSC_1001.jpg"
+        ],
+        "by time, untimed last"
+    );
+    assert!(all[0].pick && all[0].rating == 5 && all[0].taken_ms.is_some());
+    assert_eq!(
+        (all[1].width, all[1].height),
+        (4000, 6000),
+        "turned upright"
+    );
+    assert!(all.iter().all(|r| !r.fp.is_empty()));
+    assert!(all.last().unwrap().taken_ms.is_none());
+    let picks = build_photos(catalog.conn(), "flag:pick").unwrap();
+    assert_eq!(picks.len(), 1);
+    assert_eq!(picks[0].id, all[0].id);
+    assert!(build_photos(catalog.conn(), "rating>=").is_err());
+}

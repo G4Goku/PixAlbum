@@ -1,32 +1,43 @@
 //! PixAlbum layouts: templates, their geometry on a print preset, style tokens, smart crops and
 //! layout scores. Pure Rust, no I/O; the seed library ships in `assets/templates/layouts.json`.
 
+mod blueprint;
 mod build;
 mod chapters;
 mod crop;
 mod geometry;
 mod planner;
+mod report;
 mod score;
 mod spread;
 mod style;
 mod template;
+mod title;
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use album_doc::{Binding, Preset};
 
-pub use build::{
-    Build, BuildError, BuildOptions, BuildPhoto, ChapterInfo, LeftOut, LeftOutWhy, LowPpi,
-    SpreadReport, build,
+pub use blueprint::{
+    Blueprint, BlueprintChapter, BlueprintTitle, TitleField, blueprint, blueprints, for_event,
 };
-pub use chapters::{Chapters, MIN_BREAK_MS, MIN_CHAPTER, auto_spreads, share_spreads, time_order};
+pub use build::{TITLE, build};
+pub use chapters::{
+    ChapterPlan, Chapters, MIN_BREAK_MS, MIN_CHAPTER, auto_spreads, share_spreads, spaced,
+    time_order,
+};
 pub use crop::{Area, CropChoice, Keep, Region, judge, placement, smart_crop};
 pub use geometry::{SlotRect, place, place_page, signature, usable};
+pub use report::{
+    Build, BuildError, BuildOptions, BuildPhoto, ChapterInfo, LeftOut, LeftOutWhy, LowPpi,
+    SpreadReport,
+};
 pub use score::{PhotoInfo, Ranked, Reason, Why, assign, rank, score};
 pub use spread::{Group, arrange, group, saved_spec};
 pub use style::{Density, FALLBACK, Tokens, scale, styles_with_tokens, tokens, tokens_for};
 pub use template::{Bleed, FreeSlot, Layout, LayoutSpec, Node, Part, Parts, Role, Scope};
+pub use title::{Title, title_elements};
 
 const LAYOUTS_JSON: &str = include_str!("../../../assets/templates/layouts.json");
 

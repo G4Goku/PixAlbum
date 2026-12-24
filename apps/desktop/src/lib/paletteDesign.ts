@@ -16,6 +16,10 @@ export interface AlbumActions {
   duplicate: () => void;
   remove: () => void;
   versions: () => void;
+  /** Opens the Auto Build dialog; null where it is not offered (in the spread editor). */
+  autoBuild: (() => void) | null;
+  /** The album already holds photos, so a build replaces them. */
+  rebuild: boolean;
   closeAlbum: () => void;
   /** The Design page's keys work now, so their shortcuts are shown. */
   keys: boolean;
@@ -53,6 +57,10 @@ export function buildAlbumCommands(a: AlbumActions): PaletteCommand[] {
   if (a.undoLabel) commands.push(cmd("undo", `Undo: ${a.undoLabel}`, a.undo, "Mod+Z"));
   if (a.redoLabel) commands.push(cmd("redo", `Redo: ${a.redoLabel}`, a.redo, "Mod+Shift+Z"));
   commands.push(cmd("spread.add", "Add spread", a.addSpread, "Mod+Enter", ["page", "insert"]));
+  if (a.autoBuild) {
+    const label = a.rebuild ? "Rebuild spreads…" : "Auto Build album…";
+    commands.push(cmd("build", label, a.autoBuild, undefined, ["auto build", "layout", "photos"]));
+  }
   if (a.hasSelection) {
     commands.push(
       cmd("spread.duplicate", "Duplicate selected spreads", a.duplicate, "Mod+D", ["copy"]),

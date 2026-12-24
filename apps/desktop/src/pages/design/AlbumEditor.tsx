@@ -1,5 +1,5 @@
 import type { AlbumView_Serialize as AlbumView } from "@pixalbum/bindings";
-import { Check, History, LayoutGrid, Redo2, Undo2, X } from "lucide-react";
+import { Check, History, LayoutGrid, Redo2, Undo2, WandSparkles, X } from "lucide-react";
 import { useState } from "react";
 import { PageHeader } from "../../components/PageHeader";
 import { BINDING_NAMES, spreadsText } from "../../lib/album";
@@ -63,7 +63,7 @@ function AlbumTitle({ name }: { name: string }) {
           setText(name);
           setEditing(true);
         }}
-        className="-mx-1.5 max-w-[28rem] truncate rounded-md px-1.5 text-left hover:bg-line/40"
+        className="-mx-1.5 block max-w-[min(28rem,100%)] truncate rounded-md px-1.5 text-left hover:bg-line/40"
       >
         {name}
       </button>
@@ -124,6 +124,10 @@ function Actions({ undo, redo }: { undo: string | null; redo: string | null }) {
   return (
     <>
       <UndoRedo undo={undo} redo={redo} />
+      <button type="button" onClick={() => a().setDialog("build")} className={TEXT_BUTTON}>
+        <WandSparkles className="size-4" aria-hidden="true" />
+        Auto Build
+      </button>
       <button type="button" onClick={() => a().setDialog("versions")} className={TEXT_BUTTON}>
         <History className="size-4" aria-hidden="true" />
         Versions

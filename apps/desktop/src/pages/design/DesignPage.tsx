@@ -7,6 +7,7 @@ import { useEditor } from "../../store/editor";
 import { useProject } from "../../store/project";
 import { AlbumEditor } from "./AlbumEditor";
 import { AlbumList } from "./AlbumList";
+import { AutoBuildDialog } from "./AutoBuildDialog";
 import { SpreadEditor } from "./editor/SpreadEditor";
 import { useEditorKeys } from "./editor/useEditorKeys";
 import { NewAlbumWizard } from "./NewAlbumWizard";
@@ -45,6 +46,7 @@ export function DesignPage() {
       )}
       <NewAlbumWizard />
       <VersionsDialog />
+      {view && spreadId === null && <AutoBuildDialog />}
       <Toast message={message} messageKey={messageKey} raised={editing} />
     </div>
   );
