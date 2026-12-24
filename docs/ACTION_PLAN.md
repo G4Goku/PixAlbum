@@ -4,6 +4,8 @@
 
 Where we are right now: [STATUS.md](STATUS.md).
 
+**MVP (owner, 2026-12-24):** a local app for designing albums by hand, with layouts and Auto Build, and together with Claude Code over MCP. No accounts or sign-in, no code signing, auto-update or licensing, no cloud. The MVP path is **Step 7 → Step 9 → Step 12 (local release)**; Steps 8, 10 and 11 and the rest of Step 12 come after it, in an order the owner picks.
+
 ## Principles
 1. **Print quality first.** Originals are never changed. Every export is rendered from the original pixels, colour-managed, and resampled only once.
 2. **Local and private.** Photos, AI models and projects stay on the computer. Core work needs no account and no internet.
@@ -18,10 +20,8 @@ Where we are right now: [STATUS.md](STATUS.md).
 | M0 Plan | 0 | Research, plan, tech stack ✅ |
 | M1 Foundation | 1–4 | Brand, app skeleton, photo library, album documents |
 | M2 Design & Print | 5–6 | Manual editor + print-quality export → **first usable version** |
-| M3 Auto Album | 7 | Templates + one-click album from the timeline → **MVP** |
-| M4 Smart Selection | 8 | On-device AI culling, people, moments |
-| M5 Claude Co-pilot | 9 | Complete MCP workflow for Claude Code |
-| M6 Pro & Release | 10–12 | Covers, Photoshop round-trip, proofing, installer, beta |
+| M3 MVP | 7, 9, 12 (local) | Templates, one-click Auto Build, Claude Code designing with you over MCP, a local installer → **MVP** |
+| After the MVP | 8, 10, 11, rest of 12 | On-device AI culling; covers, Photoshop round-trip; proofing; signing, auto-update, licensing, beta |
 
 Every step ends with something you can run and tests that pass. The MCP server grows with the app: each step exposes its new abilities as MCP tools ([mcp-design.md](architecture/mcp-design.md)).
 
@@ -106,19 +106,19 @@ Done when: 40 spreads at 12×36 / 300 DPI export in < 2 min, golden tests and Δ
 
 → **First usable version (M2):** import, design by hand, export for print.
 
-## Step 7 — Templates & Auto Build (M3 = MVP)
+## Step 7 — Templates & Auto Build (MVP)
 Goal: from selected photos to a full first draft in seconds. Details: [steps/step-07-templates.md](steps/step-07-templates.md).
 - [x] Template model (layout × style × metadata) + seed library (~150 layouts, 6 styles to start)
-- [ ] Layout scoring: crop loss, faces cut, faces in the gutter, balance, variety
-- [ ] Suggestions panel for the current spread, shuffle, save spread as template, template packs
-- [ ] Auto Build: timeline → chapters (time gaps) → spreads with pacing (airy / balanced / dense) and hero spreads
-- [ ] First 4 event blueprints: Kerala Hindu wedding, North Indian wedding, Christian wedding, kids' birthday
-- [ ] Re-flow an album to another size (parent albums)
+- [x] Layout scoring: crop loss, faces cut, faces in the gutter, balance, variety
+- [x] Suggestions panel for the current spread, shuffle, save spread as a layout (template packs after the MVP)
+- [x] Auto Build core: timeline → chapters (time gaps) → spreads with pacing (airy / balanced / dense) and hero spreads
+- [ ] First 4 event blueprints: Kerala Hindu wedding, North Indian wedding, Christian wedding, kids' birthday; the Auto Build dialog, wizard step and title spread
 - [ ] MCP tools: `build`, `edit`, `view` (outline + contact sheet)
+- After the MVP: re-flow an album to another size (parent albums)
 
 Done when: 400 photos become a 30-spread draft in < 5 s, no photo is placed below half the print DPI, and designers keep ≥ 70 % of spreads in a blind review. Size: XL.
 
-## Step 8 — Smart selection (M4)
+## Step 8 — Smart selection (after the MVP)
 Goal: find the best photos and explain why, fully offline.
 - [ ] Model manager: download on demand, SHA-256 check, GPU (DirectML on Windows / CoreML on macOS) with CPU fallback
 - [ ] Technical scores: sharpness (whole photo and faces), exposure, noise
@@ -132,16 +132,16 @@ Goal: find the best photos and explain why, fully offline.
 
 Done when: 3,000 photos are analysed in < 5 min on GPU (< 15 min on CPU), with reject precision ≥ 0.9 and recall ≥ 0.8 on our labelled test set. Size: XL.
 
-## Step 9 — Claude Code co-pilot (M5)
-Goal: "Design a 30-spread album for this wedding, royal style, focus on family" works end to end.
-- [ ] Final 12-tool set, help resources (filter syntax, edit ops), prompts (`design_album`, `review_album`, `cull_shoot`)
-- [ ] HTTP (localhost + token) and stdio modes; a "Connect Claude Code" settings page with a copy-ready command
+## Step 9 — Claude Code co-pilot (MVP)
+Goal: "Design a 30-spread album for this wedding, royal style, focus on family" works end to end, and Claude can also change single spreads creatively on request.
+- [ ] The tools Claude needs to design: `status`, `photos`, `mark`, `build`, `edit`, `view`, `deliver`; help resources (filter syntax, edit ops); prompts (`design_album`, `review_album`). `analyze`, `people` and `story` come with Step 8.
+- [x] HTTP on localhost with a token, and a "Connect Claude Code" settings page with a copy-ready command (Step 3). Claude Code is the only client for now; no stdio mode.
 - [ ] Contact-sheet renderer tuned for Claude (labels, ≤ 1568 px)
 - [ ] Token-budget tests for every tool; live UI updates while Claude edits
 
 Done when: the scripted brief finishes in ≤ 15 tool calls and < 30k tokens, and you see every change live and can undo it. Size: M.
 
-## Step 10 — Pro design tools (M6)
+## Step 10 — Pro design tools (after the MVP)
 - [ ] Cover and spine designer (spine width = page count × paper thickness)
 - [ ] Masks, blend modes, ornament/overlay packs (gold foil, mandala, floral, film borders)
 - [ ] Photo adjustments + LUT looks (.cube); colour-consistency check per spread
@@ -150,21 +150,22 @@ Done when: the scripted brief finishes in ≤ 15 tool calls and < 30k tokens, an
 
 Size: XL.
 
-## Step 11 — Proofing & deliverables (M6)
+## Step 11 — Proofing & deliverables (after the MVP)
 - [ ] Offline HTML flipbook proof with comments; import comments back as pins
 - [ ] LAN share with QR code, version compare, approvals
 - [ ] Flip-through video (MP4), social carousels, contact-sheet PDF
 
 Size: L.
 
-## Step 12 — Release (M6)
-- [ ] Installer (NSIS/MSI; DMG on macOS), code signing, auto-update
-- [ ] Onboarding, sample project, help docs; UI languages (English first, then Hindi, Malayalam, Tamil)
-- [ ] Performance and accessibility pass; crash-safe logging
-- [ ] Beta with 5–10 photographers and album designers; fix list
-- [ ] Licensing/activation, if the app is sold
+## Step 12 — Release
+**Local release (MVP):**
+- [ ] Windows installer built here (`pnpm build`, unsigned), installed over the current copy with the owner's OK; app data and projects kept
+- [ ] A short in-app help page and a sample project; crash-safe logging checked
+- [ ] Performance and accessibility pass on the MVP screens; the full MVP walkthrough (import → cull → Auto Build → edit by hand and with Claude Code → export)
 
-Size: L.
+Done when: the owner designs and exports a real album with the installed app. Size: M.
+
+**After the MVP:** code signing, auto-update, macOS DMG, UI languages (Hindi, Malayalam, Tamil), a beta with 5–10 photographers, licensing/activation if the app is sold.
 
 ## Later (v2+)
 Cloud proofing portal and sync · direct lab ordering · template marketplace · mobile companion · plugin SDK · generative extend and object removal · IDML export · video albums.
@@ -187,6 +188,6 @@ More rules are in [CLAUDE.md](../CLAUDE.md).
 | Colour mistakes | LittleCMS, colour-target tests, real lab test prints in Step 6 |
 | Slow with big shoots | Proxies, banded export, job priorities, performance budgets checked in CI |
 | AI model licences | Only commercial-safe weights; [licence register](architecture/licenses.md) |
-| Scope creep | Milestone gates; MVP = M1–M3, everything else waits |
+| Scope creep | Milestone gates; MVP = Steps 1–7, 9 and a local release (12), everything else waits |
 | Rust learning curve | Small crates, typed IPC, tests as feedback; Electron fallback documented in [tech-stack.md](architecture/tech-stack.md) |
 | IP / trade dress | Original UI, templates and brand; no competitor assets imported |

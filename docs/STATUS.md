@@ -8,7 +8,7 @@ Current step: **Step 7: Templates & Auto Build** (`docs/steps/step-07-templates.
 - Step 7.4: Auto Build core (`chapters.rs`, `planner.rs`, `build.rs`): chapters from time gaps, pacing or a set spread count (lowest-rated left out when it is too few), a hero spread opening each chapter, seeded layout picks. Bench: 400 photos to 30 spreads in 2 ms.
 
 ## Next
-- Step 7.5: blueprints (4) and the Auto Build UI: dialog, New album wizard step, palette commands, title spread, one undo step (`Edit::ReplaceAll`). Face detection is in Step 8 (compact, local app first).
+- MVP path (owner, 2026-12-24): finish Step 7, then Step 9 (Claude Code co-pilot), then a local release (Step 12, unsigned installer); Steps 8, 10, 11 and re-flow come after it. Now Step 7.5: four event blueprints and the Auto Build UI (dialog, New album wizard step, palette, title spread, one undo step); then 7.7 MCP `build`/`edit`/`view` and the 7.8 check.
 
 ## Blockers / owner actions
 - Builds of `album-render` need `SKIA_BINARIES_URL` (see step-05 Notes). Build output: one `target/` on D:, with slim debug info since 2026-12-24 (it had grown to 66 GB); `cargo clean` drops stale copies.

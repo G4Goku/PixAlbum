@@ -4,6 +4,7 @@ Goal: from selected photos to a full first draft in seconds, then refine it with
 Done when: 400 photos become a 30-spread draft in under 5 s, no photo is placed below half the print DPI, and designers keep at least 70 % of spreads in a blind review (owner, later). Size: XL.
 
 ## Decisions
+- **MVP scope** (owner, 2026-12-24): the MVP is a local app for designing by hand, with layouts and Auto Build, and with Claude Code over MCP (Step 7, then Step 9, then a local release). Re-flow (increment 6) moves after the MVP.
 - **Compact and local first** (owner, 2026-12-24): Step 7 ships without face detection, so the app gains no ONNX Runtime library and no model files. YuNet faces, the faces job and the face preflight warnings move to Step 8 (its model manager downloads models on demand). Crops and scores take face boxes as an input that stays empty until then; face-safe crops (0 faces cut or in the gutter) are checked in Step 8.
 - **First six styles** (owner): Minimal Classic, Editorial, Fine Art, Royal Heritage, Modern Bold, Kids & Playful. The other six show as "Coming later" in the wizard; an existing album with one of them uses Minimal Classic tokens.
 - **Face test photos** (owner, for Step 8): 2–3 small public-domain group photos (such as NASA crew portraits) in `fixtures/faces/` with hand-labelled boxes; source and licence of each in `licenses.md`.
@@ -48,7 +49,7 @@ Done when: 400 photos become a 30-spread draft in under 5 s, no photo is placed 
 
 Result: an `Album` and warnings (low PPI). Every included photo is used once; the same seed gives the same album.
 
-## Re-flow (`album-layout/src/reflow.rs`)
+## Re-flow (`album-layout/src/reflow.rs`), after the MVP
 "Copy at another size…" makes a new album from an existing one with another preset (parent albums, mini books). Each spread keeps its photos, text and background; the same template when it fits the new aspect, else the best-scoring one; crops redone; text boxes scaled to the new pages.
 
 ## App, UI and MCP
@@ -68,7 +69,7 @@ Result: an `Album` and warnings (low PPI). Every included photo is used once; th
 3. Suggestions panel: `layout_suggest` / `layout_apply`, `Edit::SetLayout` with undo, panel, Shuffle, save as layout. Packs later (compact first).
 4. Auto Build core: `build.rs`, `examples/build_bench` (400 synthetic photos → 30 spreads, timed). Tests: determinism, every photo used once, chapter order, PPI floor across seeds × presets × styles; with synthetic face boxes, 0 faces cut or in the gutter.
 5. Blueprints and Auto Build UI: 4 blueprints (Kerala Hindu, North Indian, Christian wedding, kids' birthday), dialog, wizard step, palette commands, title spread.
-6. Re-flow: `reflow.rs`, "Copy at another size…". Tests: photos and text kept.
+6. Re-flow: after the MVP (`reflow.rs`, "Copy at another size…"; tests: photos and text kept).
 7. MCP `build`, `edit`, `view` with the ops resource, snapshots and budgets.
 8. Check: walkthrough on a scratch project (a generated 400-photo shoot), bench, docs, STATUS, commit. Owner: blind review sheet; blueprints checked with photographers.
 
@@ -79,7 +80,7 @@ Result: an `Album` and warnings (low PPI). Every included photo is used once; th
 - [x] 3 Suggestions panel: `Edit::SetLayout` (album-doc, one undo step; new frames take fresh ids, the layout id is recorded on the spread); `layout_photos` (album-catalog: upright size, stars, pick); `album-layout` `spread.rs` (the unlocked photo frames a layout replaces, `arrange` keeping text, shapes, locked frames and the frames' look, a spread as a free-form saved layout) and `Library::with`; `album-library` `layouts.rs` + `saved_layouts.rs`; commands `layout_suggest` / `layout_apply` / `layout_save` / `layout_remove`; editor right panel with Arrange | Layouts tabs: up to 24 ranked cards (8 at a time, Shuffle), photos drawn where they land, the reason that costs most, the layout in use marked, a frame-count stepper on empty spreads, Save as layout, × on saved ones; palette "Show layouts" and "Save spread as layout". 14 new Rust tests and 10 UI tests. Walkthrough on a scratch project (12 × 36 sheet): suggestions for 5 photos, apply then Ctrl+Z exact with the title text kept, a spread of 1 photo + 1 empty frame, 5 frames laid out on an empty spread, save and remove a layout from the button and the palette; fixed during it: one card a row on spreads wider than 2:1, reasons wrap to two lines, and empty frames get no crop or PPI reasons. App data restored, originals unchanged.
 - [x] 4 Auto Build core and bench: `chapters.rs` (time order, breaks at gaps of at least max(20 min, 12 × the median gap), chapters under 6 photos joined across the smaller gap, spreads per chapter from the pacing or a requested count given to the fullest chapters), `planner.rs` (what a spread holds, photos too small to print, the chapter hero, runs of photos within 2 of the even size moved one photo at a time while the scores rise, a seeded pick among layouts within 2 points of the best), `build.rs` (`build(base, photos, options, library) -> Build { album, chapters, spreads, left_out, low_ppi }`). Owner decisions: a requested count that cannot hold every photo within the style's per-page limit leaves out the lowest-rated (not picked, fewest stars) and lists them; a hero spread opens its chapter. 14 new tests: same seed same album, another seed a variation; every photo placed once or left out; chapters in time order with the hero first; no photo below ½ DPI on all 21 presets × 6 styles (and 3 seeds on two presets); synthetic faces: 0 cut, 0 in the gutter on three presets; refusals. Bench (`examples/build_bench`, release): 400 photos to 30 spreads on 12 × 36 Editorial in 2 ms (360 placed, 40 left out, lowest PPI 217); by the pacing 400 photos make 80 spreads in 12 ms with none left out; 3,000 photos in 11 ms.
 - [ ] 5 Blueprints and Auto Build UI
-- [ ] 6 Re-flow
+- [ ] 6 Re-flow (after the MVP)
 - [ ] 7 MCP build, edit, view
 - [ ] 8 Check
 - Faces: moved to Step 8 (owner: compact app first).
