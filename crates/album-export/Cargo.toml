@@ -12,9 +12,13 @@ album-render.workspace = true
 bytemuck.workspace = true
 fast_image_resize.workspace = true
 image.workspace = true
+jpeg-encoder.workspace = true
 lcms2.workspace = true
+png.workspace = true
 skia-safe.workspace = true
 thiserror.workspace = true
+tiff.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
 album-imaging = { workspace = true, features = ["testkit"] }

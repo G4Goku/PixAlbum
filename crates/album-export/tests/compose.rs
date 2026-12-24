@@ -1,42 +1,21 @@
 //! The export compositor against the editor's parity goldens, and across working spaces.
 
-use std::path::{Path, PathBuf};
+mod support;
 
-use album_doc::{Album, Background, album_from_json};
+use std::path::Path;
+
+use album_doc::{Album, Background};
 use album_export::compose::{Readout, Working, bands, device, render_band};
 use album_export::lab::{Lab, delta_e00};
 use album_export::profiles::{RgbSpace, to_lab};
-use album_export::source::{Depth, Source, Sources};
+use album_export::source::Depth;
 use album_export::spread::{Conversions, spread_layers};
 use album_render::Fonts;
 use album_render::ssim::ssim;
+use support::{Fixture, album, fixtures, fonts};
 
 /// The goldens' resolution (`fixtures/render/manifest.json`).
 const PX_PER_MM: f32 = 3.0;
-
-fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/render")
-}
-
-/// The parity album's two photos.
-struct Fixture;
-
-impl Sources for Fixture {
-    fn source(&self, photo: u32) -> Option<Source> {
-        matches!(photo, 1 | 2).then(|| Source {
-            path: fixtures().join(format!("photo-{photo}.png")),
-            orientation: 1,
-        })
-    }
-}
-
-fn album() -> Album {
-    album_from_json(&std::fs::read(fixtures().join("album.json")).unwrap()).unwrap()
-}
-
-fn fonts() -> Fonts {
-    Fonts::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts")).unwrap()
-}
 
 /// Renders a spread band by band (`band_bytes` per band surface) and joins the bands.
 fn render(

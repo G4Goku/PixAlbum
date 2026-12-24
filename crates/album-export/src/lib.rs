@@ -2,12 +2,16 @@
 //! allow. See `docs/steps/step-06-export.md` for the original-quality contract.
 
 pub mod compose;
+pub mod encode;
 pub mod lab;
 pub mod layer;
+pub mod naming;
+pub mod output;
 pub mod profiles;
 pub mod resample;
 pub mod source;
 pub mod spread;
+pub mod zip;
 
 pub use profiles::ColorProfile;
 
@@ -28,4 +32,8 @@ pub enum Error {
     Unreadable(u32, String),
     #[error("render: {0}")]
     Render(String),
+    #[error("could not encode the file: {0}")]
+    Encode(String),
+    #[error("could not write the file: {0}")]
+    Write(String),
 }

@@ -34,7 +34,10 @@ Direct dependencies; versions as locked in `Cargo.lock` / `pnpm-lock.yaml`. Chec
 | image (+ zune-jpeg 0.5, png 0.18, tiff 0.11, image-webp 0.2) | 0.25 | MIT OR Apache-2.0 (tiff: MIT; zune-jpeg: also Zlib) | Pure-Rust decoders: no NASM/CMake |
 | moxcms (+ pxfm 0.2) | 0.8 | BSD-3-Clause OR Apache-2.0 | ICC → sRGB for previews; pure Rust |
 | lcms2 (+ lcms2-sys 4.2, foreign-types 0.5; bytemuck 1.25 also direct) | 6.3 | MIT (foreign-types: MIT/Apache-2.0; bytemuck: Zlib OR Apache-2.0 OR MIT) | Export colour; lcms2-sys builds the bundled Little CMS 2.20 C source (MIT, © Marti Maria Saguer) |
-| fast_image_resize | 6.2 | MIT OR Apache-2.0 | SIMD Lanczos resizing for previews |
+| fast_image_resize | 6.2 | MIT OR Apache-2.0 | SIMD Lanczos resizing for previews and export layers |
+| jpeg-encoder | 0.7 | (MIT OR Apache-2.0) AND IJG | Export JPEG (4:4:4, quality up to 100, ICC, DPI). Its forward DCT is ported from libjpeg (via mozjpeg), so the IJG part applies: see "Credits to show" below |
+| tiff, png (direct) | 0.11 / 0.18 | MIT / MIT OR Apache-2.0 | Export TIFF (8/16-bit, LZW or Deflate) and PNG (8/16-bit), with ICC and DPI; already in the tree through image |
+| zip (default features off; + typed-path 0.13, zeroize 1.9) | 9.10 | MIT (typed-path, zeroize: MIT OR Apache-2.0) | Optional export zip, stored entries only |
 | kamadak-exif (+ mutate_once 0.1, BSD-2-Clause) | 0.6 | BSD-2-Clause | EXIF reading; its writer builds test photos |
 | quick-xml | 0.43 | MIT | XMP rating, label, keywords |
 | blake3 | 1.8 | CC0-1.0 OR Apache-2.0 | Photo fingerprints |
@@ -92,6 +95,10 @@ Skia itself is BSD-3-Clause. Its builds include third-party libraries, all permi
 
 Check the binaries' licence files again when either version changes.
 
+### Credits to show (About box and the licence notice)
+- FreeType (inside Skia): "Portions of this software are copyright © The FreeType Project (www.freetype.org). All rights reserved."
+- IJG (jpeg-encoder's DCT): "This software is based in part on the work of the Independent JPEG Group."
+
 ### Fonts (bundled, Step 5)
 All SIL Open Font License 1.1 and shipped unmodified. The files are Google Fonts' static instances; each family's `OFL.txt` (from the google/fonts repository) sits next to its files in `assets/fonts/`, and `assets/fonts/fonts.json` lists the files. 38 files, 6.2 MB. Lora and Playfair Display reserve their names, which only matters for modified versions.
 
@@ -113,7 +120,7 @@ No GPL or AGPL anywhere in the tree.
 - Unicode-3.0 (ICU data crates), BlueOak-1.0.0 (`graceful-fs`, dev-only), 0BSD, CC0, BSD-3-Clause AND MIT (`brotli`, via Tauri): permissive.
 - Re-checked 2026-12-23 after adding rusqlite and the dialog plugin (447 external crates), and again after the import crates (image, kamadak-exif, quick-xml, blake3: 470 external crates). New since then: BSD-2-Clause (`kamadak-exif`, `mutate_once`) and BSD-3-Clause OR Apache-2.0 (`moxcms`, `pxfm`), all permissive. Adding fast_image_resize (473 crates) brought only MIT OR Apache-2.0 crates.
 - Re-checked after adding skia-safe 0.153.3 (519 external crates): its build-time helpers are bindgen (BSD-3-Clause), clang-sys (Apache-2.0), target-lexicon (Apache-2.0 WITH LLVM-exception), tar, flate2, toml (MIT OR Apache-2.0); none ship in the app. No GPL or AGPL.
-- Step 6: lcms2, lcms2-sys (MIT) and Little CMS 2.20 itself (MIT, compiled in from lcms2-sys's vendored source); foreign-types (MIT/Apache-2.0), bytemuck (Zlib OR Apache-2.0 OR MIT), dunce (build-time, CC0-1.0 OR MIT-0 OR Apache-2.0). No GPL or AGPL.
+- Step 6: lcms2, lcms2-sys (MIT) and Little CMS 2.20 itself (MIT, compiled in from lcms2-sys's vendored source); foreign-types (MIT/Apache-2.0), bytemuck (Zlib OR Apache-2.0 OR MIT), dunce (build-time, CC0-1.0 OR MIT-0 OR Apache-2.0). Encoders: jpeg-encoder ((MIT OR Apache-2.0) AND IJG), zip (MIT) with typed-path and zeroize (MIT OR Apache-2.0); zip's `nix` and `cfg_aliases` (MIT) build only on Unix. No GPL or AGPL.
 - Re-run the check when dependencies change: `cargo metadata --format-version 1` (group by `license`) and `pnpm licenses list -r`.
 
 ## Sources

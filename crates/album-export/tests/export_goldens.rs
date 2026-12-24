@@ -1,0 +1,168 @@
+//! Export goldens: parity album spreads rendered, converted, split and encoded as an export
+//! writes them, then compared with committed images in `fixtures/render/export/`.
+//! `UPDATE_GOLDENS=1 cargo test -p album-export --test export_goldens` rewrites them.
+
+mod support;
+
+use std::io::Cursor;
+use std::path::PathBuf;
+
+use album_doc::Album;
+use album_export::compose::device;
+use album_export::encode::{Format, Picture, encode};
+use album_export::output::{Target, pages, render_picture};
+use album_export::profiles::{ColorProfile, Conversion, Intent, Pixels, RgbSpace};
+use album_export::source::{Buffer, Depth};
+use album_export::spread::{Conversions, spread_layers};
+use album_render::Fonts;
+use album_render::ssim::ssim;
+use support::{Fixture, album, fixtures, fonts, updating};
+
+const PX_PER_MM: f32 = 4.0;
+/// Small bands, so every golden spans several.
+const BAND_BYTES: usize = 300_000;
+
+fn golden_dir() -> PathBuf {
+    fixtures().join("export")
+}
+
+/// Exports spread `index` to `output` (8-bit), as pages when `split`.
+fn export(
+    album: &Album,
+    index: usize,
+    output: &ColorProfile,
+    split: bool,
+    fonts: &Fonts,
+) -> Vec<Picture> {
+    let target = Target::new(output, Depth::Eight, Intent::Relative).unwrap();
+    let d = device(album, PX_PER_MM);
+    let layers = spread_layers(
+        album,
+        index,
+        &d,
+        &Fixture,
+        &target.working,
+        Depth::Eight,
+        &Conversions::default(),
+    )
+    .unwrap();
+    let picture =
+        render_picture(album, index, PX_PER_MM, &layers, fonts, &target, BAND_BYTES).unwrap();
+    if split {
+        pages(picture, album, PX_PER_MM)
+    } else {
+        vec![picture]
+    }
+}
+
+/// Encodes as PNG with the output profile, then decodes it again, as a reader would.
+fn round_trip(picture: &Picture, icc: &[u8]) -> image::RgbImage {
+    let mut file = Cursor::new(Vec::new());
+    encode(picture, Format::Png, icc, 300, &mut file).unwrap();
+    let back = image::load_from_memory(file.get_ref()).unwrap().to_rgb8();
+    let Buffer::U8(px) = &picture.pixels else {
+        panic!("8-bit picture")
+    };
+    assert_eq!(back.as_raw(), px, "PNG round trip is exact");
+    back
+}
+
+fn rgba(img: &image::RgbImage) -> Vec<u8> {
+    img.pixels().flat_map(|p| [p[0], p[1], p[2], 255]).collect()
+}
+
+/// Compares with the golden, or writes it when updating.
+fn check(name: &str, img: &image::RgbImage) {
+    let path = golden_dir().join(name);
+    if updating() {
+        std::fs::create_dir_all(golden_dir()).unwrap();
+        img.save(&path).unwrap();
+        return;
+    }
+    let golden = image::open(&path)
+        .unwrap_or_else(|e| panic!("{name}: {e}; run with UPDATE_GOLDENS=1"))
+        .to_rgb8();
+    assert_eq!(golden.dimensions(), img.dimensions(), "{name}: size");
+    let s = ssim(
+        &rgba(&golden),
+        &rgba(img),
+        img.width() as usize,
+        img.height() as usize,
+    );
+    assert!(s >= 0.999, "{name}: SSIM {s:.5}");
+}
+
+#[test]
+fn srgb_exports_match_their_goldens() {
+    let (album, fonts) = (album(), fonts());
+    let srgb = RgbSpace::Srgb.profile();
+    // Spread 3 as pages (frames and crops), 4 (rotated frames), 9 (photo background), 10 (text).
+    let pages3 = export(&album, 2, &srgb, true, &fonts);
+    assert_eq!(pages3.len(), 2);
+    let fold = ((80.0 + 3.0) * PX_PER_MM).round() as u32;
+    assert_eq!(
+        (pages3[0].width, pages3[1].width),
+        (fold, fold),
+        "no bleed at the fold"
+    );
+    for (i, p) in pages3.iter().enumerate() {
+        check(
+            &format!("export-03-page-{}.png", i + 1),
+            &round_trip(p, srgb.icc()),
+        );
+    }
+    for (index, name) in [
+        (3, "export-04-rotated.png"),
+        (8, "export-09-photo-background.png"),
+        (9, "export-10-text.png"),
+    ] {
+        let spread = export(&album, index, &srgb, false, &fonts);
+        check(name, &round_trip(&spread[0], srgb.icc()));
+    }
+}
+
+#[test]
+fn an_adobe_rgb_export_matches_its_golden() {
+    let (album, fonts) = (album(), fonts());
+    let adobe = RgbSpace::AdobeRgb.profile();
+    let spread = export(&album, 3, &adobe, false, &fonts);
+    check(
+        "export-04-adobe-rgb.png",
+        &round_trip(&spread[0], adobe.icc()),
+    );
+}
+
+#[test]
+fn a_lab_profile_export_is_the_adobe_rgb_composite_converted_once() {
+    // An sRGB profile that is not ours stands in for a lab's: the spread is composited in
+    // Adobe RGB, read out in half floats and converted once to it.
+    let lab = ColorProfile::from_icc(lcms2::Profile::new_srgb().icc().unwrap()).unwrap();
+    assert!(lab.builtin().is_none());
+    let (album, fonts) = (album(), fonts());
+    let via_lab = round_trip(&export(&album, 3, &lab, false, &fonts)[0], lab.icc());
+    // The same composite as an 8-bit Adobe RGB file, converted afterwards.
+    let adobe = export(&album, 3, &RgbSpace::AdobeRgb.profile(), false, &fonts);
+    let Buffer::U8(px) = &adobe[0].pixels else {
+        panic!("8-bit picture")
+    };
+    let mut after = vec![0; px.len()];
+    Conversion::new(
+        &RgbSpace::AdobeRgb.profile(),
+        Pixels::Rgb8,
+        &lab,
+        Pixels::Rgb8,
+        Intent::Relative,
+    )
+    .unwrap()
+    .apply(px, &mut after);
+    let diffs: Vec<u8> = via_lab
+        .as_raw()
+        .iter()
+        .zip(&after)
+        .map(|(a, b)| a.abs_diff(*b))
+        .collect();
+    let max = diffs.iter().copied().max().unwrap();
+    let mean = diffs.iter().map(|&d| f64::from(d)).sum::<f64>() / diffs.len() as f64;
+    println!("max {max}, mean {mean:.3}");
+    assert!(max <= 3 && mean < 0.2, "max {max}, mean {mean:.3}");
+}

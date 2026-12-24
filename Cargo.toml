@@ -26,11 +26,14 @@ getrandom = "0.4"
 insta = "1.49"
 # Pure-Rust codecs only (JPEG via zune-jpeg): no NASM/CMake needed to build.
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff", "webp"] }
+# Export encoders: JPEG 4:4:4 with ICC and DPI (pure Rust); TIFF and PNG writers; zip (stored only).
+jpeg-encoder = { version = "0.7", features = ["simd"] }
 kamadak-exif = "0.6"
 # LittleCMS for export colour (bundled C source, MIT): intents, black-point compensation, ICC writing.
 lcms2 = "6.2"
 # Pure-Rust colour management (ICC → sRGB); `image` already depends on it.
 moxcms = "0.8"
+png = "0.18"
 quick-xml = "0.43"
 rmcp = { version = "3.17", default-features = false, features = ["server", "macros", "transport-streamable-http-server"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
@@ -42,6 +45,8 @@ serde = { version = "1", features = ["derive"] }
 skia-safe = { version = "=0.153.3", features = ["textlayout"] }
 serde_json = "1"
 thiserror = "2"
+tiff = "0.11"
+zip = { version = "9.10", default-features = false }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 tracing-appender = "0.2"
