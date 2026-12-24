@@ -82,6 +82,7 @@ warn 2: s07 p0233 212ppi<300 · s19 face in gutter p0901
 ## Implementation notes
 - The `rmcp` server runs inside the app process. Tools are thin wrappers over core APIs; no business logic lives in the MCP layer.
 - Contract tests: every tool's response on fixture projects is snapshot-tested (`insta`) and its size is checked against its budget (≈ characters / 4).
+- Tool definitions count too: four tools (status, photos, mark, deliver) take about 645 tokens, mostly schema; with build, edit and view (Step 7) the budget is about 1,150.
 - Progress notifications where the client supports them; otherwise `status` long-polls.
 - Tool schemas are versioned: deprecate, never break.
 - Every change made through MCP shows up live in the UI and lands in the undo history.

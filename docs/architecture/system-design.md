@@ -28,7 +28,8 @@
 ```
 apps/desktop/         Tauri app: src-tauri/ (thin command layer) + src/ (React UI)
 apps/cli/             headless CLI: import, analyze, build, export, `mcp` (stdio)
-crates/album-*/       Rust core crates listed above (album-export: the export pipeline, Step 6)
+crates/album-*/       Rust core crates listed above (album-export: the export pipeline, Step 6;
+                      album-layout and album-ai: templates, Auto Build and faces, Step 7)
 packages/renderer/    TS CanvasKit renderer (mirrors crates/album-render)
 packages/bindings/    generated TS types and commands (tauri-specta)
 assets/               fonts/ (OFL files + fonts.json), shaders/ (SkSL shared by both renderers),

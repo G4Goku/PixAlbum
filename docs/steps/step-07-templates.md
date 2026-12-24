@@ -1,0 +1,89 @@
+# Step 7 — Templates & Auto Build
+
+Goal: from selected photos to a full first draft in seconds, then refine it with ranked layout suggestions. With Steps 5–6 this is the MVP (M3).
+Done when: 400 photos become a 30-spread draft in under 5 s, the test set has 0 faces cut or in the gutter, and designers keep at least 70 % of spreads in a blind review (owner, later). Size: XL.
+
+## Decisions
+- **First six styles** (owner): Minimal Classic, Editorial, Fine Art, Royal Heritage, Modern Bold, Kids & Playful. The other six show as "Coming later" in the wizard; an existing album with one of them uses Minimal Classic tokens.
+- **Face test photos** (owner): 2–3 small public-domain group photos (such as NASA crew portraits) in `fixtures/faces/` with hand-labelled boxes; source and licence of each in `licenses.md`.
+- **Two new crates:**
+  - `album-layout`: templates, geometry, smart crop, scoring, Auto Build, re-flow. Pure Rust, no I/O, deterministic for a seed.
+  - `album-ai`: face detection behind a `FaceDetector` trait.
+- **Layout geometry lives only in Rust.** The UI receives plain elements (photo frames with crops), so neither renderer changes and editor parity is untouched.
+- **Faces:** YuNet `face_detection_yunet_2023mar.onnx` from OpenCV Zoo.
+  - Licence: MIT (the directory's README: "All files in this directory are licensed under MIT License"; LICENSE © 2020 Shiqi Yu).
+  - Fixed 640×640 input: the 2048 px preview is letterboxed into it.
+  - Runtime: ONNX Runtime through `ort` 2.0.0-rc.15 (ONNX Runtime 1.31), as in ADR-001; CPU only for now.
+  - Weights stay out of git (`models/`, `*.onnx` are ignored): `pnpm models:fetch` downloads them with a pinned SHA-256, and Tauri bundles `models/` as a resource, like the fonts.
+- **Data as JSON in `assets/`:** `templates/layouts.json`, style tokens in `styles.json`, `blueprints/*.json`.
+- **Auto Build's photos:** picks; when there are none, every photo not rejected; optionally only N stars and up.
+- **Chapters** come from time gaps. Blueprint chapters map onto them in time order. Matching moments (thali tying, cake cutting) needs Step 8's image model, so in Step 7 blueprints drive chapter titles and order, spread ranges per chapter, the title spread and the default pacing.
+- **Edits:** applying a layout is one undoable `Edit::SetLayout { spread, template, frames }` (replaces the photo frames, keeps text and shapes); a full build is one `Edit::ReplaceAll` (ids keep rising).
+
+## Template model (`album-layout`)
+- `template.rs`: `Layout { id, scope: page | spread, photos, signature, root: Node, tags { events, density }, spans_fold }`. `Node` is a `row`/`col` split with weights, or a `slot { n, role: hero | normal, bleed: none | outer | all }`. A free-form kind (normalized absolute rects) holds saved spreads and imported packs.
+- `geometry.rs`: a layout → frame rects in mm (spread trim box) for a preset and style. Margins from the style, clamped to the safe area; equal gaps; "outer" bleed slots run into the bleed; two-page spreads put page layouts on each page, and only `spans_fold` spread layouts cross the fold.
+- `style.rs`: tokens for the six styles: gap, margin, background (colour or texture), border, corner radius, shadow, title and body fonts, text colour.
+- Seed library, about 150 layouts: 1–12 photos, page and spread scope, airy / balanced / dense. `examples/seed_layouts.rs` writes them from compact descriptors (justified rows, grids, golden-ratio splits, hero + supporting); the result is curated and committed as JSON, with a rendered review sheet. All our own work; no vendor templates.
+
+## Faces (`album-ai`, `album-library`)
+- `album-ai/src/yunet.rs`: letterbox to 640×640, run, decode the stride 8/16/32 heads, NMS. Boxes, 5 landmarks and a score, in the upright photo's 0–1 coordinates.
+- Catalog migration `0002_faces.sql`: `faces (photo_id, x, y, w, h, score, landmarks)` and `photos.faces_state`.
+- `album-library/src/faces.rs`: `JobKind::Faces` after previews, on the cached 2048 px preview (never the original); resumable, cancellable; modelled on `previews.rs`.
+- Filter `faces>=N`; MCP `photos` field `faces`.
+- Preflight: warnings for a face in the gutter and a face cut by its frame.
+
+## Smart crop and scoring (`album-layout`)
+- `crop.rs`: the `Crop { cx, cy, zoom }` that fills a frame with every face box (plus headroom) inside the visible area; centre on the faces, then the rule of thirds; reports faces it could not keep. Built on `album_render::photo_placement`.
+- `score.rs`, each term with a reason for the UI and MCP: crop loss, faces cut, faces in the gutter band (`fold_x` ± `gutter_mm`), effective PPI below the preset DPI (below ½ rules the candidate out), left/right balance, orientation fit to the signature, variety against neighbouring spreads.
+
+## Auto Build (`album-layout/src/build.rs`)
+1. Sort by `taken_ms`; chapters at large time gaps (adaptive to the shoot's median gap; tiny chapters merged). A blueprint gives titles and spread ranges, in order.
+2. Spreads per chapter from the pacing (airy 2–3, balanced 4–6, dense 7–10 photos a spread) or fitted to a requested count.
+3. About one hero spread per chapter from the top-rated, high-PPI landscapes (full-spread or hero layout).
+4. Group in time order, mixing orientations to match layout signatures.
+5. Best-scoring layout per spread, with variety; smart crops.
+6. A title spread first: text from the blueprint (`{bride} & {groom}`) or the album name, in the style's fonts.
+
+Result: an `Album` and warnings (faces not checked yet for N photos, low PPI). Every included photo is used once; the same seed gives the same album.
+
+## Re-flow (`album-layout/src/reflow.rs`)
+"Copy at another size…" makes a new album from an existing one with another preset (parent albums, mini books). Each spread keeps its photos, text and background; the same template when it fits the new aspect, else the best-scoring one; crops redone; text boxes scaled to the new pages.
+
+## App, UI and MCP
+- Tauri commands: `layout_suggest(album, spread, seed)`, `layout_apply`, `album_build(options)`, `album_reflow(album, preset)`, `templates_save_spread`, `templates_import` / `templates_export`, `faces_status`.
+- Editor suggestions panel (right-panel tab): ranked layouts for the spread's photos as small wireframes with thumbnails and a reason line; click to apply; Shuffle; "Save spread as template" (app data `templates.json`); packs as JSON files through the native dialog (never driven in tests).
+- Auto Build dialog, from the New album wizard ("Start empty" or "Auto Build") and the palette ("Auto Build album", "Rebuild spreads…"): photos, pacing, spread count (auto or a number), blueprint (from the event), title names; a preview of chapters and counts; one undoable step.
+- MCP, thin wrappers with `insta` snapshots and token budgets:
+  - `build` (`album?`, `preset`, `style`, `spreads`, `density`, `include`, `seed`): an outline of about 15 tokens a spread, plus warnings.
+  - `edit` (`ops[]`: swap, place, remove, layout next/prev/id, text, background, style, move/add spread, delete spread with confirm, crop, undo); op syntax in `pixalbum://help/ops`.
+  - `view`: a text outline, or one contact sheet (1024 px default, 1568 max) drawn with `album_render::draw_spread` from previews.
+  - All tool definitions together ≤ about 1,150 tokens.
+
+## Increments (each ends green)
+0. Docs: this file, ACTION_PLAN link, licences, system-design §2, mcp-design.
+1. Template model: `album-layout` template, geometry, style; tokens; seed library and review sheet. Tests: rects inside trim + bleed, no overlaps, gaps equal the style gap, signatures match slot aspects, only `spans_fold` layouts cross the fold, every seed layout parses.
+2. Faces: `album-ai` YuNet on `ort` (proves it builds on Windows first), `pnpm models:fetch`, migration 0002, faces job, filter and MCP field. Tests on the public-domain fixtures: count, IoU ≥ 0.6 against the labels.
+3. Smart crop and scoring: `crop.rs`, `score.rs`, preflight face warnings. Tests on synthetic face boxes (a face is never cut when the frame's aspect allows it) and the crop cases.
+4. Suggestions panel: `layout_suggest` / `layout_apply`, `Edit::SetLayout` with undo, panel, Shuffle, save as template, packs.
+5. Auto Build core: `build.rs`, `examples/build_bench` (400 synthetic photos with faces → 30 spreads, timed). Tests: determinism, every photo used once, chapter order, PPI floor, 0 faces cut or in the gutter across seeds × presets × styles.
+6. Blueprints and Auto Build UI: 4 blueprints (Kerala Hindu, North Indian, Christian wedding, kids' birthday), dialog, wizard step, palette commands, title spread.
+7. Re-flow: `reflow.rs`, "Copy at another size…". Tests: photos and text kept, faces safe.
+8. MCP `build`, `edit`, `view` with the ops resource, snapshots and budgets.
+9. Check: walkthrough on a scratch project (public-domain photos and a generated 400-photo shoot), bench, docs, STATUS, commit. Owner: blind review sheet; blueprints checked with photographers.
+
+## Tasks
+- [x] 0 Docs: this file, ACTION_PLAN link, system-design §2, mcp-design (tool-definition budget). licenses.md: YuNet confirmed MIT and chosen; ort, ONNX Runtime and the fixture photos are recorded in increment 2, when they are added and checked with `cargo metadata`.
+- [ ] 1 Template model and seed library
+- [ ] 2 Faces
+- [ ] 3 Smart crop and scoring
+- [ ] 4 Suggestions panel
+- [ ] 5 Auto Build core and bench
+- [ ] 6 Blueprints and Auto Build UI
+- [ ] 7 Re-flow
+- [ ] 8 MCP build, edit, view
+- [ ] 9 Check
+
+## Notes
+- Risk: `ort` downloads ONNX Runtime at build time and its linking docs could not be read (the site refused automated fetches). Increment 2 proves it first; fallback `tract-onnx` (pure Rust, MIT/Apache-2.0) behind the same trait.
+- Chapters without moment tags are approximate until Step 8; Story (Step 8) renames, merges and splits them.

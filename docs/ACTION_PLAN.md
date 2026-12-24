@@ -107,7 +107,7 @@ Done when: 40 spreads at 12×36 / 300 DPI export in < 2 min, golden tests and Δ
 → **First usable version (M2):** import, design by hand, export for print.
 
 ## Step 7 — Templates & Auto Build (M3 = MVP)
-Goal: from selected photos to a full first draft in seconds.
+Goal: from selected photos to a full first draft in seconds. Details: [steps/step-07-templates.md](steps/step-07-templates.md).
 - [ ] Template model (layout × style × metadata) + seed library (~150 layouts, 6 styles to start)
 - [ ] Face detection (YuNet) brought forward from Step 8 for smart crops
 - [ ] Layout scoring: crop loss, faces cut, faces in the gutter, balance, variety

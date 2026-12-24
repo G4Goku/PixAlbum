@@ -5,7 +5,7 @@
 ## Planned AI models (verify each before shipping)
 | Model | Use | Licence as found | Status |
 |---|---|---|---|
-| YuNet (OpenCV Zoo) | Face detection | MIT (per OpenCV Zoo) | Candidate: confirm the upstream file |
+| YuNet (OpenCV Zoo) | Face detection | MIT: the model directory's README says "All files in this directory are licensed under MIT License"; LICENSE © 2020 Shiqi Yu (read 2026-12-24) | Chosen for Step 7: `face_detection_yunet_2023mar.onnx`, fetched by `pnpm models:fetch` (not in git) |
 | SFace (OpenCV Zoo) | Face embeddings, people clusters | Apache-2.0 (per OpenCV Zoo); training data not named | Candidate: confirm |
 | MediaPipe Face Landmarker | Eyes open/closed, smile (blendshapes) | Apache-2.0 (MediaPipe) | Verify the model card; needs TFLite → ONNX conversion |
 | SigLIP 2 / OpenCLIP | Image embeddings, moments, duplicates | Varies per checkpoint | Verify the chosen checkpoint |
