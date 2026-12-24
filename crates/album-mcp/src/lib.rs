@@ -25,6 +25,7 @@ mod server;
 mod text;
 mod tools;
 mod view;
+mod view_layouts;
 
 pub use config::{McpConfig, connect_command, new_token, url};
 pub use host::{

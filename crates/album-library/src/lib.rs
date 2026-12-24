@@ -6,6 +6,7 @@ mod auto_build;
 mod cache;
 mod design;
 mod design_ops;
+mod design_words;
 mod error;
 mod files;
 mod import;
@@ -26,13 +27,15 @@ pub use auto_build::{
 };
 pub use cache::{CachedImage, cache_path};
 pub use design::{Designed, OpFailed, design_edits};
-pub use design_ops::{DesignOp, LayoutPick, OPS_HELP, parse_op};
+pub use design_ops::{
+    CropSet, DesignOp, FrameLook, LayoutPick, OPS_HELP, Spreads, TextLook, TextTarget, parse_op,
+};
 pub use error::{LibraryError, Result};
 pub use files::{FileCheck, RelinkSummary, check_files, relink};
 pub use import::{ImportOptions, ImportSummary, import};
 pub use layouts::{
-    MAX_BLANK, MAX_SUGGESTIONS, SuggestedFrame, Suggestion, apply as apply_layout, spread_layout,
-    suggest as suggest_layouts,
+    MAX_BLANK, MAX_SUGGESTIONS, SuggestedFrame, Suggestion, apply as apply_layout, layout_shape,
+    spread_layout, suggest as suggest_layouts,
 };
 pub use marking::{MarkHistory, Marked, UNDO_LIMIT};
 pub use previews::{Previews, ReadySink};

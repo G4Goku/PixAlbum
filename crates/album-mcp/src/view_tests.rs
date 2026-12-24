@@ -66,7 +66,62 @@ fn outlines_an_album_without_opening_it() {
     let why = outline_of(&host, args(Some("Reception"), None, None)).unwrap_err();
     assert!(why.starts_with("No album \"Reception\""), "{why}");
     let why = view(host.as_ref(), None, args(None, None, Some("film"))).unwrap_err();
-    assert_eq!(why, "mode is outline or sheet, not \"film\".");
+    assert_eq!(why, "mode is outline, sheet or layouts, not \"film\".");
+}
+
+#[test]
+fn lists_the_layouts_one_spread_could_take() {
+    let host = with_album();
+    let catalog = catalog(&host);
+    let viewed = view(
+        host.as_ref(),
+        Some(&catalog),
+        args(None, Some("2"), Some("layouts")),
+    );
+    let Ok(Viewed::Outline(text)) = viewed else {
+        panic!("not a listing: {viewed:?}");
+    };
+    let lines: Vec<&str> = text.lines().collect();
+    assert!(lines[0].starts_with("s2 · "), "{text}");
+    assert!(lines[0].contains(" photos · now "), "{text}");
+    assert!((4..=11).contains(&lines.len()), "{text}");
+    assert!(lines[lines.len() - 2].starts_with("Key: H hero"), "{text}");
+    for row in &lines[1..lines.len() - 2] {
+        let mut words = row.split(' ');
+        let id = words.next().unwrap();
+        let score: f64 = words.next().unwrap().parse().unwrap();
+        assert!(!id.is_empty() && (0.0..=100.0).contains(&score), "{row}");
+        assert!(
+            row.contains("row(") || row.contains("col(") || row.contains('|'),
+            "{row}"
+        );
+    }
+    assert_eq!(lines.last(), Some(&"Apply: edit ops=[\"layout s2 <id>\"]"));
+    assert!(
+        text.len().div_ceil(4) <= 250,
+        "{} tokens",
+        text.len().div_ceil(4)
+    );
+    assert!(host.open.lock().unwrap().is_none(), "view does not open it");
+
+    let why = view(
+        host.as_ref(),
+        Some(&catalog),
+        args(None, Some("1-2"), Some("layouts")),
+    );
+    assert_eq!(
+        why.unwrap_err(),
+        "mode=layouts is for one spread: spreads=3."
+    );
+    let why = view(
+        host.as_ref(),
+        Some(&catalog),
+        args(None, None, Some("layouts")),
+    );
+    assert_eq!(
+        why.unwrap_err(),
+        "mode=layouts is for one spread: spreads=3."
+    );
 }
 
 #[test]

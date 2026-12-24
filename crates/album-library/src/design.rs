@@ -5,7 +5,7 @@
 
 use album_catalog::Catalog;
 use album_doc::{Album, Background, Edit, Element, PhotoFrame, apply as apply_edit};
-use album_layout::{LayoutSpec, Title, title_elements, tokens_for};
+use album_layout::LayoutSpec;
 
 use crate::design_ops::{DesignOp, LayoutPick};
 use crate::error::{LibraryError, Result};
@@ -136,7 +136,16 @@ impl Work<'_> {
                 self.relayout(id, pick.clone())?;
                 Ok(format!("Changed the layout of spread {spread}"))
             }
-            DesignOp::Text { spread, text } => self.text(*spread, text),
+            DesignOp::Photos { spread, photos } => self.photos_on(*spread, photos),
+            DesignOp::Hero { spread, photo } => self.hero(*spread, *photo),
+            DesignOp::Crop { photo, crop } => self.crop(*photo, crop),
+            DesignOp::Frames { spreads, look } => self.frames(*spreads, look),
+            DesignOp::Text {
+                spread,
+                target,
+                text,
+                look,
+            } => self.text(*spread, *target, text.as_deref(), look),
             DesignOp::Background {
                 spread,
                 texture,
@@ -207,51 +216,6 @@ impl Work<'_> {
                 "undo, redo and help go alone in a call, not with other ops.",
             )),
         }
-    }
-
-    fn text(&mut self, spread: u32, text: &str) -> Result<String> {
-        let s = self.spread_at(spread)?;
-        let sp = &self.album.spreads[s];
-        let id = sp.id;
-        let boxes: Vec<_> = sp
-            .elements
-            .iter()
-            .filter_map(|e| match e {
-                Element::Text(t) if !t.locked => Some(t.clone()),
-                _ => None,
-            })
-            .collect();
-        if text.trim().is_empty() {
-            if !boxes.is_empty() {
-                let ids = boxes.iter().map(|t| t.id).collect();
-                self.push(Edit::RemoveElements { spread: id, ids })?;
-            }
-            return Ok(format!("Removed the text of spread {spread}"));
-        }
-        if let Some(first) = boxes.first() {
-            let mut changed = first.clone();
-            changed.text = text.to_owned();
-            self.push(Edit::UpdateElements {
-                spread: id,
-                elements: vec![Element::Text(changed)],
-            })?;
-        } else if has_photo_frames(&self.album, id) {
-            return Err(invalid(format!(
-                "Spread {spread} has photos and no text box: add a text box in the app first."
-            )));
-        } else {
-            let tokens = tokens_for(&self.album.style, &self.album.preset);
-            let title = Title {
-                text: text.to_owned(),
-                subtitle: None,
-            };
-            let elements = title_elements(&self.album.preset, &tokens, &title, 0);
-            self.push(Edit::AddElements {
-                spread: id,
-                elements,
-            })?;
-        }
-        Ok(format!("Changed the text of spread {spread}"))
     }
 
     /// Lays the spread out again with a ranked layout.
@@ -343,9 +307,19 @@ fn invalid(message: impl Into<String>) -> LibraryError {
     LibraryError::Invalid(message.into())
 }
 
+#[path = "design_look.rs"]
+mod look;
+
+#[path = "design_text.rs"]
+mod text;
+
 #[path = "design_photos.rs"]
 mod photos;
 
 #[cfg(test)]
 #[path = "design_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "design_look_tests.rs"]
+mod look_tests;

@@ -228,9 +228,10 @@ impl Tools {
     ) -> Result<CallToolResult, String> {
         let host = Arc::clone(&self.host);
         let viewed = blocking(move || {
-            let catalog = match args.filter {
-                Some(_) => Some(open_project(host.as_ref())?),
-                None => None,
+            let layouts = args.mode.as_deref().map(str::trim) == Some("layouts");
+            let catalog = match args.filter.is_some() || layouts {
+                true => Some(open_project(host.as_ref())?),
+                false => None,
             };
             view(host.as_ref(), catalog.as_ref(), args)
         })

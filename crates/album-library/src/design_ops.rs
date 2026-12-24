@@ -5,6 +5,7 @@
 use album_doc::Texture;
 
 use crate::error::{LibraryError, Result};
+pub use look::{CropSet, FrameLook, Spreads, TextLook, TextTarget};
 
 /// The op syntax, as Claude reads it.
 pub const OPS_HELP: &str = "\
@@ -14,8 +15,14 @@ swap p12 p40 - two photos change places
 replace p12 p55 - p55 takes p12's frame
 add s3 p55 p56 - photos join spread 3, laid out again
 remove p12 - p12 leaves its spread, laid out again
-layout s3 next|prev|best|<layout id>
+photos s3 p12 p40 p41 - spread 3 holds exactly these (from other spreads too), laid out again
+hero s3 p12 - laid out again with p12 in the largest frame
+layout s3 next|prev|best|<layout id> - ids: view spreads=3 mode=layouts
+crop p12 1.6 0.4 0.3 - zoom 1-4, then centre across/down 0-1 (optional); crop p12 auto
+frames s3 border 0.5 #C9A227 radius 2 shadow soft|strong|none - or border none, plain; s* = all spreads
 text s3 \"Our day\" - its first text box (a title on a spread without photos); \"\" removes text
+text s3 2 \"With love\" font=\"Great Vibes\" size=36 color=#C9A227 align=center - 2nd box, with a look
+text s3 add \"Est. 2026\" at=top|bottom|left|right|middle - a new box in the free space there; on=photos sets it over the photo there
 background s3 #1E1E1E (or: background s3 linen|paper|canvas|speckle #3B0F1A)
 move s3 5 - spread 3 becomes spread 5
 insert 4 - a blank spread at 4
@@ -36,13 +43,33 @@ pub enum DesignOp {
         photos: Vec<u32>,
     },
     Remove(u32),
+    /// The spread holds exactly these photos.
+    Photos {
+        spread: u32,
+        photos: Vec<u32>,
+    },
+    Hero {
+        spread: u32,
+        photo: u32,
+    },
+    Crop {
+        photo: u32,
+        crop: CropSet,
+    },
+    Frames {
+        spreads: Spreads,
+        look: FrameLook,
+    },
     Layout {
         spread: u32,
         pick: LayoutPick,
     },
     Text {
         spread: u32,
-        text: String,
+        target: TextTarget,
+        /// None changes only the look; "" removes the text.
+        text: Option<String>,
+        look: TextLook,
     },
     Background {
         spread: u32,
@@ -88,9 +115,14 @@ pub fn parse_op(text: &str) -> Result<DesignOp> {
         .map_or((text, ""), |(v, r)| (v, r.trim()));
     let verb = verb.to_ascii_lowercase();
     if verb == "text" {
-        return text_op(rest);
+        return look::text_op(rest);
     }
     let words: Vec<&str> = rest.split_whitespace().collect();
+    match verb.as_str() {
+        "crop" => return look::crop_op(&words),
+        "frames" => return look::frames_op(&words),
+        _ => {}
+    }
     let op = match (verb.as_str(), words.as_slice()) {
         ("swap", [a, b]) => DesignOp::Swap(photo(a)?, photo(b)?),
         ("replace", [old, new]) => DesignOp::Replace {
@@ -102,6 +134,14 @@ pub fn parse_op(text: &str) -> Result<DesignOp> {
             photos: photos.iter().map(|p| photo(p)).collect::<Result<_>>()?,
         },
         ("remove", [p]) => DesignOp::Remove(photo(p)?),
+        ("photos", [s, photos @ ..]) if !photos.is_empty() => DesignOp::Photos {
+            spread: spread(s)?,
+            photos: photos.iter().map(|p| photo(p)).collect::<Result<_>>()?,
+        },
+        ("hero", [s, p]) => DesignOp::Hero {
+            spread: spread(s)?,
+            photo: photo(p)?,
+        },
         ("layout", [s, pick]) => DesignOp::Layout {
             spread: spread(s)?,
             pick: match pick.to_ascii_lowercase().as_str() {
@@ -136,29 +176,6 @@ pub fn parse_op(text: &str) -> Result<DesignOp> {
         _ => return Err(bad(format!("Cannot read the op {text:?}."))),
     };
     Ok(op)
-}
-
-/// `text s3 "Our day"`; the quotes may be left out, and `""` removes the text.
-fn text_op(rest: &str) -> Result<DesignOp> {
-    let (s, words) = rest
-        .split_once(char::is_whitespace)
-        .map_or((rest, ""), |(s, w)| (s, w.trim()));
-    if s.is_empty() {
-        return Err(bad("Say which spread: text s3 \"Our day\"."));
-    }
-    let quoted = ['"', '\u{201C}', '\u{201D}'];
-    let text = match words.strip_prefix(quoted) {
-        Some(inner) => inner.strip_suffix(quoted).ok_or_else(|| {
-            bad(format!(
-                "The text {words} has no closing quote: text s3 \"Our day\"."
-            ))
-        })?,
-        None => words,
-    };
-    Ok(DesignOp::Text {
-        spread: spread(s)?,
-        text: text.replace("\\n", "\n"),
-    })
 }
 
 fn photo(word: &str) -> Result<u32> {
@@ -211,6 +228,9 @@ fn texture_named(word: &str) -> Result<Texture> {
 fn bad(message: impl Into<String>) -> LibraryError {
     LibraryError::Invalid(message.into())
 }
+
+#[path = "design_ops_look.rs"]
+mod look;
 
 #[cfg(test)]
 #[path = "design_ops_tests.rs"]

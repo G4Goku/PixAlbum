@@ -7,6 +7,7 @@ use album_catalog::{
 };
 use album_doc::{Album, AlbumSession, History, NewAlbum, Preset, builtin_presets};
 use album_jobs::JobProgress;
+use album_library::LayoutSpec;
 use tempfile::TempDir;
 
 use crate::host::{
@@ -235,6 +236,10 @@ impl Host for FakeHost {
 
     fn presets(&self) -> Vec<Preset> {
         builtin_presets().to_vec()
+    }
+
+    fn saved_layouts(&self) -> Vec<LayoutSpec> {
+        Vec::new()
     }
 
     fn create(&self, spec: NewAlbum) -> Result<String, String> {

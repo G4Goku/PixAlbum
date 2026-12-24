@@ -33,12 +33,12 @@ Goal: Claude Code can cull, design, review and export albums through a handful o
 | `story` | Chapters: detect / list / set | `action`, … | ~200 |
 | `build` | Auto Build a new album (`new`=name with `preset`, `style`, `event`) or rebuild one (`confirm=true` over photos); the app opens it | `album`, `new`, `photos`, `stars`, `pacing`, `spreads`, `blueprint`, `title`, `subtitle`, `seed`, `confirm` | the outline, ≤ 25 tokens a spread |
 | `edit` | Batched spread ops, all or nothing, one undo step; `["undo"]`, `["redo"]`, `["help"]` alone | `album`, `ops[]`, `confirm` (delete) | the message and the touched spreads, ~50 |
-| `view` | Text outline, or `mode=sheet`: one JPEG of spreads (numbered, each photo tagged with its id); `where` = a grid of the photos a filter matches (`spreads` then numbers those photos) | `album`, `spreads`, `mode`, `where`, `width` | ≤ 25 tokens a spread, or 1 image + a one-line legend |
+| `view` | Text outline, or `mode=sheet`: one JPEG of spreads (numbered, each photo tagged with its id); `where` = a grid of the photos a filter matches (`spreads` then numbers those photos); `mode=layouts` with one spread: up to 8 layouts it could take, best first (`id score shape · reason`, shapes in the template notation, then a key) | `album`, `spreads`, `mode`, `where`, `width` | ≤ 25 tokens a spread, 1 image + a one-line legend, or ≤ 250 for layouts |
 | `deliver` | Preflight or export with the album's saved export settings (proofs later) | `action`, `album`, `range`, `dest` | issues table or job id, ≤ 400 tokens |
 
 ## Resources (read only when needed)
 - `pixalbum://help/filter`: filter syntax (`album_catalog::FILTER_HELP`), e.g. `rating>=3 and flag:pick and not missing`; `faces`, `moment` and `person` come with Step 8.
-- `pixalbum://help/ops`: edit ops (`album_library::OPS_HELP`), one string each, `sN` = the spread at position N when the op runs: `swap p12 p40`, `replace p12 p55`, `add s3 p55 p56` and `remove p12` (the spread is laid out again), `layout s3 next|prev|best|<id>`, `text s3 "…"`, `background s3 [paper|linen|canvas|speckle] #hex`, `move s3 5`, `insert 4`, `delete s3 s5` (needs `confirm`), `style <id>`; `undo`, `redo`, `help` alone. Crop and moving single elements come later.
+- `pixalbum://help/ops`: edit ops (`album_library::OPS_HELP`), one string each, `sN` = the spread at position N when the op runs: `swap p12 p40`, `replace p12 p55`, `add s3 p55 p56` and `remove p12` (the spread is laid out again), `photos s3 p12 p40` (the spread holds exactly these, taken from other spreads too), `hero s3 p12` (laid out again with p12 in the largest frame), `layout s3 next|prev|best|<id>`, `crop p12 1.6 0.4 0.3` or `crop p12 auto` (a crop that lowers a photo below half the DPI is refused), `frames s3|s* border 0.5 #hex radius 2 shadow soft|strong|none` or `plain`, `text s3 [N] "…" font=… size=… color=… align=…` (the Nth box, or the look alone restyles it; `""` removes), `text s3 add "…" at=top|bottom|left|right|middle [on=photos]` (a new box in the largest free space on that side, kept clear of photos, or set over the photo there; refused with the sizes when there is no room), `background s3 [paper|linen|canvas|speckle] #hex`, `move s3 5`, `insert 4`, `delete s3 s5` (needs `confirm`), `style <id>`; `undo`, `redo`, `help` alone. Moving single elements comes later.
 - `pixalbum://brief`: the stored creative brief (Step 9 or later)
 
 ## Output examples
@@ -64,9 +64,10 @@ Built the album · made and opened in the app; undo takes the build back
 ```
 
 ## Prompts (appear as slash commands in Claude Code)
-- `design_album(event, style?, spreads?)`: status → story → people → build → view → fix → preflight.
-- `review_album(album?)`: critique pacing, coverage, consistency and preflight; propose edits.
-- `cull_shoot(target_count?)`: analyze, explain the buckets, propose picks.
+- `design_album(brief, size?, style?, event?, spreads?)` (Step 9): status → choose photos from the brief (keywords, stars, picks; people from Step 8) → build → outline and overview → detail sheets where weak → batched edits → preflight → a short summary, within 15 calls.
+- `review_album(album?)` (Step 9): critique pacing, variety, chapter openers and preflight; propose edits as ops, applied only when asked.
+- `cull_shoot(target_count?)` (Step 8): analyze, explain the buckets, propose picks.
+- Each prompt ≤ 400 tokens.
 
 ## Target budget for one "design an album" session
 | Step | Calls | Tokens |
@@ -80,6 +81,8 @@ Built the album · made and opened in the app; undo takes the build back
 | preflight + export | 2 | 500 |
 | Tool definitions (12 compact tools) | — | ~1,500 |
 | **Total** | **~13** | **~7k + Claude's own reasoning** |
+
+How the Step 9 brief is counted: PixAlbum's share of the session, i.e. its tool definitions, the prompt text, every tool result (an image as width × height / 750) and Claude's own output, < 30k tokens in ≤ 15 calls. Claude Code's own system prompt and tools are left out (PixAlbum cannot change them); the full session usage is recorded beside it.
 
 ## Implementation notes
 - The `rmcp` server runs inside the app process. Tools are thin wrappers over core APIs; no business logic lives in the MCP layer.

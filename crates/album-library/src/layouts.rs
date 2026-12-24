@@ -4,8 +4,8 @@
 use album_catalog::{Catalog, layout_photos};
 use album_doc::{Album, Edit, Rect};
 use album_layout::{
-    Group, LayoutSpec, Library, PhotoInfo, Ranked, Why, arrange, group, rank, saved_spec,
-    tokens_for,
+    Group, LayoutSpec, Library, Node, Parts, PhotoInfo, Ranked, Why, arrange, group, rank,
+    saved_spec, tokens_for,
 };
 
 use crate::error::{LibraryError, Result};
@@ -95,6 +95,22 @@ pub(crate) fn photo_info(width: u32, height: u32, rating: u8, pick: bool) -> Pho
 }
 
 /// The built-in layouts and the saved ones; saved ones that do not load are left out.
+/// A layout's shape in the notation, for Claude Code: the tree of a whole page or spread,
+/// `left | right` for a pair of pages (`_` an empty page), or how many frames a free-form one
+/// has. None for an unknown id.
+pub fn layout_shape(id: &str, saved: &[LayoutSpec]) -> Option<String> {
+    let lib = library(saved);
+    let layout = lib.get(id)?;
+    Some(match &layout.parts {
+        Parts::Whole(node) => node.to_string(),
+        Parts::Pages([left, right]) => {
+            let page = |n: &Option<Node>| n.as_ref().map_or_else(|| "_".into(), Node::to_string);
+            format!("{} | {}", page(left), page(right))
+        }
+        Parts::Free(slots) => format!("free-form, {} frames", slots.len()),
+    })
+}
+
 fn library(saved: &[LayoutSpec]) -> Library {
     Library::builtin().with(saved).unwrap_or_else(|err| {
         tracing::warn!(%err, "saved layouts left out");

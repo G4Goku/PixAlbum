@@ -138,6 +138,9 @@ pub trait Host: Send + Sync + 'static {
     /// Print sizes: the built-in ones and the user's own.
     fn presets(&self) -> Vec<Preset>;
 
+    /// The user's saved layouts, as the Layouts panel lists them.
+    fn saved_layouts(&self) -> Vec<LayoutSpec>;
+
     /// Makes an album and opens it in the app; returns its id.
     fn create(&self, spec: NewAlbum) -> Result<String, String>;
 

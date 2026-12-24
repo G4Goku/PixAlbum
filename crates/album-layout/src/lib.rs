@@ -5,6 +5,7 @@ mod blueprint;
 mod build;
 mod chapters;
 mod crop;
+mod free;
 mod geometry;
 mod planner;
 mod report;
@@ -28,6 +29,7 @@ pub use chapters::{
     time_order,
 };
 pub use crop::{Area, CropChoice, Keep, Region, judge, placement, smart_crop};
+pub use free::{Side, free_space};
 pub use geometry::{SlotRect, place, place_page, signature, usable};
 pub use report::{
     Build, BuildError, BuildOptions, BuildPhoto, ChapterInfo, LeftOut, LeftOutWhy, LowPpi,

@@ -9,6 +9,7 @@ use album_catalog::MarkSet;
 use album_core::{Error, IpcError};
 use album_doc::{Album, NewAlbum, Preset};
 use album_jobs::JobProgress;
+use album_library::LayoutSpec;
 use album_mcp::{
     AlbumBrief, Changed, Checked, Host, Marked, McpConfig, OpenProject, Running, Sheet, SheetOf,
     Started, Work,
@@ -210,6 +211,10 @@ impl Host for AppHost {
 
     fn presets(&self) -> Vec<Preset> {
         design::presets(&self.0.state::<AppState>())
+    }
+
+    fn saved_layouts(&self) -> Vec<LayoutSpec> {
+        self.0.state::<AppState>().layouts().list()
     }
 
     fn create(&self, spec: NewAlbum) -> Result<String, String> {

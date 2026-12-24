@@ -5,7 +5,7 @@ use super::*;
 use crate::design_ops::parse_op;
 
 /// Eight photos: landscapes, the fourth turned portrait. Returns their ids.
-fn catalog() -> (Catalog, Vec<u32>) {
+pub(super) fn catalog() -> (Catalog, Vec<u32>) {
     let mut catalog = Catalog::open_in_memory().unwrap();
     let tx = catalog.begin_write().unwrap();
     let mut writer = PhotoWriter::default();
@@ -28,7 +28,7 @@ fn catalog() -> (Catalog, Vec<u32>) {
     (catalog, ids)
 }
 
-fn blank(spreads: u32) -> Album {
+pub(super) fn blank(spreads: u32) -> Album {
     let spec = NewAlbum {
         name: "Anu & Rahul".into(),
         event: "wedding-kerala".into(),
@@ -47,19 +47,24 @@ fn ops(lines: &[&str]) -> Vec<DesignOp> {
     lines.iter().map(|l| parse_op(l).unwrap()).collect()
 }
 
-fn run(catalog: &Catalog, album: &Album, lines: &[&str]) -> Designed {
+pub(super) fn run(catalog: &Catalog, album: &Album, lines: &[&str]) -> Designed {
     design_edits(catalog, album, &[], &ops(lines), true).unwrap_or_else(|f| {
         panic!("op {}: {}", f.index, f.error);
     })
 }
 
-fn failed(catalog: &Catalog, album: &Album, lines: &[&str], confirm: bool) -> (usize, String) {
+pub(super) fn failed(
+    catalog: &Catalog,
+    album: &Album,
+    lines: &[&str],
+    confirm: bool,
+) -> (usize, String) {
     let f = design_edits(catalog, album, &[], &ops(lines), confirm).unwrap_err();
     (f.index, f.error.to_string())
 }
 
 /// Applies the edits as the app does: one undo step.
-fn applied(album: &Album, designed: &Designed) -> Album {
+pub(super) fn applied(album: &Album, designed: &Designed) -> Album {
     let mut session = AlbumSession::new(album.clone(), History::default());
     session
         .edit(&designed.edits, Some(designed.label.clone()), 1.0)
@@ -67,7 +72,7 @@ fn applied(album: &Album, designed: &Designed) -> Album {
     session.album().clone()
 }
 
-fn photos_of(album: &Album, index: usize) -> Vec<u32> {
+pub(super) fn photos_of(album: &Album, index: usize) -> Vec<u32> {
     album.spreads[index]
         .elements
         .iter()
@@ -79,7 +84,7 @@ fn photos_of(album: &Album, index: usize) -> Vec<u32> {
 }
 
 /// Spread 2 holds photos 0 and 1, spread 3 photos 2 and 3.
-fn filled(catalog: &Catalog, ids: &[u32]) -> Album {
+pub(super) fn filled(catalog: &Catalog, ids: &[u32]) -> Album {
     let album = blank(3);
     let add2 = format!("add s2 p{} p{}", ids[0], ids[1]);
     let add3 = format!("add s3 p{} p{}", ids[2], ids[3]);

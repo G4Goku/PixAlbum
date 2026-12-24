@@ -1,3 +1,6 @@
+use album_doc::TextAlign;
+use album_layout::Side;
+
 use super::*;
 
 fn ok(text: &str) -> DesignOp {
@@ -72,7 +75,12 @@ fn reads_every_op() {
 #[test]
 fn reads_text_with_or_without_quotes() {
     let text = |t: &str| match ok(t) {
-        DesignOp::Text { spread, text } => (spread, text),
+        DesignOp::Text {
+            spread,
+            target: TextTarget::First,
+            text: Some(text),
+            look,
+        } if look.is_empty() => (spread, text),
         other => panic!("{other:?}"),
     };
     assert_eq!(text("text s1 \"Our day\""), (1, "Our day".into()));
@@ -80,10 +88,147 @@ fn reads_text_with_or_without_quotes() {
         text("text s1 “Anjali & Rahul”"),
         (1, "Anjali & Rahul".into())
     );
-    assert_eq!(text("text s2 Two  words"), (2, "Two  words".into()));
+    assert_eq!(text("text s2 Two  words"), (2, "Two words".into()));
     assert_eq!(text("text s2 \"\""), (2, String::new()));
     assert_eq!(text("text s2 \"a\\nb\""), (2, "a\nb".into()));
-    assert!(err("text s2 \"open").contains("closing quote"));
+    assert!(err("text s2 \"open").contains("not closed"));
+}
+
+#[test]
+fn reads_text_targets_and_looks() {
+    assert_eq!(
+        ok("text s3 2 \"With love\" font=\"Great Vibes\" size=36 color=c9a227 align=center"),
+        DesignOp::Text {
+            spread: 3,
+            target: TextTarget::Nth(2),
+            text: Some("With love".into()),
+            look: TextLook {
+                font: Some("Great Vibes".into()),
+                size_pt: Some(36.0),
+                color: Some("#C9A227".into()),
+                align: Some(TextAlign::Center),
+            },
+        }
+    );
+    assert_eq!(
+        ok("text s3 add \"Est. 2026\" at=top"),
+        DesignOp::Text {
+            spread: 3,
+            target: TextTarget::Add {
+                at: Side::Top,
+                over: false
+            },
+            text: Some("Est. 2026".into()),
+            look: TextLook::default(),
+        }
+    );
+    let add = ok("text s3 add \"Est. 2026\"");
+    assert!(matches!(
+        add,
+        DesignOp::Text {
+            target: TextTarget::Add {
+                at: Side::Bottom,
+                over: false
+            },
+            ..
+        }
+    ));
+    let over = ok("text s3 add \"Forever\" on=photos at=bottom");
+    assert!(matches!(
+        over,
+        DesignOp::Text {
+            target: TextTarget::Add {
+                at: Side::Bottom,
+                over: true
+            },
+            ..
+        }
+    ));
+    assert!(err("text s3 add \"x\" on=frames").contains("on=photos"));
+    assert!(err("text s3 \"x\" on=photos").contains("goes with add"));
+    assert!(err("text s3 \"Our day\" big").contains("Only one text"));
+    // A look alone restyles the box.
+    let look = ok("text s1 size=48");
+    assert!(matches!(look, DesignOp::Text { text: None, .. }));
+    assert!(err("text s1").contains("Give the text"));
+    assert!(err("text s1 add size=20").contains("what to add"));
+    assert!(err("text s1 \"x\" at=top").contains("goes with add"));
+    assert!(err("text s1 \"x\" size=900").contains("4 to 200"));
+    assert!(err("text s1 \"x\" weight=700").contains("not weight="));
+    assert!(err("text s1 0 \"x\"").contains("count from 1"));
+}
+
+#[test]
+fn reads_photos_hero_crop_and_frames() {
+    assert_eq!(
+        ok("photos s3 p12 p40"),
+        DesignOp::Photos {
+            spread: 3,
+            photos: vec![12, 40]
+        }
+    );
+    assert_eq!(
+        ok("hero s3 p12"),
+        DesignOp::Hero {
+            spread: 3,
+            photo: 12
+        }
+    );
+    assert_eq!(
+        ok("crop p12 1.6 0.4 0.3"),
+        DesignOp::Crop {
+            photo: 12,
+            crop: CropSet::Set {
+                zoom: 1.6,
+                centre: Some((0.4, 0.3))
+            }
+        }
+    );
+    assert_eq!(
+        ok("crop p12 2"),
+        DesignOp::Crop {
+            photo: 12,
+            crop: CropSet::Set {
+                zoom: 2.0,
+                centre: None
+            }
+        }
+    );
+    assert_eq!(
+        ok("crop p12 AUTO"),
+        DesignOp::Crop {
+            photo: 12,
+            crop: CropSet::Auto
+        }
+    );
+    assert!(err("crop p12 0.5").contains("1 to 4"));
+    assert!(err("crop p12 1.5 1.2 0.5").contains("0 to 1"));
+    let DesignOp::Frames { spreads, look } =
+        ok("frames s3 border 0.5 #c9a227 radius 2 shadow soft")
+    else {
+        panic!("not frames");
+    };
+    assert_eq!(spreads, Spreads::One(3));
+    let border = look.border.unwrap().unwrap();
+    assert_eq!((border.width_mm, border.color.as_str()), (0.5, "#C9A227"));
+    assert_eq!(look.radius_mm, Some(2.0));
+    assert_eq!(look.shadow.unwrap().unwrap().opacity, 0.35);
+    let DesignOp::Frames { spreads, look } = ok("frames s* plain") else {
+        panic!("not frames");
+    };
+    assert_eq!(spreads, Spreads::All);
+    assert_eq!(
+        look,
+        FrameLook {
+            border: Some(None),
+            radius_mm: Some(0.0),
+            shadow: Some(None),
+        }
+    );
+    assert!(err("frames s3").contains("what to change"));
+    assert!(err("frames s3 glow").contains("not \"glow\""));
+    assert!(err("frames s3 shadow huge").contains("soft, strong or none"));
+    assert!(err("frames s3 border 0.5").contains("border none"));
 }
 
 #[test]
@@ -100,5 +245,5 @@ fn says_what_is_wrong() {
 #[test]
 fn help_stays_short() {
     // Served whole with any op Claude cannot read: about 4 characters a token.
-    assert!(OPS_HELP.len() / 4 <= 200, "{} tokens", OPS_HELP.len() / 4);
+    assert!(OPS_HELP.len() / 4 <= 400, "{} tokens", OPS_HELP.len() / 4);
 }
