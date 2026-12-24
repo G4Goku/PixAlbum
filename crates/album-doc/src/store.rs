@@ -138,6 +138,18 @@ impl AlbumStore {
         Ok(AlbumSession::new(album, History::default()))
     }
 
+    /// The album as last saved, without opening it (no history, no version).
+    pub fn read_saved(&self, id: &str) -> Result<Album> {
+        check_id(id)?;
+        let path = self.album_path(id);
+        if !path.is_file() {
+            return Err(DocError::NotFound(format!(
+                "Album {id} is not in this project."
+            )));
+        }
+        read_album(&path)
+    }
+
     /// Opens an album with its undo history. On the first open of a day (when it changed since
     /// the last version) a version is saved first.
     pub fn open(&self, id: &str, now_ms: f64) -> Result<Opened> {

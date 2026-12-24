@@ -16,6 +16,7 @@ album-jobs = { path = "crates/album-jobs" }
 album-imaging = { path = "crates/album-imaging" }
 album-library = { path = "crates/album-library" }
 album-mcp = { path = "crates/album-mcp" }
+album-export = { path = "crates/album-export" }
 album-render = { path = "crates/album-render" }
 # MCP server (Streamable HTTP on 127.0.0.1): axum serves rmcp's tower service.
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
@@ -74,6 +75,10 @@ opt-level = 2
 # Image code is generic, so much of it is compiled into album-imaging itself: optimise that crate
 # too, or previews in `pnpm dev` are about ten times slower.
 [profile.dev.package.album-imaging]
+opt-level = 2
+
+# The export pipeline resamples, turns and converts pixels in its own code too.
+[profile.dev.package.album-export]
 opt-level = 2
 
 [profile.release]

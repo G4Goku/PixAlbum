@@ -22,6 +22,7 @@ mod testing;
 mod user_presets;
 mod versions;
 
+pub use atomic::write_atomic;
 pub use catalog::{
     AlbumCatalog, EventType, OTHER_EVENT, StyleFamily, catalog, event_name, events, styles,
 };

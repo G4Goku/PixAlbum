@@ -14,8 +14,8 @@ use album_doc::{Saver, UserPresets};
 use album_jobs::{Jobs, Pool, default_threads};
 use album_library::{Previews, SidecarWriter};
 use commands::{
-    album_versions, albums, app as app_cmd, cameras, files, jobs, library, marks, mcp as mcp_cmd,
-    photos, project,
+    album_versions, albums, app as app_cmd, cameras, export, files, jobs, library, marks,
+    mcp as mcp_cmd, photos, project,
 };
 use events::{
     AlbumSavedEvent, FilesCheckedEvent, JobProgressEvent, LibraryChangedEvent, MarksChangedEvent,
@@ -85,6 +85,11 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             album_versions::preset_save,
             album_versions::preset_delete,
             album_versions::album_catalog,
+            export::export_setup,
+            export::export_settings_save,
+            export::export_preflight,
+            export::export_start,
+            export::export_open_folder,
         ])
         .events(collect_events![
             JobProgressEvent,

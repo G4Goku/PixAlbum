@@ -102,6 +102,53 @@ pub fn relink_photos(conn: &mut Connection, moves: &[(i64, PathBuf)]) -> Result<
     Ok(moved)
 }
 
+/// What an export needs of a photo: its file, its size as stored, its orientation, and
+/// whether it was missing at the last check.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PhotoSource {
+    pub id: i64,
+    pub path: PathBuf,
+    pub width: u32,
+    pub height: u32,
+    /// EXIF 1..8.
+    pub orientation: u8,
+    pub missing: bool,
+}
+
+/// The photos among `ids` that the catalog has, in the order asked.
+pub fn photo_sources(conn: &Connection, ids: &[i64]) -> Result<Vec<PhotoSource>> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT f.path, p.name, p.width, p.height, p.orientation, p.missing \
+         FROM photos p JOIN folders f ON f.id = p.folder_id WHERE p.id = ?1",
+    )?;
+    let mut out = Vec::with_capacity(ids.len());
+    for &id in ids {
+        let found = stmt.query_row([id], |r| {
+            Ok(PhotoSource {
+                id,
+                path: PathBuf::from(r.get::<_, String>(0)?).join(r.get::<_, String>(1)?),
+                width: r.get(2)?,
+                height: r.get(3)?,
+                orientation: r.get(4)?,
+                missing: r.get(5)?,
+            })
+        });
+        match found {
+            Ok(p) => out.push(p),
+            Err(rusqlite::Error::QueryReturnedNoRows) => {}
+            Err(e) => return Err(e.into()),
+        }
+    }
+    Ok(out)
+}
+
+/// Every folder photos were imported from.
+pub fn library_folders(conn: &Connection) -> Result<Vec<PathBuf>> {
+    let mut stmt = conn.prepare("SELECT path FROM folders ORDER BY path")?;
+    let rows = stmt.query_map([], |r| Ok(PathBuf::from(r.get::<_, String>(0)?)))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
 fn folder_id(conn: &Connection, folder: &Path) -> Result<i64> {
     let path = folder.to_string_lossy();
     conn.prepare_cached("INSERT INTO folders (path) VALUES (?1) ON CONFLICT (path) DO NOTHING")?

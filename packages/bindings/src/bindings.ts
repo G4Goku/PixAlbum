@@ -120,6 +120,14 @@ export const commands = {
 	presetDelete: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("preset_delete", { id }, options),
 	/** Event types and style families for the New album wizard. */
 	albumCatalog: (options?: InvokeOptions) => __TAURI_INVOKE<AlbumCatalog>("album_catalog", undefined, options),
+	exportSetup: (album: string, options?: InvokeOptions) => __TAURI_INVOKE<ExportSetup>("export_setup", { album }, options),
+	exportSettingsSave: (album: string, settings: ExportSettings, options?: InvokeOptions) => __TAURI_INVOKE<null>("export_settings_save", { album, settings }, options),
+	/** What would print wrong with these settings: errors stop an export, warnings do not. */
+	exportPreflight: (album: string, settings: ExportSettings, options?: InvokeOptions) => __TAURI_INVOKE<Issue_Serialize[]>("export_preflight", { album, settings }, options),
+	/** Saves the settings and starts the export job. `folder` overrides the default folder. */
+	exportStart: (album: string, settings: ExportSettings, folder: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ExportStarted>("export_start", { album, settings, folder }, options),
+	/** Shows an export folder in the file manager. */
+	exportOpenFolder: (folder: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("export_open_folder", { folder }, options),
 };
 
 /** Events */
@@ -460,7 +468,36 @@ export type EventType = {
 	name: string,
 };
 
+export type ExportSettings = {
+	format: FileKind,
+	profile: ProfileChoice,
+	intent: Intent,
+	dpi: number,
+	split: Split,
+	/**  File names: `{album}`, `{spread}`, `{page}` with an optional width (`{spread:02}`). */
+	naming: string,
+	/**  Also put every file in one zip. */
+	zip: boolean,
+	/**  The ids of the spreads to export; empty for all. */
+	spreads: number[],
+};
+
+/**  An album's export settings and where its files go by default. */
+export type ExportSetup = {
+	settings: ExportSettings,
+	/**  `Pictures\PixAlbum Exports\<project>\<album>`; a folder holding other files gets " (2)". */
+	folder: string,
+};
+
+export type ExportStarted = {
+	job: number,
+	/**  The folder the files go to. */
+	folder: string,
+};
+
 export type FileFormat = { kind: "jpeg"; quality: number } | { kind: "tiff" } | { kind: "pdf" };
+
+export type FileKind = { kind: "jpeg"; quality: number } | { kind: "tiff"; bits: number; compression: TiffCompression } | { kind: "png"; bits: number };
 
 /**  How many of the project's photos cannot be found, after a file check or a relink. */
 export type FilesCheckedEvent = {
@@ -468,13 +505,50 @@ export type FilesCheckedEvent = {
 	missing: number,
 };
 
+/**  Rendering intent for the conversion to the output profile. */
+export type Intent = 
+/**  Relative colorimetric with black-point compensation: in-gamut colours stay exact. */
+"relative" | 
+/**  Perceptual: the whole image is compressed into the gamut (only lab profiles differ). */
+"perceptual";
+
 /**  What crosses the IPC boundary: `{ code, message }`. Commands return `Result<T, IpcError>`. */
 export type IpcError = {
 	code: ErrorCode,
 	message: string,
 };
 
-export type JobKind = "import" | "previews" | "relink";
+/**
+ *  One thing preflight found. `spread` is an index (None for the whole album), `element` an
+ *  element id (None for the spread's background).
+ */
+export type Issue = Issue_Serialize | Issue_Deserialize;
+
+/**
+ *  One thing preflight found. `spread` is an index (None for the whole album), `element` an
+ *  element id (None for the spread's background).
+ */
+export type Issue_Deserialize = {
+	level: Level,
+	spread?: number | null,
+	element?: number | null,
+	photo?: number | null,
+	problem: Problem_Deserialize,
+};
+
+/**
+ *  One thing preflight found. `spread` is an index (None for the whole album), `element` an
+ *  element id (None for the spread's background).
+ */
+export type Issue_Serialize = {
+	level: Level,
+	spread: number | null,
+	element: number | null,
+	photo: number | null,
+	problem: Problem_Serialize,
+};
+
+export type JobKind = "import" | "previews" | "relink" | "export";
 
 export type JobProgress = {
 	id: number,
@@ -490,6 +564,8 @@ export type JobProgress = {
 export type JobProgressEvent = JobProgress;
 
 export type JobState = "running" | "done" | "cancelled" | "failed";
+
+export type Level = "error" | "warning";
 
 /**
  *  The project's photo list changed: photos were added, their times moved, or files went missing
@@ -856,6 +932,43 @@ export type PreviewsReadyEvent = {
 	ids: number[],
 };
 
+export type Problem = Problem_Serialize | Problem_Deserialize;
+
+export type Problem_Deserialize = 
+/**  The original is missing, or no longer in the library. */
+{ kind: "missing" } | 
+/**  Fewer photo pixels per printed inch than the export asks for. */
+{ kind: "lowResolution"; ppi: number | null; dpi: number } | 
+/**  A frame with no photo. */
+{ kind: "emptyFrame" } | 
+/**  Text reaches past the safe area, toward the trim. */
+{ kind: "outsideSafeArea" } | 
+/**  Text sits in the gutter, where the fold swallows it. */
+{ kind: "inGutter" } | 
+/**  The photo is used more than once; `first` is the spread index of its first use. */
+{ kind: "repeated"; uses: number; first: number } | 
+/**  The album has fewer or more spreads than the print allows. */
+{ kind: "spreadCount"; count: number; min?: number | null; max?: number | null };
+
+export type Problem_Serialize = 
+/**  The original is missing, or no longer in the library. */
+{ kind: "missing" } | 
+/**  Fewer photo pixels per printed inch than the export asks for. */
+{ kind: "lowResolution"; ppi: number | null; dpi: number } | 
+/**  A frame with no photo. */
+{ kind: "emptyFrame" } | 
+/**  Text reaches past the safe area, toward the trim. */
+{ kind: "outsideSafeArea" } | 
+/**  Text sits in the gutter, where the fold swallows it. */
+{ kind: "inGutter" } | 
+/**  The photo is used more than once; `first` is the spread index of its first use. */
+{ kind: "repeated"; uses: number; first: number } | 
+/**  The album has fewer or more spreads than the print allows. */
+{ kind: "spreadCount"; count: number; min: number | null; max: number | null };
+
+/**  The output colour profile: a built-in space, or a lab's own ICC file. */
+export type ProfileChoice = { kind: "srgb" } | { kind: "adobeRgb" } | { kind: "displayP3" } | { kind: "icc"; path: string };
+
 /**  What the UI and MCP show about the open project. */
 export type ProjectInfo = {
 	name: string,
@@ -963,6 +1076,12 @@ export type Size = {
 	h: number | null,
 };
 
+export type Split = 
+/**  One file per spread. */
+"spreads" | 
+/**  One file per page, cut at the fold. */
+"pages";
+
 export type Spread = Spread_Serialize | Spread_Deserialize;
 
 export type Spread_Deserialize = {
@@ -1051,6 +1170,9 @@ export type TextBox_Serialize = {
 
 /**  Textures drawn by shaders in `assets/shaders/`, the same code in the editor and export. */
 export type Texture = "paper" | "linen" | "canvas" | "speckle";
+
+/**  How TIFF files are compressed (both lossless). */
+export type TiffCompression = "none" | "lzw" | "deflate";
 
 /**  How to line up one camera with another from two photos of the same moment. */
 export type TimeShift = {

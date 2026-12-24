@@ -4,6 +4,7 @@ pub mod album_versions;
 pub mod albums;
 pub mod app;
 pub mod cameras;
+pub mod export;
 pub mod files;
 pub mod jobs;
 pub mod library;

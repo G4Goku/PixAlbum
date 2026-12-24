@@ -52,6 +52,9 @@
   },
   "bundle": {
     "active": true,
+    "resources": {
+      "../../../assets/fonts/": "fonts/"
+    },
     "targets": "all",
     "publisher": "PixAlbum",
     "category": "Photography",

@@ -61,3 +61,28 @@ fn relink_leaves_a_photo_whose_new_name_is_taken() {
     assert_eq!(moved, 0);
     assert_eq!(missing_count(catalog.conn()).unwrap(), 1);
 }
+
+#[test]
+fn photo_sources_say_where_each_original_is() {
+    let catalog = seeded();
+    let (a, b, dsc) = (
+        id(catalog.conn(), "IMG_0401.jpg"),
+        id(catalog.conn(), "IMG_0402.jpg"),
+        id(catalog.conn(), "DSC_1001.jpg"),
+    );
+    let found = photo_sources(catalog.conn(), &[b, 9999, a, dsc]).unwrap();
+    assert_eq!(
+        found.iter().map(|p| p.id).collect::<Vec<_>>(),
+        vec![b, a, dsc],
+        "unknown ids are left out"
+    );
+    assert_eq!((found[0].orientation, found[1].orientation), (6, 1));
+    assert_eq!((found[1].width, found[1].height), (6000, 4000));
+    assert!(found[2].missing && !found[1].missing);
+    assert_eq!(
+        found[2].path,
+        Path::new("D:/Shoots/Wedding").join("DSC_1001.jpg")
+    );
+    let folders = library_folders(catalog.conn()).unwrap();
+    assert!(folders.contains(&PathBuf::from("D:/Shoots/Wedding")));
+}

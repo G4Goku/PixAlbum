@@ -11,7 +11,8 @@ use std::time::Duration;
 /// removes them.
 const TEMP_SUFFIX: &str = ".tmp";
 
-pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
+/// Writes `bytes` to `path` so that readers see the old file or the new one, never part of one.
+pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     let dir = path
         .parent()

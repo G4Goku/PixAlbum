@@ -149,7 +149,19 @@ impl ColorProfile {
 }
 
 /// Rendering intent for the conversion to the output profile.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    PartialEq,
+    Eq,
+    Hash,
+    serde::Serialize,
+    serde::Deserialize,
+    specta::Type,
+)]
+#[serde(rename_all = "camelCase")]
 pub enum Intent {
     /// Relative colorimetric with black-point compensation: in-gamut colours stay exact.
     #[default]

@@ -26,7 +26,8 @@ pub use civil::format_ms;
 pub use db::{Catalog, SCHEMA_VERSION};
 pub use error::{CatalogError, Result};
 pub use files::{
-    MissingPhoto, PhotoFile, missing_count, missing_photos, photo_files, relink_photos, set_missing,
+    MissingPhoto, PhotoFile, PhotoSource, library_folders, missing_count, missing_photos,
+    photo_files, photo_sources, relink_photos, set_missing,
 };
 pub use filter::{FILTER_HELP, Filter, FilterError, parse as parse_filter};
 pub use marks::{MarkSet, Marks, photo_paths, read_marks, write_marks};

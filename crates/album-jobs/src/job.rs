@@ -21,6 +21,7 @@ pub enum JobKind {
     Import,
     Previews,
     Relink,
+    Export,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]

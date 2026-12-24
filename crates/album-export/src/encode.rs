@@ -20,7 +20,19 @@ pub struct Picture {
 }
 
 /// How TIFF files are compressed (both lossless).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    PartialEq,
+    Eq,
+    Hash,
+    serde::Serialize,
+    serde::Deserialize,
+    specta::Type,
+)]
+#[serde(rename_all = "camelCase")]
 pub enum TiffCompression {
     None,
     #[default]

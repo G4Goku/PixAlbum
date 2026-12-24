@@ -1,15 +1,21 @@
 //! Print export: turns an album into files a lab accepts, at the best quality the originals
 //! allow. See `docs/steps/step-06-export.md` for the original-quality contract.
 
+mod budget;
 pub mod compose;
 pub mod encode;
+pub mod folder;
 pub mod lab;
 pub mod layer;
+pub mod manifest;
 pub mod naming;
 pub mod output;
 pub mod preflight;
 pub mod profiles;
+pub mod report;
 pub mod resample;
+pub mod run;
+pub mod settings;
 pub mod source;
 pub mod spread;
 pub mod zip;
@@ -37,4 +43,8 @@ pub enum Error {
     Encode(String),
     #[error("could not write the file: {0}")]
     Write(String),
+    #[error("{0}")]
+    Settings(String),
+    #[error("the export was cancelled")]
+    Cancelled,
 }
