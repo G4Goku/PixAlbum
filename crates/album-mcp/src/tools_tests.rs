@@ -261,12 +261,16 @@ async fn mark_refuses_unclear_requests() {
 
 #[test]
 fn tool_definitions_stay_small() {
-    let tools = Tools::tool_router().list_all();
+    let tools = Tools::lean_router().list_all();
     let mut names: Vec<&str> = tools.iter().map(|t| t.name.as_ref()).collect();
     names.sort_unstable();
-    assert_eq!(names, ["deliver", "mark", "photos", "status"]);
+    assert_eq!(
+        names,
+        [
+            "build", "deliver", "edit", "mark", "photos", "status", "view"
+        ]
+    );
     let json = serde_json::to_string(&tools).unwrap();
-    // mcp-design.md plans ~1,500 tokens for twelve tools. Four take about 645 (most of it
-    // schema), so the tools still to come must stay leaner than these.
-    assert!(tokens(&json) <= 660, "{} tokens: {json}", tokens(&json));
+    // mcp-design.md: all seven definitions together about 1,150 tokens (most of it schema).
+    assert!(tokens(&json) <= 1_150, "{} tokens: {json}", tokens(&json));
 }

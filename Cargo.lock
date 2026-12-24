@@ -141,7 +141,9 @@ version = "0.1.0"
 dependencies = [
  "album-catalog",
  "album-core",
+ "album-doc",
  "album-jobs",
+ "album-library",
  "axum",
  "getrandom 0.4.4",
  "insta",

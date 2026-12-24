@@ -43,10 +43,11 @@ export const useEditor = create<EditorState>()((set) => ({
   size: { w: 0, h: 0 },
   guides: true,
   openSpread: (id) => {
+    // Spreads of an album share one size: moving between them keeps the zoom. Set before the
+    // selection below, so the album subscriber at the end sees this spread, not the gone one.
+    set((s) => ({ spreadId: id, view: s.spreadId === null ? null : s.view }));
     // The grid's selection follows, so "All spreads" shows where the editor was.
     useAlbum.getState().select(id, "only");
-    // Spreads of an album share one size: moving between them keeps the zoom.
-    set((s) => ({ spreadId: id, view: s.spreadId === null ? null : s.view }));
   },
   closeSpread: () => set({ spreadId: null, view: null }),
   setView: (view) => set({ view }),
@@ -109,7 +110,7 @@ export function stepSpread(delta: number): void {
 // A different album (or none) closes the editor; a deleted spread falls back to its neighbour.
 useAlbum.subscribe((s, prev) => {
   const { spreadId, closeSpread, openSpread } = useEditor.getState();
-  if (spreadId === null) return;
+  if (spreadId === null || s.view === prev.view) return;
   if (s.view?.album.id !== prev.view?.album.id) {
     closeSpread();
     return;

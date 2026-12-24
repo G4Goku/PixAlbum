@@ -1,5 +1,5 @@
-//! The four tools. Argument doc comments are the descriptions Claude reads with every request,
-//! so they stay short; the filter syntax is in the server instructions, sent once.
+//! The tools and help resources. Argument doc comments are the descriptions Claude reads with
+//! every request, so they stay short; the filter and op syntax are resources, read when needed.
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -9,17 +9,28 @@ use album_catalog::{
     Catalog, FILTER_HELP, MarkSet, PhotoSort, library_counts, list_photos, photo_rows, read_marks,
 };
 use album_jobs::JobState;
+use album_library::OPS_HELP;
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
-use rmcp::model::{Implementation, ServerCapabilities, ServerConfig};
-use rmcp::{ServerHandler, schemars, tool, tool_handler, tool_router};
+use rmcp::model::{
+    Implementation, ListResourcesResult, PaginatedRequestParams, ReadResourceRequestParams,
+    ReadResourceResponse, ReadResourceResult, Resource, ResourceContents, ServerCapabilities,
+    ServerConfig,
+};
+use rmcp::service::RequestContext;
+use rmcp::{ErrorData, RoleServer, ServerHandler, schemars, tool, tool_handler, tool_router};
 use serde::Deserialize;
+use serde_json::Value;
 
 use crate::deliver::{DeliverArgs, deliver};
+use crate::design::{self, BuildArgs, EditArgs};
 use crate::host::Host;
 use crate::text::{self, photo_id};
+use crate::view::{ViewArgs, view};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const MAX_WAIT: Duration = Duration::from_secs(20);
+const OPS_URI: &str = "pixalbum://help/ops";
+const FILTER_URI: &str = "pixalbum://help/filter";
 
 #[derive(Debug, Default, Deserialize, schemars::JsonSchema)]
 #[schemars(crate = "rmcp::schemars")]
@@ -66,7 +77,8 @@ pub(crate) struct MarkArgs {
 #[derive(Clone)]
 pub(crate) struct Tools {
     host: Arc<dyn Host>,
-    #[expect(dead_code, reason = "read by the code #[tool_handler] generates")]
+    /// Built once, with lean schemas; `#[tool_handler]` would otherwise build a fresh one for
+    /// every request.
     tool_router: ToolRouter<Self>,
 }
 
@@ -75,7 +87,7 @@ impl Tools {
     pub(crate) fn new(host: Arc<dyn Host>) -> Self {
         Self {
             host,
-            tool_router: Self::tool_router(),
+            tool_router: Self::lean_router(),
         }
     }
 
@@ -182,9 +194,60 @@ impl Tools {
         let host = Arc::clone(&self.host);
         blocking(move || deliver(host.as_ref(), args)).await
     }
+
+    #[tool(
+        description = "Auto Build an album from photos: new=name (preset, style, event) or rebuild one. Replies with its outline."
+    )]
+    pub(crate) async fn build(
+        &self,
+        Parameters(args): Parameters<BuildArgs>,
+    ) -> Result<String, String> {
+        let host = Arc::clone(&self.host);
+        blocking(move || {
+            let catalog = open_project(host.as_ref())?;
+            design::build(host.as_ref(), &catalog, args)
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Change an album's spreads with ops (swap, replace, add, remove, layout, text, background, move, insert, delete, style, undo); one undo step, live in the app."
+    )]
+    pub(crate) async fn edit(
+        &self,
+        Parameters(args): Parameters<EditArgs>,
+    ) -> Result<String, String> {
+        let host = Arc::clone(&self.host);
+        blocking(move || design::edit(host.as_ref(), args)).await
+    }
+
+    #[tool(description = "An album as a text outline: each spread's chapter, photo ids and text.")]
+    pub(crate) async fn view(
+        &self,
+        Parameters(args): Parameters<ViewArgs>,
+    ) -> Result<String, String> {
+        let host = Arc::clone(&self.host);
+        blocking(move || view(host.as_ref(), args)).await
+    }
 }
 
 impl Tools {
+    /// The tools with schemas Claude reads in every request, without what it does not need: the
+    /// $schema line, number formats and bounds (the tools check values themselves) and null in
+    /// optional types.
+    pub(crate) fn lean_router() -> ToolRouter<Self> {
+        let mut router = Self::tool_router();
+        for route in router.map.values_mut() {
+            let mut schema = (*route.attr.input_schema).clone();
+            schema.remove("$schema");
+            if let Some(Value::Object(props)) = schema.get_mut("properties") {
+                props.values_mut().for_each(lean);
+            }
+            route.attr.input_schema = Arc::new(schema);
+        }
+        router
+    }
+
     fn jobs_running(&self) -> bool {
         self.host
             .jobs()
@@ -193,17 +256,72 @@ impl Tools {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Tools {
     fn get_info(&self) -> ServerConfig {
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+        ServerConfig::new(
+            ServerCapabilities::builder()
+                .enable_tools()
+                .enable_resources()
+                .build(),
+        )
             .with_server_info(Implementation::new("pixalbum", VERSION).with_title("PixAlbum"))
             .with_instructions(format!(
                 "PixAlbum: the photo library of the project open in the app. Photo ids look like \
                  p0412. Filters (`where`): {FILTER_HELP}. Marks show in the app at once; undo with \
                  mark undo=true or Ctrl+Z in the app. deliver uses the export settings saved on the app's \
-                 Export page; follow an export with status wait_s=20."
+                 Export page; follow an export with status wait_s=20. Albums: build makes one, edit \
+                 changes spreads (ops: {OPS_URI}), view outlines it; changes show live in the app."
             ))
+    }
+
+    async fn list_resources(
+        &self,
+        _: Option<PaginatedRequestParams>,
+        _: RequestContext<RoleServer>,
+    ) -> Result<ListResourcesResult, ErrorData> {
+        Ok(ListResourcesResult::with_all_items(vec![
+            Resource::new(OPS_URI, "edit ops")
+                .with_description("Syntax of the edit tool's ops")
+                .with_mime_type("text/plain"),
+            Resource::new(FILTER_URI, "photo filters")
+                .with_description("Syntax of where= filters")
+                .with_mime_type("text/plain"),
+        ]))
+    }
+
+    async fn read_resource(
+        &self,
+        request: ReadResourceRequestParams,
+        _: RequestContext<RoleServer>,
+    ) -> Result<ReadResourceResponse, ErrorData> {
+        let text = match request.uri.as_str() {
+            OPS_URI => OPS_HELP.to_owned(),
+            FILTER_URI => format!("Photo filters (where=): {FILTER_HELP}"),
+            other => {
+                return Err(ErrorData::resource_not_found(
+                    format!("No resource {other}: {OPS_URI} or {FILTER_URI}."),
+                    None,
+                ));
+            }
+        };
+        Ok(ReadResourceResult::new(vec![ResourceContents::text(text, request.uri)]).into())
+    }
+}
+
+/// One property of a tool's schema, shortened.
+fn lean(property: &mut Value) {
+    let Value::Object(p) = property else {
+        return;
+    };
+    for key in ["format", "minimum", "maximum"] {
+        p.remove(key);
+    }
+    if let Some(Value::Array(types)) = p.get("type") {
+        let kept: Vec<Value> = types.iter().filter(|t| *t != "null").cloned().collect();
+        if let [one] = kept.as_slice() {
+            p.insert("type".into(), one.clone());
+        }
     }
 }
 

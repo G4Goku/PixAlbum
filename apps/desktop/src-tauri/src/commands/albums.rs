@@ -197,7 +197,7 @@ pub(crate) fn changed(state: &AppState, open: &OpenAlbum, message: Option<String
     view(open, message, None)
 }
 
-fn view(open: &OpenAlbum, message: Option<String>, notice: Option<String>) -> AlbumView {
+pub(crate) fn view(open: &OpenAlbum, message: Option<String>, notice: Option<String>) -> AlbumView {
     let session = &open.session;
     AlbumView {
         album: session.album().clone(),

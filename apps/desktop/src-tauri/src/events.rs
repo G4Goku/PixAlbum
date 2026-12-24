@@ -5,6 +5,8 @@ use serde::Serialize;
 use specta::Type;
 use tauri_specta::Event;
 
+use crate::commands::albums::AlbumView;
+
 /// A job started, moved on, or ended. Throttled to about 10 a second per job.
 #[derive(Debug, Clone, Serialize, Type, Event)]
 pub struct JobProgressEvent(pub JobProgress);
@@ -72,4 +74,13 @@ pub struct AlbumSavedEvent {
     pub id: String,
     pub revision: u32,
     pub problem: Option<String>,
+}
+
+/// Claude Code changed an album: the UI swaps in `view` (Undo and Redo included) and says what
+/// it did. `opened` is set when the app opened that album for the change, closing another.
+#[derive(Debug, Clone, Serialize, Type, Event)]
+pub struct AlbumChangedEvent {
+    pub project: String,
+    pub view: AlbumView,
+    pub opened: bool,
 }

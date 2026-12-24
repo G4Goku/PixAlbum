@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claudeSaid, maskToken } from "./claudeCode";
+import { claudeAlbumNote, claudeSaid, maskToken } from "./claudeCode";
 
 describe("Claude Code connection", () => {
   it("shows the command with the token cut short", () => {
@@ -13,5 +13,16 @@ describe("Claude Code connection", () => {
 
   it("names Claude Code in its messages", () => {
     expect(claudeSaid("Picked 3 photos")).toBe("Claude Code: Picked 3 photos");
+  });
+
+  it("says what Claude Code did to an album, and when it opened one", () => {
+    expect(claudeAlbumNote("Swapped two photos", false, "Wedding")).toBe(
+      "Claude Code: Swapped two photos",
+    );
+    expect(claudeAlbumNote("Built the album", true, "Wedding")).toBe(
+      "Claude Code: Built the album in “Wedding”",
+    );
+    expect(claudeAlbumNote(null, true, "Wedding")).toBe("Claude Code: Opened “Wedding”");
+    expect(claudeAlbumNote(null, false, "Wedding")).toBeNull();
   });
 });

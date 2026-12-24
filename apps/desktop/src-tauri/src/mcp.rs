@@ -1,22 +1,25 @@
 //! The MCP server for Claude Code inside the app: started at launch when it is on, restarted
 //! with a new token, stopped when turned off. The tools reach the app through `AppHost`, so their
-//! marks share the undo history and reach the UI like the keys' marks.
+//! marks and album changes share the undo history and reach the UI like the user's own.
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use album_catalog::MarkSet;
 use album_core::{Error, IpcError};
+use album_doc::{Album, NewAlbum, Preset};
 use album_jobs::JobProgress;
-use album_mcp::{AlbumBrief, Checked, Host, Marked, McpConfig, OpenProject, Running, Started};
+use album_mcp::{
+    AlbumBrief, Changed, Checked, Host, Marked, McpConfig, OpenProject, Running, Started, Work,
+};
 use serde::Serialize;
 use specta::Type;
 use tauri::async_runtime::Mutex;
 use tauri::{AppHandle, Manager};
 
 use crate::commands::marks::{self, Source};
-use crate::deliver;
 use crate::state::AppState;
+use crate::{deliver, design};
 
 /// What Settings shows about the connection to Claude Code.
 #[derive(Debug, Clone, Serialize, Type)]
@@ -198,5 +201,25 @@ impl Host for AppHost {
             .map_err(|e| IpcError::from(e).message)?;
         tracing::info!(album, job = started.job, "export started by Claude");
         Ok(started)
+    }
+
+    fn album(&self, id: &str) -> Result<Album, String> {
+        design::album(&self.0.state::<AppState>(), id)
+    }
+
+    fn presets(&self) -> Vec<Preset> {
+        design::presets(&self.0.state::<AppState>())
+    }
+
+    fn create(&self, spec: NewAlbum) -> Result<String, String> {
+        design::create(&self.0, &self.0.state::<AppState>(), spec)
+    }
+
+    fn change(&self, id: &str, work: &mut Work<'_>) -> Result<Changed, String> {
+        design::change(&self.0, &self.0.state::<AppState>(), id, work)
+    }
+
+    fn undo_album(&self, id: &str, redo: bool) -> Result<Changed, String> {
+        design::undo(&self.0, &self.0.state::<AppState>(), id, redo)
     }
 }

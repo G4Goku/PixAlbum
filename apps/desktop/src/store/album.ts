@@ -4,7 +4,6 @@ import {
   type AlbumView_Serialize as AlbumView,
   commands,
   type Edit_Deserialize as Edit,
-  events,
   type NewAlbum_Deserialize as NewAlbum,
   type Preset_Serialize as Preset,
   type VersionInfo,
@@ -12,6 +11,7 @@ import {
 import { create } from "zustand";
 import { dropTarget, insertPosition, moveChanges, selectRange, stepTarget } from "../lib/album";
 import { errorMessage, inApp } from "../lib/app";
+import { claudeAlbumNote } from "../lib/claudeCode";
 import { useProject } from "./project";
 
 export type AlbumDialog = "wizard" | "versions" | "build";
@@ -82,6 +82,8 @@ interface AlbumState {
   dismissNotice: () => void;
   say: (text: string) => void;
   applySaved: (id: string, revision: number, problem: string | null) => void;
+  /** Claude Code changed an album, or opened one to change it: show it and say what it did. */
+  applyClaude: (view: AlbumView, opened: boolean) => void;
   /** Another project opened or the project closed. */
   reset: () => void;
 }
@@ -368,6 +370,19 @@ export const useAlbum = create<AlbumState>()((set, get) => {
       }));
     },
 
+    applyClaude: (view, wasOpened) => {
+      const current = get().view;
+      if (wasOpened || current?.album.id !== view.album.id) {
+        opened(view);
+        void refreshList();
+      } else {
+        const selection = keep(spreadIds(current), spreadIds(view), get().selection);
+        set({ view, selection, cursor: selection[selection.length - 1] ?? null });
+      }
+      const note = claudeAlbumNote(view.message, wasOpened, view.album.name);
+      if (note) say(note);
+    },
+
     reset: () => set({ ...EMPTY, message: null }),
   };
 });
@@ -376,12 +391,3 @@ export const useAlbum = create<AlbumState>()((set, get) => {
 useProject.subscribe((s, prev) => {
   if (s.current?.path !== prev.current?.path) useAlbum.getState().reset();
 });
-
-/** Follows the album saver, so the Design page can say "Saved". Returns the unsubscribe. */
-export async function followAlbums(): Promise<() => void> {
-  if (!inApp) return () => {};
-  return events.albumSavedEvent.listen((e) => {
-    const { id, revision, problem } = e.payload;
-    useAlbum.getState().applySaved(id, revision, problem ?? null);
-  });
-}

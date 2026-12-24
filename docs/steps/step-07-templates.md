@@ -90,7 +90,22 @@ Result: an `Album` and warnings (low PPI). Every included photo is used once; th
   - Walkthrough on a scratch project (80 photos with EXIF times in three events, 12 × 12 Royal Heritage, Kerala blueprint). The wizard previewed 80 photos → 16 spreads in 6 chapters. The album came out as previewed: title "Anjali & Rahul" / "20 December 2026" in Playfair Display and Lora, every photo placed once, the blueprint's six chapters, heroes opening them, one undo step. In the editor the title spread draws in the style's fonts. Ctrl+Z gave back the one-spread album, redo the build. The palette's "Rebuild spreads…" made a variation as a second undo step, keeping the title. App data restored, originals unchanged.
   - Fixed during it: chapter names cut off in the preview; the album name running under the header buttons; textured and gradient backgrounds showing white in the spread grid; a rebuild with the names left empty replaced the title with the album name (it now keeps the title spread's text and says so).
 - [ ] 6 Re-flow (after the MVP)
-- [ ] 7 MCP build, edit, view
+- [ ] 7 MCP build, edit, view (two commits):
+  - [x] (a) build, edit, outline view and live UI.
+    - `album-library`: `design_ops.rs` (op syntax, `OPS_HELP`) and `design.rs` + `design_photos.rs` (`design_edits`: each op applied to a scratch copy before the next is worked out, all or nothing, one undo step).
+    - `album-mcp`: `albums.rs` (album and range picking, shared with `deliver`), `design.rs` (`build`, `edit`), `outline.rs`, `view.rs`. Also the `pixalbum://help/ops` and `help/filter` resources, and lean schemas (no `$schema`, formats or null types), so the seven definitions stay ≤ 1,150 tokens.
+    - App: `design.rs` (the Host methods). An album Claude changes is opened first, saving and closing the open one (owner decision). `AlbumChangedEvent` carries the view to the UI, which swaps it in and says "Claude Code: …".
+    - Tests: 22 new Rust tests and 4 UI tests.
+    - Walkthrough on a scratch project of 80 photos, through the dev app's MCP endpoint:
+      - a new album of 16 spreads (~250 tokens);
+      - the outline (~200 tokens);
+      - batched edits shown live with their toast;
+      - Ctrl+Z in the app undid Claude's step;
+      - `undo`/`redo`, and refusals for delete without confirm, an unknown photo, a bad op (with the syntax) and a rebuild without confirm;
+      - a rebuild with confirm kept the title.
+    - Fixed during it: the editor's fallback when its spread is gone recursed until the stack overflowed. After that the window stopped following changes. A rebuild did this every time; in the app, undoing the open spread's creation did it too. The spread is now set before the selection.
+    - App data restored, originals unchanged.
+  - [ ] (b) contact sheets (`view mode=sheet`, `where=`).
 - [ ] 8 Check
 - Faces: moved to Step 8 (owner: compact app first).
 

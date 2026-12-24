@@ -5,10 +5,13 @@ use std::sync::{Arc, Mutex};
 use album_catalog::{
     Camera, Catalog, MarkSet, NewPhoto, PhotoWriter, Project, read_marks, write_marks,
 };
+use album_doc::{Album, AlbumSession, History, NewAlbum, Preset, builtin_presets};
 use album_jobs::JobProgress;
 use tempfile::TempDir;
 
-use crate::host::{AlbumBrief, Checked, Finding, Host, Marked, OpenProject, Started};
+use crate::host::{
+    AlbumBrief, Changed, Checked, Finding, Host, Marked, OpenProject, Started, Work,
+};
 
 /// 2026-12-20 00:00 as local wall-clock ms.
 const DAY: i64 = 1_797_724_800_000;
@@ -38,6 +41,11 @@ pub(crate) struct FakeHost {
     pub findings: Mutex<Vec<Finding>>,
     /// Each preflight and export call: album, spreads, folder.
     pub delivered: Mutex<Vec<Delivered>>,
+    /// Albums made with `create`, with their undo history; when there are any, `albums` lists
+    /// them instead of the fixed ones.
+    pub designs: Mutex<Vec<AlbumSession>>,
+    /// The album open in the stand-in app.
+    pub open: Mutex<Option<String>>,
     _dir: Option<TempDir>,
 }
 
@@ -51,6 +59,8 @@ impl FakeHost {
             albums: Vec::new(),
             findings: Mutex::default(),
             delivered: Mutex::default(),
+            designs: Mutex::default(),
+            open: Mutex::default(),
             _dir: None,
         })
     }
@@ -136,6 +146,8 @@ impl FakeHost {
             ],
             findings: Mutex::default(),
             delivered: Mutex::default(),
+            designs: Mutex::default(),
+            open: Mutex::default(),
             _dir: Some(dir),
         })
     }
@@ -191,7 +203,82 @@ impl Host for FakeHost {
         self.project
             .as_ref()
             .ok_or("No project open: open one in PixAlbum first.")?;
-        Ok(self.albums.clone())
+        let designs = self.designs.lock().unwrap();
+        if designs.is_empty() {
+            return Ok(self.albums.clone());
+        }
+        let open = self.open.lock().unwrap().clone();
+        Ok(designs
+            .iter()
+            .map(|s| AlbumBrief {
+                id: s.album().id.clone(),
+                name: s.album().name.clone(),
+                spreads: s.album().spreads.len() as u32,
+                open: open.as_deref() == Some(s.album().id.as_str()),
+            })
+            .collect())
+    }
+
+    fn album(&self, id: &str) -> Result<Album, String> {
+        self.designs
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|s| s.album().id == id)
+            .map(|s| s.album().clone())
+            .ok_or_else(|| format!("Album {id} is not in this project."))
+    }
+
+    fn presets(&self) -> Vec<Preset> {
+        builtin_presets().to_vec()
+    }
+
+    fn create(&self, spec: NewAlbum) -> Result<String, String> {
+        let mut designs = self.designs.lock().unwrap();
+        let id = format!("b{}", designs.len() + 1);
+        let album = Album::new(id.clone(), spec, 0.0).map_err(|e| e.to_string())?;
+        designs.push(AlbumSession::new(album, History::default()));
+        *self.open.lock().unwrap() = Some(id.clone());
+        Ok(id)
+    }
+
+    fn change(&self, id: &str, work: &mut Work<'_>) -> Result<Changed, String> {
+        let project = self.project.as_ref().ok_or("no project")?;
+        let catalog = Catalog::open(&project.catalog).map_err(|e| e.to_string())?;
+        let mut designs = self.designs.lock().unwrap();
+        let session = designs
+            .iter_mut()
+            .find(|s| s.album().id == id)
+            .ok_or_else(|| format!("Album {id} is not in this project."))?;
+        let opened = self.open.lock().unwrap().replace(id.into()).as_deref() != Some(id);
+        let change = work(session.album(), &catalog, &[])?;
+        let message = session
+            .edit(&change.edits, Some(change.label), 1.0)
+            .map_err(|e| e.to_string())?;
+        Ok(Changed {
+            album: session.album().clone(),
+            message,
+            opened,
+        })
+    }
+
+    fn undo_album(&self, id: &str, redo: bool) -> Result<Changed, String> {
+        let mut designs = self.designs.lock().unwrap();
+        let session = designs
+            .iter_mut()
+            .find(|s| s.album().id == id)
+            .ok_or_else(|| format!("Album {id} is not in this project."))?;
+        let done = if redo {
+            session.redo(2.0).map(|l| l.map(|l| format!("Redone: {l}")))
+        } else {
+            session.undo(2.0).map(|l| l.map(|l| format!("Undone: {l}")))
+        }
+        .map_err(|e| e.to_string())?;
+        Ok(Changed {
+            album: session.album().clone(),
+            message: done,
+            opened: false,
+        })
     }
 
     fn preflight(&self, album: &str, spreads: &[u32]) -> Result<Checked, String> {

@@ -1,0 +1,185 @@
+use std::sync::Arc;
+
+use super::*;
+use crate::fake::FakeHost;
+
+fn tokens(text: &str) -> usize {
+    text.len().div_ceil(4)
+}
+
+fn catalog(host: &FakeHost) -> Catalog {
+    Catalog::open(&host.project.as_ref().unwrap().catalog).unwrap()
+}
+
+/// A new album of the wedding's photos that are not rejected (p0001, p0002, p0004, p0005); the
+/// title spread gets the album name and the day of the first photo.
+fn new_args() -> BuildArgs {
+    BuildArgs {
+        new: Some("Anu & Rahul".into()),
+        preset: Some("square-12".into()),
+        style: Some("royal-heritage".into()),
+        event: Some("wedding-kerala".into()),
+        photos: Some("not_rejected".into()),
+        ..BuildArgs::default()
+    }
+}
+
+fn built(host: &Arc<FakeHost>) -> String {
+    build(host.as_ref(), &catalog(host), new_args()).unwrap()
+}
+
+fn edit_ops(host: &Arc<FakeHost>, ops: &[&str], confirm: bool) -> Result<String, String> {
+    edit(
+        host.as_ref(),
+        EditArgs {
+            album: None,
+            ops: ops.iter().map(|s| s.to_string()).collect(),
+            confirm: Some(confirm),
+        },
+    )
+}
+
+#[test]
+fn builds_a_new_album_and_opens_it() {
+    let host = FakeHost::wedding();
+    let text = built(&host);
+    insta::assert_snapshot!(text, @r#"
+    album b1 Anu & Rahul · square-12 · royal-heritage · 3 spreads · 3 photos
+    s1 title "Anu & Rahul" "20 December 2026"
+    s2 Getting ready: p0002
+    s3 p0004 p0001
+    built from every photo not rejected (no picks matched)
+    left out: 0 no room, 1 too small to print
+    low ppi: 1 photo below the print dpi (deliver lists them)
+    Built the album · made and opened in the app; undo takes the build back
+    "#);
+    assert_eq!(host.open.lock().unwrap().as_deref(), Some("b1"));
+    let designs = host.designs.lock().unwrap();
+    assert_eq!(designs[0].undo_label(), Some("Built the album"));
+}
+
+#[test]
+fn new_albums_need_known_ids_and_a_build_that_works() {
+    let host = FakeHost::wedding();
+    let catalog = catalog(&host);
+    let mut args = new_args();
+    args.preset = Some("huge".into());
+    let why = build(host.as_ref(), &catalog, args).unwrap_err();
+    assert!(
+        why.starts_with("Give preset, one of: square-6, square-8"),
+        "{why}"
+    );
+
+    let mut args = new_args();
+    args.style = Some("collage".into());
+    let why = build(host.as_ref(), &catalog, args).unwrap_err();
+    assert!(
+        why.contains("royal-heritage") && !why.contains("collage"),
+        "{why}"
+    );
+
+    let mut args = new_args();
+    args.blueprint = Some("nope".into());
+    let why = build(host.as_ref(), &catalog, args).unwrap_err();
+    assert!(why.contains("kerala-hindu-wedding"), "{why}");
+
+    // No photo has five stars: refused before any album is made.
+    let mut args = new_args();
+    args.stars = Some(5);
+    args.photos = Some("picks".into());
+    let why = build(host.as_ref(), &catalog, args).unwrap_err();
+    assert!(why.starts_with("No picks match"), "{why}");
+    assert!(host.designs.lock().unwrap().is_empty());
+}
+
+#[test]
+fn a_rebuild_over_photos_needs_confirm() {
+    let host = FakeHost::wedding();
+    let first = BuildArgs {
+        title: Some("Our day".into()),
+        subtitle: Some("Kochi".into()),
+        ..new_args()
+    };
+    build(host.as_ref(), &catalog(&host), first).unwrap();
+    let again = BuildArgs {
+        photos: Some("not_rejected".into()),
+        ..BuildArgs::default()
+    };
+    let why = build(host.as_ref(), &catalog(&host), again).unwrap_err();
+    assert!(why.contains("confirm=true"), "{why}");
+    let text = build(
+        host.as_ref(),
+        &catalog(&host),
+        BuildArgs {
+            photos: Some("not_rejected".into()),
+            confirm: Some(true),
+            seed: Some(2),
+            ..BuildArgs::default()
+        },
+    )
+    .unwrap();
+    assert!(text.ends_with("\nRebuilt the spreads"), "{text}");
+    // A rebuild keeps the title spread's words, as the app's Rebuild does.
+    assert!(
+        text.contains("\ns1 title \"Our day\" \"Kochi\"\n"),
+        "{text}"
+    );
+}
+
+#[test]
+fn edits_answer_with_the_spreads_they_touched() {
+    let host = FakeHost::wedding();
+    built(&host);
+    let text = edit_ops(&host, &["swap p0001 p0002", "background s2 #112233"], false).unwrap();
+    insta::assert_snapshot!(text, @"
+    Made 2 changes
+    s2 Getting ready: p0001
+    s3 p0004 p0002
+    ");
+    assert!(tokens(&text) <= 40);
+
+    let undone = edit_ops(&host, &["undo"], false).unwrap();
+    insta::assert_snapshot!(undone, @"
+    Undone: Made 2 changes
+    album b1 Anu & Rahul · square-12 · royal-heritage · 3 spreads · 3 photos
+    ");
+    assert!(
+        edit_ops(&host, &["redo"], false)
+            .unwrap()
+            .starts_with("Redone: Made 2 changes")
+    );
+}
+
+#[test]
+fn a_bad_op_changes_nothing_and_says_which() {
+    let host = FakeHost::wedding();
+    built(&host);
+    let why = edit_ops(&host, &["swap p0001 p0002", "background s9 #000000"], false).unwrap_err();
+    assert_eq!(
+        why,
+        "op 2 \"background s9 #000000\": No spread 9: the album has 3. Nothing changed."
+    );
+    let unread = edit_ops(&host, &["spin s1"], false).unwrap_err();
+    assert!(
+        unread.starts_with("op 1 \"spin s1\": Cannot read the op"),
+        "{unread}"
+    );
+    assert!(unread.ends_with(OPS_HELP));
+    let deleting = edit_ops(&host, &["delete s2"], false).unwrap_err();
+    assert!(deleting.contains("confirm=true"), "{deleting}");
+    assert!(edit_ops(&host, &["undo", "redo"], false).is_err());
+    assert_eq!(edit_ops(&host, &["help"], false).unwrap(), OPS_HELP);
+    // Only the build is in the undo history.
+    let designs = host.designs.lock().unwrap();
+    assert_eq!(designs[0].undo_label(), Some("Built the album"));
+}
+
+#[test]
+fn edits_need_an_album() {
+    let host = FakeHost::empty();
+    assert!(
+        edit_ops(&host, &["insert 1"], false)
+            .unwrap_err()
+            .contains("No project open")
+    );
+}

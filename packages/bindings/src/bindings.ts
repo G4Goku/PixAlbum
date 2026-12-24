@@ -148,6 +148,7 @@ export const commands = {
 
 /** Events */
 export const events = {
+	albumChangedEvent: makeEvent<AlbumChangedEvent_Serialize, AlbumChangedEvent_Deserialize>("album-changed-event"),
 	albumSavedEvent: makeEvent<AlbumSavedEvent_Serialize, AlbumSavedEvent_Deserialize>("album-saved-event"),
 	filesCheckedEvent: makeEvent<FilesCheckedEvent, FilesCheckedEvent>("files-checked-event"),
 	jobProgressEvent: makeEvent<JobProgressEvent, JobProgressEvent>("job-progress-event"),
@@ -200,6 +201,32 @@ export type Album = Album_Serialize | Album_Deserialize;
 export type AlbumCatalog = {
 	events: EventType[],
 	styles: StyleFamily[],
+};
+
+/**
+ *  Claude Code changed an album: the UI swaps in `view` (Undo and Redo included) and says what
+ *  it did. `opened` is set when the app opened that album for the change, closing another.
+ */
+export type AlbumChangedEvent = AlbumChangedEvent_Serialize | AlbumChangedEvent_Deserialize;
+
+/**
+ *  Claude Code changed an album: the UI swaps in `view` (Undo and Redo included) and says what
+ *  it did. `opened` is set when the app opened that album for the change, closing another.
+ */
+export type AlbumChangedEvent_Deserialize = {
+	project: string,
+	view: AlbumView_Deserialize,
+	opened: boolean,
+};
+
+/**
+ *  Claude Code changed an album: the UI swaps in `view` (Undo and Redo included) and says what
+ *  it did. `opened` is set when the app opened that album for the change, closing another.
+ */
+export type AlbumChangedEvent_Serialize = {
+	project: string,
+	view: AlbumView_Serialize,
+	opened: boolean,
 };
 
 /**

@@ -31,15 +31,15 @@ Goal: Claude Code can cull, design, review and export albums through a handful o
 | `mark` | Pick / reject / rate / label / tag / assign person | `ids[]` or `where`, `set{}` | changed count |
 | `people` | Face clusters: list / name / merge / VIP | `action`, … | ~200 |
 | `story` | Chapters: detect / list / set | `action`, … | ~200 |
-| `build` | Auto-design an album or a spread range | `preset`, `style`, `spreads`, `density`, `include[]`, `vip_min`, `seed` | ~15 tokens per spread |
-| `edit` | Batch spread operations | `ops[]` | applied/failed, ~100 |
-| `view` | Text outline, or one contact-sheet image | `spreads` or `photos`, `mode`, `width` | ≤ 1 image |
+| `build` | Auto Build a new album (`new`=name with `preset`, `style`, `event`) or rebuild one (`confirm=true` over photos); the app opens it | `album`, `new`, `photos`, `stars`, `pacing`, `spreads`, `blueprint`, `title`, `subtitle`, `seed`, `confirm` | the outline, ≤ 25 tokens a spread |
+| `edit` | Batched spread ops, all or nothing, one undo step; `["undo"]`, `["redo"]`, `["help"]` alone | `album`, `ops[]`, `confirm` (delete) | the message and the touched spreads, ~50 |
+| `view` | Text outline; contact sheets of spreads or photos | `album`, `spreads`, `mode`, `where`, `width` | ≤ 25 tokens a spread, or 1 image |
 | `deliver` | Preflight or export with the album's saved export settings (proofs later) | `action`, `album`, `range`, `dest` | issues table or job id, ≤ 400 tokens |
 
 ## Resources (read only when needed)
-- `pixalbum://help/filter`: filter syntax, e.g. `rating>=3 and faces>=2 and moment:ceremony and not dup and person:bride and time:16:00..18:30`
-- `pixalbum://help/ops`: edit operations: `swap`, `place`, `remove`, `layout` (next / prev / template id), `text`, `background`, `style`, `move_spread`, `add_spread`, `delete_spread` (needs confirm), `crop`, `undo`
-- `pixalbum://brief`: the stored creative brief
+- `pixalbum://help/filter`: filter syntax (`album_catalog::FILTER_HELP`), e.g. `rating>=3 and flag:pick and not missing`; `faces`, `moment` and `person` come with Step 8.
+- `pixalbum://help/ops`: edit ops (`album_library::OPS_HELP`), one string each, `sN` = the spread at position N when the op runs: `swap p12 p40`, `replace p12 p55`, `add s3 p55 p56` and `remove p12` (the spread is laid out again), `layout s3 next|prev|best|<id>`, `text s3 "…"`, `background s3 [paper|linen|canvas|speckle] #hex`, `move s3 5`, `insert 4`, `delete s3 s5` (needs `confirm`), `style <id>`; `undo`, `redo`, `help` alone. Crop and moving single elements come later.
+- `pixalbum://brief`: the stored creative brief (Step 9 or later)
 
 ## Output examples
 ```
@@ -53,12 +53,14 @@ p0517|11:02|0.81|4
 5 of 37 · next=c5
 ```
 ```
-> build preset=12x36-sheet style=royal-heritage spreads=30
-album a1 · 12×36 sheet · 30 spreads · 186 photos · royal-heritage
-s01 title p0012*
-s02 getting-ready p0101 p0107 p0115 [L PP]
+> build new="Anjali & Rahul" preset=square-12 style=royal-heritage event=wedding-kerala
+album 3f2a9c1d Anjali & Rahul · square-12 · royal-heritage · 16 spreads · 80 photos
+s1 title "Anjali & Rahul" "20 December 2026"
+s2 Getting ready: p0001 p0004 p0007
+s3 p0009 p0011 p0012 p0015
 …
-warn 2: s07 p0233 212ppi<300 · s19 face in gutter p0901
+low ppi: 2 photos below the print dpi (deliver lists them)
+Built the album · made and opened in the app; undo takes the build back
 ```
 
 ## Prompts (appear as slash commands in Claude Code)
@@ -82,7 +84,8 @@ warn 2: s07 p0233 212ppi<300 · s19 face in gutter p0901
 ## Implementation notes
 - The `rmcp` server runs inside the app process. Tools are thin wrappers over core APIs; no business logic lives in the MCP layer.
 - Contract tests: every tool's response on fixture projects is snapshot-tested (`insta`) and its size is checked against its budget (≈ characters / 4).
-- Tool definitions count too: four tools (status, photos, mark, deliver) take about 645 tokens, mostly schema; with build, edit and view (Step 7) the budget is about 1,150.
+- Tool definitions count too: the seven tools stay within 1,150 tokens (tested). Their schemas leave out `$schema`, number formats and bounds, and `null` in optional types; the tools check values themselves.
 - Progress notifications where the client supports them; otherwise `status` long-polls.
 - Tool schemas are versioned: deprecate, never break.
-- Every change made through MCP shows up live in the UI and lands in the undo history.
+- Every change made through MCP shows up live in the UI and lands in the undo history. An album Claude builds or edits is opened in the app first (owner, 2026-12-24): the open one is saved and closed, the Design page shows the new one, and `AlbumChangedEvent` carries each change with "Claude Code: …" in the status line. `view` only reads.
+- `edit` works every op out on a scratch copy of the album as the ops before it left it, then applies them all as one step; one op that cannot be done changes nothing, and the reply names it (`op 2 "background s9 #000000": No spread 9 …`).

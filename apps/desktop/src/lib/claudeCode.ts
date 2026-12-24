@@ -7,3 +7,13 @@ export function maskToken(command: string): string {
 export function claudeSaid(message: string): string {
   return `Claude Code: ${message}`;
 }
+
+/** What the Design page says when Claude Code changed an album, or opened one to change it. */
+export function claudeAlbumNote(
+  message: string | null,
+  opened: boolean,
+  name: string,
+): string | null {
+  if (message) return claudeSaid(opened ? `${message} in “${name}”` : message);
+  return opened ? claudeSaid(`Opened “${name}”`) : null;
+}

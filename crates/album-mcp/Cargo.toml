@@ -1,6 +1,6 @@
 [package]
 name = "album-mcp"
-description = "PixAlbum's MCP server for Claude Code: compact status, photos and mark tools over Streamable HTTP on 127.0.0.1"
+description = "PixAlbum's MCP server for Claude Code: compact tools for photos, albums and export over Streamable HTTP on 127.0.0.1"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,7 +9,9 @@ publish.workspace = true
 [dependencies]
 album-catalog.workspace = true
 album-core.workspace = true
+album-doc.workspace = true
 album-jobs.workspace = true
+album-library.workspace = true
 axum.workspace = true
 getrandom.workspace = true
 rmcp.workspace = true

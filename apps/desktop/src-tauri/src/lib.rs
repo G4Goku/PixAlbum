@@ -2,6 +2,7 @@
 
 mod commands;
 mod deliver;
+mod design;
 mod events;
 mod mcp;
 mod protocol;
@@ -19,8 +20,8 @@ use commands::{
     marks, mcp as mcp_cmd, photos, project,
 };
 use events::{
-    AlbumSavedEvent, FilesCheckedEvent, JobProgressEvent, LibraryChangedEvent, MarksChangedEvent,
-    PreviewsReadyEvent, SidecarProblemEvent,
+    AlbumChangedEvent, AlbumSavedEvent, FilesCheckedEvent, JobProgressEvent, LibraryChangedEvent,
+    MarksChangedEvent, PreviewsReadyEvent, SidecarProblemEvent,
 };
 use mcp::McpServer;
 use state::{AlbumServices, AppState};
@@ -106,7 +107,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             PreviewsReadyEvent,
             MarksChangedEvent,
             SidecarProblemEvent,
-            AlbumSavedEvent
+            AlbumSavedEvent,
+            AlbumChangedEvent
         ])
 }
 

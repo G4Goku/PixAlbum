@@ -2,8 +2,10 @@
 
 use std::path::PathBuf;
 
-use album_catalog::MarkSet;
+use album_catalog::{Catalog, MarkSet};
+use album_doc::{Album, Edit, NewAlbum, Preset};
 use album_jobs::JobProgress;
+use album_library::LayoutSpec;
 
 /// The project open in the app.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -60,6 +62,27 @@ pub struct Started {
     pub folder: String,
 }
 
+/// Edits worked out for an album, and the undo step's name.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Change {
+    pub edits: Vec<Edit>,
+    pub label: String,
+}
+
+/// An album after a change Claude made.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Changed {
+    pub album: Album,
+    /// What the change did ("Swapped two photos", "Undone: Built the album"); `None` when it
+    /// changed nothing.
+    pub message: Option<String>,
+    /// The app opened the album to make the change.
+    pub opened: bool,
+}
+
+/// Works out a change from the album as it is, the project's catalog and the saved layouts.
+pub type Work<'a> = dyn FnMut(&Album, &Catalog, &[LayoutSpec]) -> Result<Change, String> + 'a;
+
 /// The app, as the tools see it. Methods are called on a blocking thread; errors are messages
 /// for the user.
 pub trait Host: Send + Sync + 'static {
@@ -85,4 +108,20 @@ pub trait Host: Send + Sync + 'static {
     /// Starts exporting an album with its saved settings, without changing them. `dest`
     /// overrides the default folder.
     fn export(&self, album: &str, spreads: &[u32], dest: Option<&str>) -> Result<Started, String>;
+
+    /// An album as it is now: the open one's live state, another's saved file.
+    fn album(&self, id: &str) -> Result<Album, String>;
+
+    /// Print sizes: the built-in ones and the user's own.
+    fn presets(&self) -> Vec<Preset>;
+
+    /// Makes an album and opens it in the app; returns its id.
+    fn create(&self, spec: NewAlbum) -> Result<String, String>;
+
+    /// Opens the album in the app when another is open (saving that one first), works out a
+    /// change with `work` and applies it as one undo step, which the app shows at once.
+    fn change(&self, id: &str, work: &mut Work<'_>) -> Result<Changed, String>;
+
+    /// Undoes (or redoes) the album's last change, made here or in the app.
+    fn undo_album(&self, id: &str, redo: bool) -> Result<Changed, String>;
 }

@@ -122,6 +122,46 @@ async fn answers_initialize_and_tool_calls() {
 }
 
 #[tokio::test]
+async fn serves_the_lean_tool_list() {
+    let (status, body) = send(rpc("tools/list", json!({}))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let reply: Value = serde_json::from_str(&body).unwrap();
+    let tools = serde_json::to_string(&reply["result"]["tools"]).unwrap();
+    assert!(
+        !tools.contains("$schema") && !tools.contains("\"null\""),
+        "{tools}"
+    );
+    // What Claude Code reads with every request: about 4 characters a token.
+    assert!(tools.len() / 4 <= 1_150, "{} tokens", tools.len() / 4);
+}
+
+#[tokio::test]
+async fn serves_the_help_resources() {
+    let (status, body) = send(rpc("resources/list", json!({}))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let reply: Value = serde_json::from_str(&body).unwrap();
+    let uris: Vec<&str> = reply["result"]["resources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["uri"].as_str().unwrap())
+        .collect();
+    assert_eq!(uris, ["pixalbum://help/ops", "pixalbum://help/filter"]);
+
+    let read = rpc("resources/read", json!({"uri": "pixalbum://help/ops"}));
+    let (_, body) = send(read).await;
+    let reply: Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(
+        reply["result"]["contents"][0]["text"],
+        album_library::OPS_HELP,
+        "{body}"
+    );
+    let missing = rpc("resources/read", json!({"uri": "pixalbum://nope"}));
+    let (_, body) = send(missing).await;
+    assert!(body.contains("No resource pixalbum://nope"), "{body}");
+}
+
+#[tokio::test]
 async fn starts_on_a_free_port_and_stops() {
     let host = FakeHost::empty();
     let short = start(host.clone(), 0, "short".into()).await;
