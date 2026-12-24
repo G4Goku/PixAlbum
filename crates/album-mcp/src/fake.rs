@@ -214,7 +214,7 @@ impl Host for FakeHost {
         Ok(Started {
             job: 7,
             folder: dest
-                .unwrap_or("C:/Pictures/PixAlbum Exports/Wedding/Wedding")
+                .unwrap_or("C:/Users/me/PixAlbum Exports/Wedding/Wedding")
                 .into(),
         })
     }

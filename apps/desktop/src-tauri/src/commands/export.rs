@@ -31,7 +31,7 @@ use crate::state::AppState;
 #[serde(rename_all = "camelCase")]
 pub struct ExportSetup {
     pub settings: ExportSettings,
-    /// `Pictures\PixAlbum Exports\<project>\<album>`; a folder holding other files gets " (2)".
+    /// `<home>\PixAlbum Exports\<project>\<album>`; a folder holding other files gets " (2)".
     pub folder: String,
 }
 
@@ -298,19 +298,17 @@ fn photos_of(
 }
 
 fn default_base(app: &AppHandle, project: &str, album: &Album) -> Result<PathBuf, Error> {
-    // Debug builds can keep test exports out of the Pictures folder, which may be synced.
+    // Debug builds can keep test exports away from the user's own export folder.
     #[cfg(debug_assertions)]
     if let Some(dir) = std::env::var_os("PIXALBUM_EXPORTS_DIR") {
         return Ok(PathBuf::from(dir)
             .join(safe(project))
             .join(safe(&album.name)));
     }
-    let pictures = app
-        .path()
-        .picture_dir()
-        .or_else(|_| app.path().home_dir())
-        .map_err(Error::internal)?;
-    Ok(pictures
+    // The home folder, not Pictures: Pictures is often synced to the cloud (OneDrive), which
+    // would upload every print file.
+    let home = app.path().home_dir().map_err(Error::internal)?;
+    Ok(home
         .join("PixAlbum Exports")
         .join(safe(project))
         .join(safe(&album.name)))

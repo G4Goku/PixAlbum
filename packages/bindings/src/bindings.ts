@@ -485,7 +485,7 @@ export type ExportSettings = {
 /**  An album's export settings and where its files go by default. */
 export type ExportSetup = {
 	settings: ExportSettings,
-	/**  `Pictures\PixAlbum Exports\<project>\<album>`; a folder holding other files gets " (2)". */
+	/**  `<home>\PixAlbum Exports\<project>\<album>`; a folder holding other files gets " (2)". */
 	folder: string,
 };
 

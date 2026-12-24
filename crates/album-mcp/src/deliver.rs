@@ -21,7 +21,7 @@ pub(crate) struct DeliverArgs {
     pub album: Option<String>,
     /// Spreads, e.g. 1-10,12; default: all.
     pub range: Option<String>,
-    /// Folder for an export; default: under Pictures.
+    /// Folder for an export; default: ~/PixAlbum Exports.
     pub dest: Option<String>,
 }
 

@@ -4,7 +4,7 @@ Goal: files any lab accepts, at the best quality the originals allow.
 Done when: 40 spreads at 12 × 36 in and 300 DPI export in under 2 minutes, the golden-image tests pass, the colour test passes with ΔE00 < 1, and a real test print from a lab looks right. Size: L.
 
 ## Decisions
-- **Default folder** (owner): `Pictures\PixAlbum Exports\<project>\<album>`. It can be changed per export and is never inside a photo folder. A folder that already holds files PixAlbum did not write gets a new one named "(2)".
+- **Default folder** (owner): `<home>\PixAlbum Exports\<project>\<album>`, a local folder (first Pictures, changed after the walkthrough: Pictures is often synced to OneDrive, which would upload every print file). It can be changed per export and is never inside a photo folder. A folder that already holds files PixAlbum did not write gets a new one named "(2)".
 - **Lab print** (owner): later, as an owner action. Increment 8 makes a small test package (colour patches, text, photos, fine lines) to print at their usual lab.
 - **New crate `crates/album-export`** holds the whole pipeline, testable without the app. Photo paths come through a `Sources` trait that the app fills from the catalog. `album-render` stays the single drawing code; it only gains a hook for full-resolution photo layers.
 - **Colour: LittleCMS through `lcms2` 6.x** (MIT; builds its bundled C source). It has every rendering intent, black-point compensation, LUT lab profiles, half-float pixels, and it creates and saves profiles; it also prepares CMYK and soft-proofing. `moxcms` stays for previews.

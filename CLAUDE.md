@@ -45,7 +45,7 @@ Windows: if `cargo` is not found, prefix with `$env:PATH = "$env:USERPROFILE\.ca
 | Rust tests | `cargo test -p <crate> <filter> -q` |
 | Regenerate TS bindings | `cargo test -p pixalbum export_ts_bindings -q` (debug `pnpm dev` also does it) |
 | Copy splash from brand | `pnpm splash:sync` |
-| Dev exports outside Pictures (debug builds only) | `$env:PIXALBUM_EXPORTS_DIR="D:\…"; pnpm dev` |
+| Dev exports to a scratch folder (debug builds only) | `$env:PIXALBUM_EXPORTS_DIR="D:\…"; pnpm dev` |
 | Release build + installer | `pnpm build` (= `tauri build`) |
 
 Crates: `album-core`, `album-catalog`, `album-doc`, `album-export`, `album-jobs`, `album-imaging`, `album-library`, `album-mcp`, `album-render`, `pixalbum` (the Tauri app). JS packages: `@pixalbum/desktop`, `@pixalbum/bindings`, `@pixalbum/renderer`.
