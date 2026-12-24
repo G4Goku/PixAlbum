@@ -1,7 +1,9 @@
-//! PixAlbum layouts: templates, their geometry on a print preset, and style tokens. Pure Rust,
-//! no I/O; the seed library ships in `assets/templates/layouts.json`.
+//! PixAlbum layouts: templates, their geometry on a print preset, style tokens, smart crops and
+//! layout scores. Pure Rust, no I/O; the seed library ships in `assets/templates/layouts.json`.
 
+mod crop;
 mod geometry;
+mod score;
 mod style;
 mod template;
 
@@ -10,7 +12,9 @@ use std::sync::LazyLock;
 
 use album_doc::{Binding, Preset};
 
+pub use crop::{Area, CropChoice, Keep, Region, judge, placement, smart_crop};
 pub use geometry::{SlotRect, place, place_page, signature, usable};
+pub use score::{PhotoInfo, Ranked, Reason, Why, assign, rank, score};
 pub use style::{Density, FALLBACK, Tokens, scale, styles_with_tokens, tokens, tokens_for};
 pub use template::{Bleed, FreeSlot, Layout, LayoutSpec, Node, Part, Parts, Role, Scope};
 
