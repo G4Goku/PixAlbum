@@ -27,7 +27,7 @@ fn the_seed_library_loads() {
         "{} layouts",
         lib.layouts().len()
     );
-    assert_eq!(n(&|l| l.scope == Scope::Page), 50);
+    assert_eq!(n(&|l| l.scope == Scope::Page), 53);
     assert_eq!(n(&|l| l.fold), 14);
     assert!(lib.get("s6-L-L").is_some_and(|l| l.photos == 6));
     // Ids say how many photos a layout holds: p3-…, f5-…, s12-….

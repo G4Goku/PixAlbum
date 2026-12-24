@@ -26,7 +26,7 @@ Done when: 400 photos become a 30-spread draft in under 5 s, no photo is placed 
 - `template.rs`: `Layout { id, scope: page | spread, parts, fold, photos, styles }`. `parts` is one split tree (`Node`: `row`/`col` with weights, slots with a role hero | normal and a bleed none | outer | all, empty space), two page trees, or free-form rects (0–1 of the trim box) for saved spreads and imported packs. Trees are written in a compact notation, such as `row(H!:2, col(S, S))`; spreads refer to page layouts as `@id`, mirrored as `~@id`, or `_` for an empty page.
 - `geometry.rs`: a layout → frame rects in mm (spread trim box) for a preset and style. Margins from the style, clamped to the safe area; equal gaps; "outer" bleed slots run into the bleed; two-page spreads put page layouts on each page, and only `fold` spread layouts cross the fold.
 - `style.rs`: tokens for the six styles: gap, margin, background (colour or texture), border, corner radius, shadow, title and body fonts, text colour.
-- Seed library, 153 layouts in `assets/templates/layouts.json`, hand-written in the notation (shorter than a generator plus curation): 50 page layouts (1–9 photos), 14 spreads across the fold (1–9) and 89 page pairs (1–12). `Library::fitting(preset, style)` gives the ones that suit a spread, placed. `examples/layout_sheet` draws them as wireframes for review. All our own work; no vendor templates.
+- Seed library, 179 layouts in `assets/templates/layouts.json`, hand-written in the notation (shorter than a generator plus curation): 53 page layouts (1–9 photos), 14 spreads across the fold (1–9) and 112 page pairs (1–12). `Library::fitting(preset, style)` gives the ones that suit a spread, placed. `examples/layout_sheet` draws them as wireframes for review. All our own work; no vendor templates.
 
 ## Faces (`album-ai`, `album-library`): moved to Step 8
 - `album-ai/src/yunet.rs`: letterbox to 640×640, run, decode the stride 8/16/32 heads, NMS. Boxes, 5 landmarks and a score, in the upright photo's 0–1 coordinates.
@@ -111,14 +111,24 @@ Result: an `Album` and warnings (low PPI). Every included photo is used once; th
     - `view`: `mode=sheet`, `where`, `width`; image content plus a one-line legend (what it holds, `more: spreads=…`, previews still coming). Definitions still ≤ 1,150 tokens (a few descriptions shortened).
     - Tests: 4 new Rust tests in `album-render` (sizes on all 21 presets, a spread on a sheet matches `render_spread` by SSIM, tags cover small boxes, JPEG) and 2 in `album-mcp`.
     - Walkthrough (80 photos): 16 spreads of 12 × 12 in two sheets of 8 (1024 × 1120, ~350 ms); the photo grid (36 a sheet at 1568, next page by `spreads=37-80`); a 12 × 36 album, 3 a sheet. Previews the app had not made yet came back blank with a note, were queued, and showed on the next call. App data restored, originals unchanged.
-- [ ] 8 Check
+- [x] 8 Check:
+    - Layout variety: `build_bench` (new 6th argument `uniform` or `mixed`; prints neighbour repeats) found the same layout on neighbouring spreads, up to 29 of 29 on 12 × 12 Editorial with same-size photos. Fixed with 26 more layouts (179 now) and a planner rule: never the spread before's layout while another is within 2 points of the best. Now none on 8 presets × 6 styles × 3 seeds × both shoots (288 builds, slowest 10 ms); a new test covers all 21 presets × 6 styles.
+    - Walkthrough on a scratch project of 400 generated photos (4 events × 100, 3600 × 2400), in the dev app through its MCP endpoint:
+      - `build` of a new 12 × 36 Royal Heritage album, Kerala wedding, 30 spreads: 115 ms end to end (made, built and opened in the window); 232 photos placed, 168 left out for room, 6 chapters.
+      - `deliver` preflight: no problems, so no photo below ⅔ of 300 DPI (none below half).
+      - `view`: the outline, and a sheet of spreads 1–3 (1024 × 1101, 283 ms).
+      - `edit`: refused as a whole for a photo not in the album and for a 9th photo on a full Royal Heritage spread; then 3 ops as one step, shown live; Ctrl+Z in the app undid Claude's step.
+      - The Auto Build dialog on the same album: live preview of 400 photos → 54 spreads by the pacing, 30 when asked; the rebuild took about a second.
+    - Fixed during it: the album name cut short in the header ("Check 4…": its padding counted against the heading's width); the editor canvas left a frame grey when the photo's preview was made after the canvas asked for it (the failed load was cleared but nothing redrew; the strip already did). 1 new UI test.
+    - App data restored, originals unchanged.
+    - Owner, later: the blind review (designers keep ≥ 70 % of spreads) and the blueprints checked with photographers.
 - Faces: moved to Step 8 (owner: compact app first).
 
 ## Notes
 - Step 8 risk: `ort` downloads ONNX Runtime at build time and its linking docs could not be read (the site refused automated fetches). Prove it first there; fallback `tract-onnx` (pure Rust, MIT/Apache-2.0) behind the same trait.
 - A page holds at most `maxPerPage` photos of its style (6 at most for now), so page layouts of 7–9 photos wait for the Collage style's tokens. Fold-crossing layouts are left out on press books; Fine Art (bleed 0) never gets a bleeding layout.
 - Build output: dev builds keep line numbers only for our crates and no debug info for dependencies (`[profile.dev]` in `Cargo.toml`), which keeps `target/` far smaller; `cargo clean` now and then drops stale copies.
-- Full spreads (12 photos) have only three seed layouts, so a dense 30-spread album repeats them; more 10–12-photo layouts can come with the Collage style.
 - Biome leaves `assets/templates/layouts.json` alone (one layout a line, easier to review); the Rust tests parse and check it.
-- A uniform shoot (every photo the same 3:2 size) can repeat one layout on neighbouring spreads: there its alternatives score more than the 15-point repeat cost lower. Mixed shoots in the bench show no repeats across 3 seeds. Look at it in the 7.8 check.
+- Variety (7.8 check): dense spreads had too few layouts, so a 30-spread album could use one layout on every spread (29 of 29 neighbours on 12 × 12 Editorial with uniform photos); where only two layouts fit, the 8-point cost of a layout two spreads back cancelled the 15-point repeat cost. Now 26 more layouts (hero-below pages; mixed page pairs; 8-, 10- and 12-photo spreads), and the planner never takes the spread before's layout while another is within 2 points of the best. `build_bench` (6th argument `uniform` or `mixed`, prints neighbour repeats): none on 8 presets × 6 styles × 3 seeds × both shoots; a test checks all 21 presets × 6 styles. More 10–12-photo layouts can still come with the Collage style.
+- The album grid (All spreads) draws each spread's paper and background only (Step 4's `SpreadShape`), so after an Auto Build it looks empty until a spread is opened. Content thumbnails, as in the editor's strip, are a candidate for Step 9 or the release polish.
 - Chapters without moment tags are approximate until Step 8; Story (Step 8) renames, merges and splits them.

@@ -1,8 +1,9 @@
 //! Auto Build bench: a synthetic 400-photo day into a 30-spread album, timed.
 //!
-//! `cargo run -p album-layout --release --example build_bench -- [photos] [spreads|auto] [preset] [style] [seed]`
-//! (defaults: 400, 30, sheet-12x36, editorial, 1). Prints the time, each chapter and spread,
-//! and what was left out.
+//! `cargo run -p album-layout --release --example build_bench -- [photos] [spreads|auto] [preset] [style] [seed] [mixed|uniform]`
+//! (defaults: 400, 30, sheet-12x36, editorial, 1, mixed; uniform: every photo a 24 MP
+//! landscape). Prints the time, each chapter and spread, what was left out, and how often a
+//! spread repeats the layout of the one before.
 
 use std::time::Instant;
 
@@ -19,6 +20,7 @@ fn main() {
     let preset_id = arg(2, "sheet-12x36");
     let style = arg(3, "editorial");
     let seed: u64 = arg(4, "1").parse().expect("seed is a number");
+    let uniform = arg(5, "mixed") == "uniform";
     let Some(preset) = builtin_presets().iter().find(|p| p.id == preset_id) else {
         eprintln!("No preset {preset_id}");
         std::process::exit(2);
@@ -31,7 +33,7 @@ fn main() {
         spreads: 1,
     };
     let base = Album::new("bench".into(), spec, 0.0).expect("a valid album");
-    let photos = shoot(n, seed);
+    let photos = shoot(n, seed, uniform);
     let options = BuildOptions {
         density: None,
         spreads: (spreads != "auto").then(|| spreads.parse().expect("spreads is a number or auto")),
@@ -81,11 +83,20 @@ fn main() {
         b.left_out.len(),
         b.low_ppi.len()
     );
+    let repeats = b
+        .spreads
+        .windows(2)
+        .filter(|w| w[0].layout == w[1].layout)
+        .count();
+    println!(
+        "neighbour repeats: {repeats} of {}",
+        b.spreads.len().saturating_sub(1)
+    );
 }
 
 /// Five events, 90 minutes apart; mostly 24 MP landscapes, a third portraits, some 4 MP
-/// photos; stars 0–5 and about one in ten picked.
-fn shoot(n: usize, seed: u64) -> Vec<BuildPhoto> {
+/// photos (or, `uniform`, only 24 MP landscapes); stars 0–5 and about one in ten picked.
+fn shoot(n: usize, seed: u64, uniform: bool) -> Vec<BuildPhoto> {
     let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
     let mut next = |m: u64| {
         state = state
@@ -102,6 +113,7 @@ fn shoot(n: usize, seed: u64) -> Vec<BuildPhoto> {
             }
             t += 10_000 + next(40_000) as i64;
             let (width, height) = match next(20) {
+                _ if uniform => (6000, 4000),
                 0..=11 => (6000, 4000),
                 12..=17 => (4000, 6000),
                 _ => (2400, 1600),

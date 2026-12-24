@@ -63,7 +63,7 @@ function AlbumTitle({ name }: { name: string }) {
           setText(name);
           setEditing(true);
         }}
-        className="-mx-1.5 block max-w-[min(28rem,100%)] truncate rounded-md px-1.5 text-left hover:bg-line/40"
+        className="-mx-1.5 block max-w-[min(28rem,calc(100%+0.75rem))] truncate rounded-md px-1.5 text-left hover:bg-line/40"
       >
         {name}
       </button>

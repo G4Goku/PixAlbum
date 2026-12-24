@@ -349,3 +349,22 @@ fn requests_it_cannot_meet_are_refused() {
     }
     assert_eq!(err(&tiny, None), BuildError::TooSmall);
 }
+
+#[test]
+fn neighbouring_spreads_differ_in_layout() {
+    let photos = shoot(400, 4, 9, false);
+    let options = BuildOptions {
+        spreads: Some(30),
+        ..BuildOptions::default()
+    };
+    let mut found = Vec::new();
+    for preset in builtin_presets() {
+        for style in styles_with_tokens() {
+            let b = run(&album(&preset.id, style), &photos, &options);
+            for w in b.spreads.windows(2).filter(|w| w[0].layout == w[1].layout) {
+                found.push(format!("{} {style} {}", preset.id, w[0].layout));
+            }
+        }
+    }
+    assert!(found.is_empty(), "{found:#?}");
+}

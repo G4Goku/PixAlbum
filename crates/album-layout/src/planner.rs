@@ -83,16 +83,24 @@ impl<'a> Planner<'a> {
         }
     }
 
-    /// The layout for a group: the seed's pick among those close to the best. `at` is the
-    /// spread's place in the album, so each spread draws its own pick.
+    /// The layout for a group: the seed's pick among those close to the best, never the
+    /// spread before's layout while another is close. `at` is the spread's place in the
+    /// album, so each spread draws its own pick.
     pub fn choose(&self, group: &[PhotoInfo], recent: &[&str], at: usize) -> Option<Ranked<'a>> {
         let mut ranked = self.rank(group, recent);
         let best = ranked.first()?.score;
-        let close = ranked
+        let before = recent.first().copied();
+        let close: Vec<usize> = ranked
             .iter()
             .take_while(|r| r.score >= best - CLOSE)
-            .count();
-        let k = (mix(self.seed, at as u64) % close as u64) as usize;
+            .enumerate()
+            .filter(|(_, r)| Some(r.layout.id.as_str()) != before)
+            .map(|(i, _)| i)
+            .collect();
+        let k = match close.len() {
+            0 => 0,
+            n => close[(mix(self.seed, at as u64) % n as u64) as usize],
+        };
         Some(ranked.swap_remove(k))
     }
 

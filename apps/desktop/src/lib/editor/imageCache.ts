@@ -68,12 +68,17 @@ export class ImageCache {
     return best.image;
   }
 
-  /** Previews were made for these photos: load them again, showing the old ones meanwhile. */
+  /**
+   * Previews were made for these photos: load them again, showing the old ones meanwhile. A
+   * photo that failed to load (no preview yet, nothing to stand in) is asked for again too.
+   */
   refresh(ids: readonly number[]): void {
     let any = false;
     for (const id of ids) {
       for (const entry of this.entries.get(id)?.values() ?? []) entry.stale = true;
-      for (const key of [...this.failed]) if (key.startsWith(`${id}:`)) this.failed.delete(key);
+      for (const key of [...this.failed]) {
+        if (key.startsWith(`${id}:`)) any = this.failed.delete(key) || any;
+      }
       any ||= this.entries.has(id);
     }
     if (any) this.changed();
