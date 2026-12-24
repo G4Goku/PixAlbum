@@ -1,0 +1,26 @@
+import type { PaletteCommand } from "./palette";
+
+export interface ExportActions {
+  /** An album is open, so there is one to export. */
+  albumOpen: boolean;
+  exportAlbum: () => void;
+  checkAlbum: () => void;
+  showExports: () => void;
+}
+
+/** Export commands for the palette's Album group, offered while an album is open. */
+export function buildExportCommands(a: ExportActions): PaletteCommand[] {
+  if (!a.albumOpen) return [];
+  const cmd = (id: string, label: string, run: () => void, keywords: string[]): PaletteCommand => ({
+    id: `export.${id}`,
+    group: "Album",
+    label,
+    run,
+    keywords,
+  });
+  return [
+    cmd("start", "Export album", a.exportAlbum, ["print", "lab", "jpeg", "tiff", "files"]),
+    cmd("check", "Check album for print", a.checkAlbum, ["preflight", "problems", "resolution"]),
+    cmd("show", "Show exports", a.showExports, ["folder", "files", "explorer"]),
+  ];
+}

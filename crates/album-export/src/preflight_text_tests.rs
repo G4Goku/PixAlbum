@@ -1,0 +1,138 @@
+//! Issue texts, the JSON the app reads, and keeping the issues of the spreads exported.
+
+use super::*;
+
+#[test]
+fn messages_say_where_and_what() {
+    let low = Issue {
+        level: Level::Error,
+        spread: Some(2),
+        element: Some(12),
+        photo: Some(3),
+        problem: Problem::LowResolution {
+            ppi: 127.4,
+            dpi: 300,
+        },
+    };
+    assert_eq!(
+        low.message(),
+        "Spread 3: photo 3 prints at 127 PPI, below the 300 DPI asked for"
+    );
+    let bg = Issue {
+        level: Level::Error,
+        spread: Some(0),
+        element: None,
+        photo: Some(4),
+        problem: Problem::Missing,
+    };
+    assert_eq!(
+        bg.message(),
+        "Spread 1, background: photo 4 is missing; relink it in the Library"
+    );
+    let rep = Issue {
+        level: Level::Warning,
+        spread: Some(1),
+        element: Some(20),
+        photo: Some(1),
+        problem: Problem::Repeated { uses: 3, first: 0 },
+    };
+    assert_eq!(
+        rep.message(),
+        "Spread 2: photo 1 is used 3 times (first on spread 1)"
+    );
+    let count = Issue {
+        level: Level::Warning,
+        spread: None,
+        element: None,
+        photo: None,
+        problem: Problem::SpreadCount {
+            count: 2,
+            min: Some(3),
+            max: None,
+        },
+    };
+    assert_eq!(
+        count.message(),
+        "The album has 2 spreads; the print takes at least 3"
+    );
+}
+
+#[test]
+fn issues_serialise_for_the_app() {
+    let low = Issue {
+        level: Level::Warning,
+        spread: Some(0),
+        element: Some(11),
+        photo: Some(2),
+        problem: Problem::LowResolution {
+            ppi: 190.5,
+            dpi: 300,
+        },
+    };
+    assert_eq!(
+        serde_json::to_value(&low).unwrap(),
+        serde_json::json!({"level": "warning", "spread": 0, "element": 11, "photo": 2, "problem": {"kind": "lowResolution", "ppi": 190.5, "dpi": 300}})
+    );
+    let empty = Issue {
+        level: Level::Warning,
+        spread: Some(0),
+        element: Some(10),
+        photo: None,
+        problem: Problem::EmptyFrame,
+    };
+    assert_eq!(
+        serde_json::to_value(&empty).unwrap()["problem"],
+        serde_json::json!({"kind": "emptyFrame"})
+    );
+}
+
+#[test]
+fn briefs_are_a_few_words() {
+    let brief = |p: Problem| p.brief();
+    assert_eq!(brief(Problem::Missing), "missing");
+    assert_eq!(
+        brief(Problem::LowResolution {
+            ppi: 151.6,
+            dpi: 300
+        }),
+        "152 ppi < 300 dpi"
+    );
+    assert_eq!(brief(Problem::EmptyFrame), "empty frame");
+    assert_eq!(brief(Problem::OutsideSafeArea), "text past safe area");
+    assert_eq!(brief(Problem::InGutter), "text in gutter");
+    assert_eq!(
+        brief(Problem::Repeated { uses: 3, first: 1 }),
+        "used 3 times, first s02"
+    );
+    let count = |min, max| {
+        brief(Problem::SpreadCount {
+            count: 40,
+            min,
+            max,
+        })
+    };
+    assert_eq!(count(Some(10), Some(30)), "40 spreads, print takes 10-30");
+    assert_eq!(count(Some(50), None), "40 spreads, print takes at least 50");
+    assert_eq!(count(None, Some(30)), "40 spreads, print takes at most 30");
+}
+
+#[test]
+fn only_the_spreads_exported_are_checked() {
+    let mut a = album(vec![
+        spread(1, vec![frame(10, 4)]),
+        spread(2, vec![frame(20, 1)]),
+        spread(3, vec![frame(30, 3)]),
+    ]);
+    a.preset.min_spreads = Some(5);
+    let all = preflight(&a, 300, &facts());
+    assert_eq!(all.len(), 3);
+    let wheres = |spreads: &[u32]| -> Vec<Option<u32>> {
+        selected(all.clone(), &a, spreads)
+            .iter()
+            .map(|i| i.spread)
+            .collect()
+    };
+    assert_eq!(wheres(&[]), vec![None, Some(0), Some(2)]);
+    assert_eq!(wheres(&[2, 3]), vec![None, Some(2)]);
+    assert_eq!(wheres(&[2]), vec![None]);
+}

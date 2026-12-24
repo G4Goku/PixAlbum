@@ -12,7 +12,7 @@ use album_doc::{Album, Background, Element, now_ms};
 use album_export::folder::export_folder;
 use album_export::manifest::MANIFEST;
 use album_export::naming::safe;
-use album_export::preflight::{Issue, Level, PhotoFacts, preflight};
+use album_export::preflight::{Issue, Level, PhotoFacts, preflight, selected};
 use album_export::report::{Made, write_report};
 use album_export::run::{Export, Limits, Progress, run};
 use album_export::settings::{ExportSettings, load_settings, save_settings};
@@ -76,10 +76,8 @@ pub async fn export_preflight(
     album: String,
     settings: ExportSettings,
 ) -> Result<Vec<Issue>, IpcError> {
-    settings.check().map_err(invalid)?;
     let album = album_now(&state, &album)?;
-    let (facts, _) = photos_of(&state, &album)?;
-    Ok(preflight(&album, settings.dpi, &facts))
+    Ok(issues(&state, &album, &settings)?.0)
 }
 
 /// Saves the settings and starts the export job. `folder` overrides the default folder.
@@ -91,29 +89,53 @@ pub async fn export_start(
     settings: ExportSettings,
     folder: Option<String>,
 ) -> Result<ExportStarted, IpcError> {
+    Ok(start(&app, &state, &album, settings, folder, true)?)
+}
+
+/// The issues of the spreads these settings export, and where the album's originals are.
+pub(crate) fn issues(
+    state: &AppState,
+    album: &Album,
+    settings: &ExportSettings,
+) -> Result<(Vec<Issue>, CatalogSources), Error> {
     settings.check().map_err(invalid)?;
+    let (facts, sources) = photos_of(state, album)?;
+    let all = preflight(album, settings.dpi, &facts);
+    Ok((selected(all, album, &settings.spreads), sources))
+}
+
+/// Starts the export job, after saving the settings when `save` is set (Claude's exports leave
+/// them as they are). `folder` overrides the default folder.
+pub(crate) fn start(
+    app: &AppHandle,
+    state: &AppState,
+    album: &str,
+    settings: ExportSettings,
+    folder: Option<String>,
+    save: bool,
+) -> Result<ExportStarted, Error> {
     settings.output_profile().map_err(invalid)?;
-    let (root, project) = project_of(&state)?;
-    let album = album_now(&state, &album)?;
+    let (root, project) = project_of(state)?;
+    let album = album_now(state, album)?;
     let base = match folder {
         Some(f) if !f.trim().is_empty() => PathBuf::from(f),
-        _ => default_base(&app, &project, &album)?,
+        _ => default_base(app, &project, &album)?,
     };
     let folder = export_folder(&base);
-    refuse_library_folder(&state, &folder)?;
-    let (facts, sources) = photos_of(&state, &album)?;
-    let issues = preflight(&album, settings.dpi, &facts);
+    refuse_library_folder(state, &folder)?;
+    let (issues, sources) = issues(state, &album, &settings)?;
     let errors: Vec<&Issue> = issues.iter().filter(|i| i.level == Level::Error).collect();
     if let Some(first) = errors.first() {
         return Err(Error::Conflict(format!(
             "Fix {} problem(s) before exporting. {}.",
             errors.len(),
             first.message()
-        ))
-        .into());
+        )));
     }
-    save_settings(&root, &album.id, &settings).map_err(invalid)?;
-    let fonts = fonts_dir(&app)?;
+    if save {
+        save_settings(&root, &album.id, &settings).map_err(invalid)?;
+    }
+    let fonts = fonts_dir(app)?;
     let selected = album
         .spreads
         .iter()
@@ -182,7 +204,7 @@ impl Progress for JobProgress<'_> {
 }
 
 /// Originals by photo id, from the catalog.
-struct CatalogSources(HashMap<u32, Source>);
+pub(crate) struct CatalogSources(HashMap<u32, Source>);
 
 impl Sources for CatalogSources {
     fn source(&self, photo: u32) -> Option<Source> {
@@ -200,7 +222,7 @@ fn invalid(e: album_export::Error) -> Error {
 }
 
 /// The bundle root and the project's name.
-fn project_of(state: &AppState) -> Result<(PathBuf, String), Error> {
+pub(crate) fn project_of(state: &AppState) -> Result<(PathBuf, String), Error> {
     let guard = state.project();
     let project = guard
         .as_ref()
@@ -209,7 +231,7 @@ fn project_of(state: &AppState) -> Result<(PathBuf, String), Error> {
 }
 
 /// The album as it is now: the open one with its latest edits, or as last saved.
-fn album_now(state: &AppState, id: &str) -> Result<Album, Error> {
+pub(crate) fn album_now(state: &AppState, id: &str) -> Result<Album, Error> {
     if let Some(open) = state
         .album()
         .as_ref()

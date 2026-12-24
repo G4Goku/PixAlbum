@@ -1,4 +1,4 @@
-//! The three tools. Argument doc comments are the descriptions Claude reads with every request,
+//! The four tools. Argument doc comments are the descriptions Claude reads with every request,
 //! so they stay short; the filter syntax is in the server instructions, sent once.
 
 use std::collections::HashSet;
@@ -14,6 +14,7 @@ use rmcp::model::{Implementation, ServerCapabilities, ServerConfig};
 use rmcp::{ServerHandler, schemars, tool, tool_handler, tool_router};
 use serde::Deserialize;
 
+use crate::deliver::{DeliverArgs, deliver};
 use crate::host::Host;
 use crate::text::{self, photo_id};
 
@@ -170,6 +171,17 @@ impl Tools {
         })
         .await
     }
+
+    #[tool(
+        description = "Check an album for print problems, or export it with its saved settings."
+    )]
+    pub(crate) async fn deliver(
+        &self,
+        Parameters(args): Parameters<DeliverArgs>,
+    ) -> Result<String, String> {
+        let host = Arc::clone(&self.host);
+        blocking(move || deliver(host.as_ref(), args)).await
+    }
 }
 
 impl Tools {
@@ -189,7 +201,8 @@ impl ServerHandler for Tools {
             .with_instructions(format!(
                 "PixAlbum: the photo library of the project open in the app. Photo ids look like \
                  p0412. Filters (`where`): {FILTER_HELP}. Marks show in the app at once; undo with \
-                 mark undo=true or Ctrl+Z in the app."
+                 mark undo=true or Ctrl+Z in the app. deliver uses the export settings saved on the app's \
+                 Export page; follow an export with status wait_s=20."
             ))
     }
 }

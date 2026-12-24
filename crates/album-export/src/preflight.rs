@@ -111,6 +111,50 @@ impl Issue {
     }
 }
 
+impl Problem {
+    /// A few words for Claude's table, where the spread and photo have their own columns.
+    pub fn brief(&self) -> String {
+        match self {
+            Problem::Missing => "missing".into(),
+            Problem::LowResolution { ppi, dpi } => format!("{} ppi < {dpi} dpi", ppi.round()),
+            Problem::EmptyFrame => "empty frame".into(),
+            Problem::OutsideSafeArea => "text past safe area".into(),
+            Problem::InGutter => "text in gutter".into(),
+            Problem::Repeated { uses, first } => {
+                format!("used {uses} times, first s{:02}", first + 1)
+            }
+            Problem::SpreadCount { count, min, max } => {
+                let range = match (min, max) {
+                    (Some(lo), Some(hi)) => format!("{lo}-{hi}"),
+                    (Some(lo), None) => format!("at least {lo}"),
+                    (None, Some(hi)) => format!("at most {hi}"),
+                    (None, None) => "any number".into(),
+                };
+                format!("{count} spreads, print takes {range}")
+            }
+        }
+    }
+}
+
+/// Keeps the album-wide issues and those of the spreads exported (`spreads` holds spread ids;
+/// empty means all of them).
+pub fn selected(issues: Vec<Issue>, album: &Album, spreads: &[u32]) -> Vec<Issue> {
+    if spreads.is_empty() {
+        return issues;
+    }
+    issues
+        .into_iter()
+        .filter(|i| {
+            i.spread.is_none_or(|s| {
+                album
+                    .spreads
+                    .get(s as usize)
+                    .is_some_and(|sp| spreads.contains(&sp.id))
+            })
+        })
+        .collect()
+}
+
 /// Lengths closer than this count as touching (mm).
 const EPS: f64 = 1e-6;
 

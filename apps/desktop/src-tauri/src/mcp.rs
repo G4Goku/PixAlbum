@@ -8,13 +8,14 @@ use std::sync::Arc;
 use album_catalog::MarkSet;
 use album_core::{Error, IpcError};
 use album_jobs::JobProgress;
-use album_mcp::{Host, Marked, McpConfig, OpenProject, Running};
+use album_mcp::{AlbumBrief, Checked, Host, Marked, McpConfig, OpenProject, Running, Started};
 use serde::Serialize;
 use specta::Type;
 use tauri::async_runtime::Mutex;
 use tauri::{AppHandle, Manager};
 
 use crate::commands::marks::{self, Source};
+use crate::deliver;
 use crate::state::AppState;
 
 /// What Settings shows about the connection to Claude Code.
@@ -181,5 +182,21 @@ impl Host for AppHost {
             message: o.message,
         })
         .map_err(|e| IpcError::from(e).message)
+    }
+
+    fn albums(&self) -> Result<Vec<AlbumBrief>, String> {
+        deliver::albums(&self.0.state::<AppState>()).map_err(|e| IpcError::from(e).message)
+    }
+
+    fn preflight(&self, album: &str, spreads: &[u32]) -> Result<Checked, String> {
+        deliver::preflight(&self.0.state::<AppState>(), album, spreads)
+            .map_err(|e| IpcError::from(e).message)
+    }
+
+    fn export(&self, album: &str, spreads: &[u32], dest: Option<&str>) -> Result<Started, String> {
+        let started = deliver::export(&self.0, &self.0.state::<AppState>(), album, spreads, dest)
+            .map_err(|e| IpcError::from(e).message)?;
+        tracing::info!(album, job = started.job, "export started by Claude");
+        Ok(started)
     }
 }

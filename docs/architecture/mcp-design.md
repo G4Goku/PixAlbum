@@ -34,7 +34,7 @@ Goal: Claude Code can cull, design, review and export albums through a handful o
 | `build` | Auto-design an album or a spread range | `preset`, `style`, `spreads`, `density`, `include[]`, `vip_min`, `seed` | ~15 tokens per spread |
 | `edit` | Batch spread operations | `ops[]` | applied/failed, ~100 |
 | `view` | Text outline, or one contact-sheet image | `spreads` or `photos`, `mode`, `width` | ≤ 1 image |
-| `deliver` | Preflight, proofs, export | `action`, `preset`, `range`, `dest` | issues or job id |
+| `deliver` | Preflight or export with the album's saved export settings (proofs later) | `action`, `album`, `range`, `dest` | issues table or job id, ≤ 400 tokens |
 
 ## Resources (read only when needed)
 - `pixalbum://help/filter`: filter syntax, e.g. `rating>=3 and faces>=2 and moment:ceremony and not dup and person:bride and time:16:00..18:30`

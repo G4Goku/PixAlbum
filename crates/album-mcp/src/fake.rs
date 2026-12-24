@@ -8,7 +8,7 @@ use album_catalog::{
 use album_jobs::JobProgress;
 use tempfile::TempDir;
 
-use crate::host::{Host, Marked, OpenProject};
+use crate::host::{AlbumBrief, Checked, Finding, Host, Marked, OpenProject, Started};
 
 /// 2026-12-20 00:00 as local wall-clock ms.
 const DAY: i64 = 1_797_724_800_000;
@@ -25,11 +25,19 @@ fn camera(make: &str, model: &str) -> Option<Camera> {
     })
 }
 
+/// A preflight or export call: album, spreads and, for an export, the folder.
+pub(crate) type Delivered = (String, Vec<u32>, Option<String>);
+
 pub(crate) struct FakeHost {
     pub project: Option<OpenProject>,
     pub jobs: Mutex<Vec<JobProgress>>,
     /// The ids of each mark call.
     pub marked: Mutex<Vec<Vec<i64>>>,
+    pub albums: Vec<AlbumBrief>,
+    /// What preflight finds, whatever the spreads.
+    pub findings: Mutex<Vec<Finding>>,
+    /// Each preflight and export call: album, spreads, folder.
+    pub delivered: Mutex<Vec<Delivered>>,
     _dir: Option<TempDir>,
 }
 
@@ -40,6 +48,9 @@ impl FakeHost {
             project: None,
             jobs: Mutex::default(),
             marked: Mutex::default(),
+            albums: Vec::new(),
+            findings: Mutex::default(),
+            delivered: Mutex::default(),
             _dir: None,
         })
     }
@@ -119,8 +130,23 @@ impl FakeHost {
             }),
             jobs: Mutex::default(),
             marked: Mutex::default(),
+            albums: vec![
+                album("1a2b3c4d", "Wedding", 30),
+                album("5e6f7a8b", "Reception", 12),
+            ],
+            findings: Mutex::default(),
+            delivered: Mutex::default(),
             _dir: Some(dir),
         })
+    }
+}
+
+fn album(id: &str, name: &str, spreads: u32) -> AlbumBrief {
+    AlbumBrief {
+        id: id.into(),
+        name: name.into(),
+        spreads,
+        open: false,
     }
 }
 
@@ -158,6 +184,38 @@ impl Host for FakeHost {
         Ok(Marked {
             changed: 0,
             message: "Nothing to undo".into(),
+        })
+    }
+
+    fn albums(&self) -> Result<Vec<AlbumBrief>, String> {
+        self.project
+            .as_ref()
+            .ok_or("No project open: open one in PixAlbum first.")?;
+        Ok(self.albums.clone())
+    }
+
+    fn preflight(&self, album: &str, spreads: &[u32]) -> Result<Checked, String> {
+        self.delivered
+            .lock()
+            .unwrap()
+            .push((album.into(), spreads.to_vec(), None));
+        Ok(Checked {
+            settings: "300 dpi, JPEG 95, sRGB".into(),
+            findings: self.findings.lock().unwrap().clone(),
+        })
+    }
+
+    fn export(&self, album: &str, spreads: &[u32], dest: Option<&str>) -> Result<Started, String> {
+        self.delivered.lock().unwrap().push((
+            album.into(),
+            spreads.to_vec(),
+            Some(dest.unwrap_or("default").into()),
+        ));
+        Ok(Started {
+            job: 7,
+            folder: dest
+                .unwrap_or("C:/Pictures/PixAlbum Exports/Wedding/Wedding")
+                .into(),
         })
     }
 }

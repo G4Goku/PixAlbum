@@ -311,90 +311,6 @@ fn spread_count_outside_the_presets_limits_warns_first() {
 }
 
 #[test]
-fn messages_say_where_and_what() {
-    let low = Issue {
-        level: Level::Error,
-        spread: Some(2),
-        element: Some(12),
-        photo: Some(3),
-        problem: Problem::LowResolution {
-            ppi: 127.4,
-            dpi: 300,
-        },
-    };
-    assert_eq!(
-        low.message(),
-        "Spread 3: photo 3 prints at 127 PPI, below the 300 DPI asked for"
-    );
-    let bg = Issue {
-        level: Level::Error,
-        spread: Some(0),
-        element: None,
-        photo: Some(4),
-        problem: Problem::Missing,
-    };
-    assert_eq!(
-        bg.message(),
-        "Spread 1, background: photo 4 is missing; relink it in the Library"
-    );
-    let rep = Issue {
-        level: Level::Warning,
-        spread: Some(1),
-        element: Some(20),
-        photo: Some(1),
-        problem: Problem::Repeated { uses: 3, first: 0 },
-    };
-    assert_eq!(
-        rep.message(),
-        "Spread 2: photo 1 is used 3 times (first on spread 1)"
-    );
-    let count = Issue {
-        level: Level::Warning,
-        spread: None,
-        element: None,
-        photo: None,
-        problem: Problem::SpreadCount {
-            count: 2,
-            min: Some(3),
-            max: None,
-        },
-    };
-    assert_eq!(
-        count.message(),
-        "The album has 2 spreads; the print takes at least 3"
-    );
-}
-
-#[test]
-fn issues_serialise_for_the_app() {
-    let low = Issue {
-        level: Level::Warning,
-        spread: Some(0),
-        element: Some(11),
-        photo: Some(2),
-        problem: Problem::LowResolution {
-            ppi: 190.5,
-            dpi: 300,
-        },
-    };
-    assert_eq!(
-        serde_json::to_value(&low).unwrap(),
-        serde_json::json!({"level": "warning", "spread": 0, "element": 11, "photo": 2, "problem": {"kind": "lowResolution", "ppi": 190.5, "dpi": 300}})
-    );
-    let empty = Issue {
-        level: Level::Warning,
-        spread: Some(0),
-        element: Some(10),
-        photo: None,
-        problem: Problem::EmptyFrame,
-    };
-    assert_eq!(
-        serde_json::to_value(&empty).unwrap()["problem"],
-        serde_json::json!({"kind": "emptyFrame"})
-    );
-}
-
-#[test]
 fn rotated_bounds() {
     let b = bounds(rect(0.0, 0.0, 20.0, 10.0), 90.0);
     assert!(
@@ -408,3 +324,6 @@ fn rotated_bounds() {
         rect(1.0, 2.0, 3.0, 4.0)
     );
 }
+
+#[path = "preflight_text_tests.rs"]
+mod text_tests;

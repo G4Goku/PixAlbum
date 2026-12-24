@@ -10,13 +10,16 @@ import { loadAppInfo, openLogFolder, perfNote, reportReady } from "./lib/app";
 import { pageById } from "./lib/pages";
 import { buildPaletteCommands } from "./lib/palette";
 import { buildAlbumCommands } from "./lib/paletteDesign";
+import { buildExportCommands } from "./lib/paletteExport";
 import { buildPhotoCommands } from "./lib/palettePhotos";
 import { measureGrid } from "./lib/scrollBench";
 import { useShortcuts } from "./lib/shortcuts";
 import { DesignPage } from "./pages/design/DesignPage";
 import { useSpreadCommands } from "./pages/design/editor/useSpreadCommands";
+import { ExportPage } from "./pages/export/ExportPage";
 import { LibraryPage } from "./pages/library/LibraryPage";
 import { followAlbums, useAlbum } from "./store/album";
+import { useExport } from "./store/exportPage";
 import { followFiles } from "./store/files";
 import { followJobs } from "./store/jobs";
 import { followLibrary, followPreviews, useLibrary } from "./store/library";
@@ -149,6 +152,23 @@ export function App() {
           keys: onDesign,
         })
       : [];
+    const toExport = (then: (album: string) => Promise<void>) => () => {
+      goTo("export");
+      if (albumId) void then(albumId);
+    };
+    const exp = useExport.getState;
+    const exportCommands = projectName
+      ? buildExportCommands({
+          albumOpen: albumId !== null,
+          exportAlbum: toExport((id) => exp().exportAlbum(id)),
+          checkAlbum: toExport((id) => exp().load(id)),
+          showExports: toExport((id) =>
+            exp()
+              .load(id)
+              .then(() => exp().showFiles()),
+          ),
+        })
+      : [];
     const appCommands = buildPaletteCommands({
       goTo,
       openSettings: () => setSettingsOpen(true),
@@ -161,7 +181,7 @@ export function App() {
       projectName,
       recent: recent.filter((r) => r.exists),
     });
-    return [...photoList, ...spreadCommands, ...albumCommands, ...appCommands];
+    return [...photoList, ...spreadCommands, ...albumCommands, ...exportCommands, ...appCommands];
   }, [
     goTo,
     setSettingsOpen,
@@ -189,6 +209,8 @@ export function App() {
           <LibraryPage />
         ) : page === "design" ? (
           <DesignPage />
+        ) : page === "export" ? (
+          <ExportPage />
         ) : (
           <EmptyPage page={pageById(page)} />
         )}

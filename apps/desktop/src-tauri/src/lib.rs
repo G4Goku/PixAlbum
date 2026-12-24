@@ -1,6 +1,7 @@
 //! PixAlbum desktop shell: a thin Tauri layer over the `album-*` crates.
 
 mod commands;
+mod deliver;
 mod events;
 mod mcp;
 mod protocol;

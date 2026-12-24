@@ -22,6 +22,44 @@ pub struct Marked {
     pub message: String,
 }
 
+/// An album of the open project.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AlbumBrief {
+    pub id: String,
+    pub name: String,
+    pub spreads: u32,
+    /// Open on the app's Design page.
+    pub open: bool,
+}
+
+/// One preflight issue.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Finding {
+    /// Errors stop an export; warnings do not.
+    pub error: bool,
+    /// Spread number from 1; None for the whole album.
+    pub spread: Option<u32>,
+    pub photo: Option<i64>,
+    /// A few words: "152 ppi < 300 dpi".
+    pub problem: String,
+}
+
+/// What a preflight found, with the export settings it checked against.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Checked {
+    /// "300 dpi, JPEG 95, sRGB".
+    pub settings: String,
+    pub findings: Vec<Finding>,
+}
+
+/// An export the app started.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Started {
+    pub job: u32,
+    /// Where the files go.
+    pub folder: String,
+}
+
 /// The app, as the tools see it. Methods are called on a blocking thread; errors are messages
 /// for the user.
 pub trait Host: Send + Sync + 'static {
@@ -36,4 +74,15 @@ pub trait Host: Send + Sync + 'static {
 
     /// Undoes the last change to marks, made here or in the app.
     fn undo(&self) -> Result<Marked, String>;
+
+    /// The project's albums, in the order the app lists them.
+    fn albums(&self) -> Result<Vec<AlbumBrief>, String>;
+
+    /// Checks an album against its saved export settings. `spreads` are spread numbers from 1;
+    /// empty means all.
+    fn preflight(&self, album: &str, spreads: &[u32]) -> Result<Checked, String>;
+
+    /// Starts exporting an album with its saved settings, without changing them. `dest`
+    /// overrides the default folder.
+    fn export(&self, album: &str, spreads: &[u32], dest: Option<&str>) -> Result<Started, String>;
 }
