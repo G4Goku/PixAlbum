@@ -181,6 +181,31 @@ fn frames_change_one_spread_or_all() {
 }
 
 #[test]
+fn frames_shape_fade_and_blend_one_photo() {
+    let (catalog, ids) = catalog();
+    let album = filled(&catalog, &ids);
+    let id = frames(&album, 1)[0].photo.as_ref().unwrap().id;
+    let op = format!("frames p{id} shape arch fade bottom 40 blend multiply");
+    let after = applied(&album, &run(&catalog, &album, &[op.as_str()]));
+    let mine = |f: &&PhotoFrame| f.photo.as_ref().is_some_and(|p| p.id == id);
+    let (changed, rest): (Vec<_>, Vec<_>) = frames(&after, 1).into_iter().partition(mine);
+    let mask = changed[0].mask.unwrap();
+    assert_eq!(mask.shape, album_doc::MaskShape::Arch);
+    let fade = mask.fade.unwrap();
+    assert_eq!((fade.edge, fade.size), (album_doc::FadeEdge::Bottom, 0.4));
+    assert_eq!(changed[0].blend, album_doc::Blend::Multiply);
+    assert!(rest.iter().all(|f| f.mask.is_none() && f.blend.is_normal()));
+    let back = format!("frames p{id} shape rect fade none");
+    let undone = applied(&after, &run(&catalog, &after, &[back.as_str()]));
+    let f = frames(&undone, 1).into_iter().find(mine).unwrap();
+    assert!(f.mask.is_none(), "a mask that cuts nothing is dropped");
+    assert_eq!(f.blend, album_doc::Blend::Multiply);
+    let plain = applied(&after, &run(&catalog, &after, &["frames s2 plain"]));
+    let f = frames(&plain, 1).into_iter().find(mine).unwrap();
+    assert!(f.mask.is_none() && f.blend.is_normal());
+}
+
+#[test]
 fn text_add_finds_free_space_and_keeps_clear_of_photos() {
     let (catalog, ids) = catalog();
     let album = filled(&catalog, &ids);

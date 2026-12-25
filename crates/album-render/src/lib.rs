@@ -8,6 +8,7 @@ mod alone;
 mod background;
 mod color;
 mod elements;
+mod mask;
 mod photo;
 mod placement;
 mod shaders;
@@ -23,6 +24,7 @@ pub use skia_safe::Image;
 
 pub use alone::render_frame_alone;
 pub use background::gradient_points;
+pub use mask::{RAMP, outline_path, ramp_stops};
 pub use placement::{Placement, photo_placement};
 pub use shaders::source as texture_source;
 pub use sheet::{

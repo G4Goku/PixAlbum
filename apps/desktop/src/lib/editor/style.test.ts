@@ -74,6 +74,20 @@ describe("copy and paste style", () => {
     expect(cleared).not.toHaveProperty("adjust");
   });
 
+  it("gives a frame's mask to photo frames only and its blend to anything", () => {
+    const mask = { shape: "arch" as const, fade: { edge: "bottom" as const, size: 0.4 } };
+    const look = lookOf(frame(12, r(0, 0, 9, 9), { mask, blend: "multiply" }));
+    const other = withLook(frame(13, r(0, 0, 9, 9)), look);
+    expect(other).toMatchObject({ mask, blend: "multiply" });
+    expect(other.kind === "photo" && other.mask).not.toBe(mask);
+    const rect = withLook(shape(14, r(0, 0, 9, 9), "rectangle"), look);
+    expect(rect).toMatchObject({ blend: "multiply" });
+    expect(rect).not.toHaveProperty("mask");
+    const cleared = withLook(other, lookOf(styled));
+    expect(cleared).not.toHaveProperty("mask");
+    expect(cleared).not.toHaveProperty("blend");
+  });
+
   it("copies values, not references", () => {
     const look = lookOf(styled);
     const out = withLook(frame(10, r(0, 0, 1, 1)), look);

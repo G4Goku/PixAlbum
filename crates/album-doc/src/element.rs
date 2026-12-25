@@ -10,6 +10,7 @@ use specta::Type;
 
 use crate::adjust::Adjust;
 use crate::error::{DocError, Result};
+use crate::mask::{Blend, FrameMask};
 
 /// Largest coordinate or size, in mm (a 1,500 mm page with room to drag things off it).
 const MAX_MM: f64 = 10_000.0;
@@ -64,6 +65,12 @@ pub struct PhotoFrame {
     /// Exposure, contrast, colour: left out of the file when there are none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub adjust: Option<Adjust>,
+    /// A shape and a fade: left out of the file when there are none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mask: Option<FrameMask>,
+    /// How it mixes with what is under it: left out of the file when normal.
+    #[serde(default, skip_serializing_if = "Blend::is_normal")]
+    pub blend: Blend,
 }
 
 /// A catalog photo: its id in this project and its fingerprint, so it can be found again if the
@@ -146,6 +153,9 @@ pub struct TextBox {
     pub hidden: bool,
     #[serde(default)]
     pub group: Option<u32>,
+    /// How it mixes with what is under it: left out of the file when normal.
+    #[serde(default, skip_serializing_if = "Blend::is_normal")]
+    pub blend: Blend,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -182,6 +192,9 @@ pub struct Shape {
     pub hidden: bool,
     #[serde(default)]
     pub group: Option<u32>,
+    /// How it mixes with what is under it: left out of the file when normal.
+    #[serde(default, skip_serializing_if = "Blend::is_normal")]
+    pub blend: Blend,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -222,6 +235,8 @@ impl PhotoFrame {
             hidden: false,
             group: None,
             adjust: None,
+            mask: None,
+            blend: Blend::Normal,
         }
     }
 }
@@ -247,6 +262,7 @@ impl TextBox {
             locked: false,
             hidden: false,
             group: None,
+            blend: Blend::Normal,
         }
     }
 }
@@ -267,6 +283,7 @@ impl Shape {
             locked: false,
             hidden: false,
             group: None,
+            blend: Blend::Normal,
         }
     }
 }
@@ -277,6 +294,15 @@ impl Element {
             Self::Photo(e) => e.id,
             Self::Text(e) => e.id,
             Self::Shape(e) => e.id,
+        }
+    }
+
+    /// How it mixes with what is under it.
+    pub fn blend(&self) -> Blend {
+        match self {
+            Self::Photo(e) => e.blend,
+            Self::Text(e) => e.blend,
+            Self::Shape(e) => e.blend,
         }
     }
 
@@ -324,6 +350,9 @@ impl Element {
                 check_stroke(e.border.as_ref())?;
                 if let Some(a) = &e.adjust {
                     a.check()?;
+                }
+                if let Some(m) = &e.mask {
+                    m.check()?;
                 }
                 if let Some(p) = &e.photo
                     && p.fp.len() > 128

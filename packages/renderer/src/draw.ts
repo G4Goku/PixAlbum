@@ -17,6 +17,7 @@ import { rgba } from "./color";
 import type { FontSet } from "./fonts";
 import { gradientPoints, num, spreadBox } from "./geometry";
 import type { LookImage } from "./looks";
+import { blendMode, clipOutline, drawFade, drawOutline, fades, rounded } from "./mask";
 import { photoPlacement } from "./placement";
 import { textureShader } from "./shaders";
 import { drawText } from "./text";
@@ -202,13 +203,16 @@ function drawElement(
   const cy = num(rect.y) + h / 2;
   const rotation = num(element.rotation);
   const opacity = num(element.opacity, 1);
-  const layered = opacity < 1;
+  const blend = element.blend ?? "normal";
+  const layered = opacity < 1 || blend !== "normal";
   if (layered) {
     const layer = s.paint();
     layer.setAlphaf(opacity);
+    if (blend !== "normal") layer.setBlendMode(blendMode(s.ck, blend));
     canvas.saveLayer(layer);
   }
-  if (element.shadow) {
+  // A fading frame casts no shadow: a hard shadow under a soft edge looks wrong.
+  if (element.shadow && !fades(element)) {
     drawShadow(s, canvas, element, element.shadow, { cx, cy, w, h, rotation }, options);
   }
   canvas.save();
@@ -248,7 +252,7 @@ function drawShadow(
   if (blur > 0)
     paint.setMaskFilter(s.keep(ck.MaskFilter.MakeBlur(ck.BlurStyle.Normal, blur / 2, true)));
   if (element.kind === "photo") {
-    canvas.drawRRect(rounded(ck, 0, 0, w, h, num(element.radiusMm)), paint);
+    drawOutline(s, canvas, element.mask, [0, 0, w, h], num(element.radiusMm), paint);
   } else {
     const fill = element.fill ? paint : null;
     let stroke: Paint | null = null;
@@ -263,12 +267,6 @@ function drawShadow(
   canvas.restore();
 }
 
-/** A rounded rectangle, the radius limited to half the shorter side. */
-function rounded(ck: CanvasKit, left: number, top: number, w: number, h: number, radius: number) {
-  const r = Math.max(Math.min(radius, w / 2, h / 2), 0);
-  return ck.RRectXY(ck.XYWHRect(left, top, w, h), r, r);
-}
-
 function drawFrame(
   s: Scratch,
   canvas: Canvas,
@@ -278,33 +276,44 @@ function drawFrame(
   images: ImageSource,
   options: DrawOptions,
 ): void {
-  const { ck } = s;
   const radius = num(frame.radiusMm);
+  const mask = frame.mask;
+  const fade = mask?.fade;
+  if (fade) canvas.saveLayer(s.paint());
+  const box: [number, number, number, number] = [0, 0, w, h];
   if (frame.photo) {
     const image = images(frame.photo.id);
     if (image) {
       canvas.save();
-      canvas.clipRRect(rounded(ck, 0, 0, w, h, radius), ck.ClipOp.Intersect, true);
+      clipOutline(s, canvas, mask, w, h, radius);
       const id = activeLook(frame.adjust);
       const look = id ? (options.looks?.(id) ?? null) : null;
       const area = { l: 0, t: 0, r: w, b: h };
       drawPhoto(s, canvas, image, area, frame.crop, 1, frame.adjust, look);
       canvas.restore();
     } else if (options.pendingFill) {
-      canvas.drawRRect(rounded(ck, 0, 0, w, h, radius), s.paint(options.pendingFill));
+      drawOutline(s, canvas, mask, box, radius, s.paint(options.pendingFill));
     }
   } else if (options.emptyFill) {
-    canvas.drawRRect(rounded(ck, 0, 0, w, h, radius), s.paint(options.emptyFill));
+    drawOutline(s, canvas, mask, box, radius, s.paint(options.emptyFill));
   }
   const border = frame.border;
   const bw = num(border?.widthMm);
   if (border && bw > 0) {
     // Inside the edge: the stroke's centre line is half its width in.
     const inset = bw / 2;
-    canvas.drawRRect(
-      rounded(ck, inset, inset, w - bw, h - bw, Math.max(radius - inset, 0)),
+    drawOutline(
+      s,
+      canvas,
+      mask,
+      [inset, inset, w - bw, h - bw],
+      Math.max(radius - inset, 0),
       s.stroke(border.color, bw),
     );
+  }
+  if (fade) {
+    drawFade(s, canvas, fade, w, h);
+    canvas.restore();
   }
 }
 

@@ -3,6 +3,7 @@ import { num } from "@pixalbum/renderer";
 import { lengthText } from "../../../lib/album";
 import { hasCorners } from "../../../lib/editor/style";
 import { changeSelected, previewSelected, savePreview } from "../../../store/style";
+import { BlendField } from "./BlendField";
 import { ColorField } from "./ColorField";
 import { PanelCheck } from "./PanelCheck";
 import { PanelSection } from "./PanelSection";
@@ -49,7 +50,7 @@ function lineWord(lined: readonly Element[]): string {
 
 /**
  * How the selection looks: opacity, rounded corners (frames and rectangles), the border or
- * outline, and the fill of shapes. Shows the first element's values; changes go to every
+ * outline, the fill of shapes and the blend mode. Shows the first element's values; changes go to every
  * selected element they apply to.
  */
 export function StyleSection({
@@ -160,6 +161,7 @@ export function StyleSection({
           )}
         </>
       )}
+      <BlendField chosen={chosen} locked={locked} />
     </PanelSection>
   );
 }

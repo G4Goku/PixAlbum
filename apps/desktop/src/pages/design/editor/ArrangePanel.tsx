@@ -20,6 +20,7 @@ import { spreadGuides } from "../../../lib/editor/guides";
 import { alignSelected, distributeSelected, useElements } from "../../../store/elements";
 import { AdjustSection } from "./AdjustSection";
 import { BackgroundSection } from "./BackgroundSection";
+import { MaskSection } from "./MaskSection";
 import { OrderSection } from "./OrderSection";
 import { PanelSection } from "./PanelSection";
 import { PhotoSection } from "./PhotoSection";
@@ -47,7 +48,8 @@ const BUTTON =
   "flex items-center justify-center rounded-lg p-2 text-mist hover:bg-raised hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
 
 /**
- * The Arrange tab right of the canvas: the selection's photo or text, its style and shadow, then align,
+ * The Arrange tab right of the canvas: the selection's photo or text, its shape and fade, its
+ * style (with the blend mode) and shadow, then align,
  * distribute and stack it, duplicate, delete, group, lock or hide it, and set the gap and margin
  * of its layout (or the whole spread's).
  * With nothing selected it starts with the spread's background.
@@ -77,6 +79,7 @@ export function ArrangePanel({
       {chosen.length === 0 && spread && <BackgroundSection spread={spread} swatches={swatches} />}
       <PhotoSection chosen={chosen} />
       <AdjustSection chosen={chosen} />
+      <MaskSection chosen={chosen} />
       <TextSection chosen={chosen} swatches={swatches} />
       <StyleSection chosen={chosen} swatches={swatches} unit={preset.unit} />
       <ShadowSection chosen={chosen} swatches={swatches} unit={preset.unit} />

@@ -179,6 +179,12 @@ fn looks_export_alike_in_srgb_and_adobe_rgb() {
     alike_in_srgb_and_adobe_rgb(15, "export-16-looks.png");
 }
 
+#[test]
+fn masks_and_blends_export_alike_in_srgb_and_adobe_rgb() {
+    // Spread 17: oval, circle and arch frames, fades, and blend modes on photos, shapes, text.
+    alike_in_srgb_and_adobe_rgb(16, "export-17-masks-blends.png");
+}
+
 fn alike_in_srgb_and_adobe_rgb(spread: usize, golden: &str) {
     let (album, fonts) = (album(), fonts());
     let srgb = RgbSpace::Srgb.profile();

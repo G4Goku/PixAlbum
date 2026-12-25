@@ -32,7 +32,9 @@ Size: XL (10A: L).
    - 2a: .cube parsing and the LUT image, six built-in looks of our own, the look picker with an amount, MCP `look=`; warmth about 1.5× stronger;
    - 2b: project looks (import into the bundle, list, remove), with preflight for a missing look.
 3. **Colour-consistency check:** a preflight warning for a spread whose photos differ strongly in warmth or brightness, with the frame to fix.
-4. **Masks and blend modes:** a gradient fade and original brush-edge masks on photo frames, blend modes on elements; both renderers, parity, export.
+4. **Masks and blend modes**, in two parts (owner, 2026-12-25):
+   - 4a: shape masks (rectangle, oval, circle, arch), a gradient fade on photo frames, and blend modes on every element from a short list (Normal, Multiply, Screen, Overlay, Soft light, Darken, Lighten); both renderers, parity, export, editor, MCP `frames`;
+   - 4b: original brush-edge masks, drawn by a shader shared by both renderers.
 5. **Ornament and overlay packs:** original gold foil, mandala, floral and film-border overlays (made by our own code), placed from the editor's left panel.
 6. **Cover and spine:** a cover spread (front, spine, back, wraps or flaps) whose spine width is the page count × the paper's thickness; edit and export.
 7. **Soft-proof:** a spread previewed through the lab's ICC profile, with the out-of-gamut areas marked.
@@ -68,7 +70,13 @@ Size: XL (10A: L).
   - `Problem::Tone { shift, by }`; the app adds it to preflight's issues (Export page, MCP `deliver preflight`), sorted by spread; issue texts say which way and what to do ("Cool it in Adjust, or move it"); a click opens the frame.
   - Tests: Lab of white, grey and red against reference values; warm, cool and dark outliers named; black and white left out of warmth; the smaller of two; the warmth slider takes a cast back; exposure and looks count; hidden and empty frames left out; only the spreads asked for; the frame alone (no border, shadow, rotation; rounded corners and fit bands transparent; warmth shows); message, brief and JSON; UI texts.
   - Live on a scratch sample: the 9 designed spreads give no tone warnings (calibration); 40 frames measured in 19–23 ms. Sepia on a photo of the teal spread, warmth +100 on one of the purple spread and exposure −2 on one of spread 5 were each named (warmer, warmer, darker); warmth +100 on an already golden photo stayed in family and was not; the Export page shows the texts and a click opened spread 6 with the photo selected. App data restored.
-- [ ] 4 Masks and blend modes
+- [x] 4a Shape masks, fade and blend modes
+  - Model (album-doc `mask.rs`; optional fields, no schema bump): `PhotoFrame.mask: Option<FrameMask { shape, fade }>` (left out when None; a mask that cuts nothing is dropped), `Fade { edge: left|right|top|bottom|edges, size 0.05–1 }`, and `blend` on frames, shapes and text (Normal left out of the file).
+  - Rendering (album-render `mask.rs`, packages/renderer `mask.ts`, spec in step 05): the outline path clips, fills, borders and shadows the frame; the fade is a `DstIn` gradient with the same five stops in both; a fading frame casts no shadow; blends go on the element's layer, over an sRGB copy of the backdrop when the canvas is not sRGB (without it Adobe RGB export differed by up to 3.8 ΔE00 on blended elements; with it 0.30–0.36). Frames without a mask take the old path: every earlier golden is byte-identical.
+  - Parity spread 17 "masks-blends" (`tests/support/scenes_mask.rs`): oval with border and shadow, circle, arch with border, soft-light photo, top fade with rounded corners, left fade with a shadow (not drawn), oval with edges fade, multiply and screen elements, an overlay ellipse at 80 %; CanvasKit vs skia-safe SSIM 0.99906. Export golden `export-17-masks-blends.png`; sRGB vs Adobe RGB (converted) SSIM 0.99866. The compose band test threshold went 0.9995 → 0.999: curved clips cross the 7-row band seams (oval 0.99961, circle 0.99986).
+  - Editor: a Shape section after Adjust (Rectangle, Oval, Circle, Arch; Fade None, Left, Right, Top, Bottom, Edges; Fade size 5–100 %; "No shadow while the photo fades"), Blend chips in Style for any element; one undo step each; copy and paste style carries blend (any element) and mask (photo frames). `lib/editor/mask.ts`, tested.
+  - MCP: `frames` takes `pN` as well as `s3`/`s*`, and `shape`, `fade <edge> <5-100>|none`, `blend <mode>`; `plain` resets them too. OPS_HELP shortened elsewhere to stay within 400 tokens.
+- [ ] 4b Brush-edge masks (shader)
 - [ ] 5 Ornament and overlay packs
 - [ ] 6 Cover and spine
 - [ ] 7 Soft-proof

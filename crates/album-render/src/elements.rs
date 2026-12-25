@@ -2,13 +2,23 @@
 //! content, rotated about its centre.
 
 use album_doc::{Element, PhotoFrame, Rect as MmRect, Shadow, Shape, ShapeKind};
-use skia_safe::{BlurStyle, Canvas, ClipOp, MaskFilter, Paint, PaintStyle, RRect, Rect};
+use skia_safe::canvas::{SaveLayerFlags, SaveLayerRec};
+use skia_safe::{BlurStyle, Canvas, ColorSpace, MaskFilter, Paint, PaintStyle, Rect};
 
 use crate::Images;
 use crate::adjust::Grade;
 use crate::color::color4f;
+use crate::mask::{blend_mode, clip_outline, draw_fade, draw_outline, fade_of, fades, rounded};
 use crate::photo::{draw_photo, draw_placed};
 use crate::text::{Fonts, UNITS_PER_MM};
+
+/// Whether the canvas composites in a space other than sRGB (export's working space).
+fn wide_canvas(canvas: &Canvas) -> bool {
+    canvas
+        .image_info()
+        .color_space()
+        .is_some_and(|cs| !cs.is_srgb())
+}
 
 /// The parts every element shares.
 fn parts(e: &Element) -> (MmRect, f64, f64, Option<&Shadow>, bool) {
@@ -29,11 +39,30 @@ pub fn draw(canvas: &Canvas, element: &Element, images: &dyn Images, fonts: &Fon
         (rect.x + rect.w / 2.0) as f32,
         (rect.y + rect.h / 2.0) as f32,
     );
-    let layered = opacity < 1.0;
-    if layered {
+    let blend = element.blend();
+    let layered = opacity < 1.0 || !blend.is_normal();
+    if layered && blend.is_normal() {
         canvas.save_layer_alpha_f(None, opacity as f32);
     }
-    if let Some(s) = shadow {
+    let srgb_backdrop = !blend.is_normal() && wide_canvas(canvas);
+    if srgb_backdrop {
+        // Blend in sRGB, as the editor does, whatever space the canvas is in (export composites
+        // in Adobe RGB for a lab): an sRGB copy of what is beneath, blended into, converted back.
+        let srgb = ColorSpace::new_srgb();
+        canvas.save_layer(
+            &SaveLayerRec::default()
+                .color_space(&srgb)
+                .flags(SaveLayerFlags::INIT_WITH_PREVIOUS),
+        );
+    }
+    if layered && !blend.is_normal() {
+        let mut paint = Paint::default();
+        paint.set_alpha_f(opacity as f32);
+        paint.set_blend_mode(blend_mode(blend));
+        canvas.save_layer(&SaveLayerRec::default().paint(&paint));
+    }
+    // A fading frame casts no shadow: a hard shadow under a soft edge looks wrong.
+    if let Some(s) = shadow.filter(|_| !fades(element)) {
         canvas.save();
         // The offset is on the page, so shadows of rotated elements all fall the same way.
         canvas.translate(((cx + s.dx_mm as f32), (cy + s.dy_mm as f32)));
@@ -70,12 +99,9 @@ pub fn draw(canvas: &Canvas, element: &Element, images: &dyn Images, fonts: &Fon
     if layered {
         canvas.restore();
     }
-}
-
-/// A rounded rectangle of `w × h`, the radius limited to half the shorter side.
-fn rounded(left: f32, top: f32, w: f32, h: f32, radius: f32) -> RRect {
-    let r = radius.min(w / 2.0).min(h / 2.0).max(0.0);
-    RRect::new_rect_xy(Rect::from_xywh(left, top, w, h), r, r)
+    if srgb_backdrop {
+        canvas.restore();
+    }
 }
 
 /// The element's outline filled (and stroked, for strokes) with `paint`: what casts a shadow.
@@ -83,7 +109,13 @@ fn rounded(left: f32, top: f32, w: f32, h: f32, radius: f32) -> RRect {
 fn silhouette(canvas: &Canvas, element: &Element, w: f32, h: f32, paint: &Paint, fonts: &Fonts) {
     match element {
         Element::Photo(f) => {
-            canvas.draw_rrect(rounded(0.0, 0.0, w, h, f.radius_mm as f32), paint);
+            draw_outline(
+                canvas,
+                f.mask.as_ref(),
+                (0.0, 0.0, w, h),
+                f.radius_mm as f32,
+                paint,
+            );
         }
         Element::Shape(s) => {
             let fill = s.fill.is_some().then_some(paint);
@@ -106,14 +138,19 @@ pub(crate) fn frame(canvas: &Canvas, f: &PhotoFrame, w: f32, h: f32, images: &dy
         .and_then(|a| a.active_look())
         .and_then(|id| images.look(id));
     let grade = Grade::of(adjust, lut.as_deref());
+    let mask = f.mask.as_ref();
+    let fade = fade_of(mask);
+    if fade.is_some() {
+        canvas.save_layer(&SaveLayerRec::default());
+    }
     if let Some(placed) = images.placed(f.id) {
         canvas.save();
-        canvas.clip_rrect(rounded(0.0, 0.0, w, h, radius), ClipOp::Intersect, true);
+        clip_outline(canvas, mask, w, h, radius);
         draw_placed(canvas, &placed, (0.0, 0.0), grade, 1.0);
         canvas.restore();
     } else if let Some(image) = f.photo.as_ref().and_then(|p| images.image(p.id)) {
         canvas.save();
-        canvas.clip_rrect(rounded(0.0, 0.0, w, h, radius), ClipOp::Intersect, true);
+        clip_outline(canvas, mask, w, h, radius);
         draw_photo(canvas, &image, Rect::from_wh(w, h), f.crop, grade, 1.0);
         canvas.restore();
     }
@@ -125,10 +162,17 @@ pub(crate) fn frame(canvas: &Canvas, f: &PhotoFrame, w: f32, h: f32, images: &dy
         paint.set_anti_alias(true);
         paint.set_style(PaintStyle::Stroke);
         paint.set_stroke_width(bw);
-        canvas.draw_rrect(
-            rounded(inset, inset, w - bw, h - bw, (radius - inset).max(0.0)),
+        draw_outline(
+            canvas,
+            mask,
+            (inset, inset, w - bw, h - bw),
+            (radius - inset).max(0.0),
             &paint,
         );
+    }
+    if let Some(fade) = fade {
+        draw_fade(canvas, &fade, w, h);
+        canvas.restore();
     }
 }
 

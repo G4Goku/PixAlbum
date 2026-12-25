@@ -50,7 +50,11 @@ impl Work<'_> {
         Ok(format!("Cropped {}", name(photo)))
     }
 
-    pub(super) fn frames(&mut self, spreads: Spreads, look: &FrameLook) -> Result<String> {
+    pub(super) fn frames(&mut self, target: AdjustTarget, look: &FrameLook) -> Result<String> {
+        let spreads = match target {
+            AdjustTarget::Photo(photo) => return self.frame_look(photo, look),
+            AdjustTarget::Spreads(spreads) => spreads,
+        };
         let targets = match spreads {
             Spreads::One(n) => vec![self.spread_at(n)?],
             Spreads::All => (0..self.album.spreads.len()).collect(),
@@ -64,15 +68,7 @@ impl Work<'_> {
                 .filter_map(|e| match e {
                     Element::Photo(f) if !f.locked => {
                         let mut f = f.clone();
-                        if let Some(border) = &look.border {
-                            f.border.clone_from(border);
-                        }
-                        if let Some(r) = look.radius_mm {
-                            f.radius_mm = r;
-                        }
-                        if let Some(shadow) = &look.shadow {
-                            f.shadow.clone_from(shadow);
-                        }
+                        look.apply(&mut f);
                         Some(Element::Photo(f))
                     }
                     _ => None,
@@ -93,6 +89,21 @@ impl Work<'_> {
             (Spreads::One(n), true) => Ok(format!("Changed the frames of spread {n}")),
             (Spreads::All, true) => Ok("Changed the frames of every spread".into()),
         }
+    }
+
+    fn frame_look(&mut self, photo: u32, look: &FrameLook) -> Result<String> {
+        let (s, e) = self.frame_of(photo)?;
+        let mut changed = self.frame(s, e)?.clone();
+        if changed.locked {
+            return Err(invalid(format!("{} is in a locked frame.", name(photo))));
+        }
+        look.apply(&mut changed);
+        let spread = self.album.spreads[s].id;
+        self.push(Edit::UpdateElements {
+            spread,
+            elements: vec![Element::Photo(changed)],
+        })?;
+        Ok(format!("Changed the frame of {}", name(photo)))
     }
 }
 

@@ -2,13 +2,13 @@
 //! The values are checked here (ranges, colours); fonts are checked when the op runs, so a
 //! wrong one gets the list of fonts instead of the whole syntax.
 
-use album_doc::{Shadow, Stroke, TextAlign};
+use album_doc::{Blend, Fade, FadeEdge, MaskShape, PhotoFrame, Shadow, Stroke, TextAlign};
 use album_layout::Side;
 
 use crate::design_words::{Word, words};
 use crate::error::{LibraryError, Result};
 
-use super::{DesignOp, hex, photo, spread};
+use super::{AdjustTarget, DesignOp, hex, photo, spread};
 
 /// What a crop op sets.
 #[derive(Debug, Clone, PartialEq)]
@@ -35,6 +35,54 @@ pub struct FrameLook {
     pub border: Option<Option<Stroke>>,
     pub radius_mm: Option<f64>,
     pub shadow: Option<Option<Shadow>>,
+    pub shape: Option<MaskShape>,
+    pub fade: Option<Option<Fade>>,
+    pub blend: Option<Blend>,
+}
+
+impl FrameLook {
+    /// Gives frame `f` what this look sets; a mask that cuts nothing is dropped.
+    pub fn apply(&self, f: &mut PhotoFrame) {
+        if let Some(border) = &self.border {
+            f.border.clone_from(border);
+        }
+        if let Some(r) = self.radius_mm {
+            f.radius_mm = r;
+        }
+        if let Some(shadow) = &self.shadow {
+            f.shadow.clone_from(shadow);
+        }
+        let mut mask = f.mask.unwrap_or_default();
+        if let Some(shape) = self.shape {
+            mask.shape = shape;
+        }
+        if let Some(fade) = self.fade {
+            mask.fade = fade;
+        }
+        f.mask = (!mask.is_plain()).then_some(mask);
+        if let Some(blend) = self.blend {
+            f.blend = blend;
+        }
+    }
+}
+
+const FRAMES: &str = "frames s3 border 0.5 #C9A227 radius 2 shadow soft shape oval fade left 40 \
+     blend multiply";
+
+/// The value after `what` that matches one of `all` by its word.
+fn named<T: Copy>(
+    value: Option<&&str>,
+    what: &str,
+    all: &[T],
+    word: fn(T) -> &'static str,
+) -> Result<T> {
+    let words = || all.iter().map(|&v| word(v)).collect::<Vec<_>>().join("|");
+    let value = value.ok_or_else(|| bad(format!("Name the {what}: {}.", words())))?;
+    let v = value.to_ascii_lowercase();
+    all.iter()
+        .copied()
+        .find(|&t| word(t) == v || (v == "rectangle" && word(t) == "rect"))
+        .ok_or_else(|| bad(format!("No {what} {value:?}: {}.", words())))
 }
 
 /// Which text box a text op means.
@@ -110,15 +158,18 @@ pub(super) fn crop_op(words: &[&str]) -> Result<DesignOp> {
     })
 }
 
-/// `frames s3 border 0.5 #C9A227 radius 2 shadow soft`, `frames s* plain`.
+/// `frames s3 border 0.5 #C9A227 radius 2 shadow soft`, `frames p12 shape oval fade edges 30
+/// blend multiply`, `frames s* plain`.
 pub(super) fn frames_op(words: &[&str]) -> Result<DesignOp> {
     let (s, mut rest) = words
         .split_first()
-        .ok_or_else(|| bad("Say which spread: frames s3 border 0.5 #C9A227."))?;
-    let spreads = if *s == "s*" || s.eq_ignore_ascii_case("all") {
-        Spreads::All
+        .ok_or_else(|| bad(format!("Say which frames: {FRAMES} (or p12, s*).")))?;
+    let target = if *s == "s*" || s.eq_ignore_ascii_case("all") {
+        AdjustTarget::Spreads(Spreads::All)
+    } else if s.starts_with(['s', 'S']) {
+        AdjustTarget::Spreads(Spreads::One(spread(s)?))
     } else {
-        Spreads::One(spread(s)?)
+        AdjustTarget::Photo(photo(s)?)
     };
     let mut look = FrameLook::default();
     while let Some((word, after)) = rest.split_first() {
@@ -128,7 +179,40 @@ pub(super) fn frames_op(words: &[&str]) -> Result<DesignOp> {
                 look.border = Some(None);
                 look.radius_mm = Some(0.0);
                 look.shadow = Some(None);
+                look.shape = Some(MaskShape::Rect);
+                look.fade = Some(None);
+                look.blend = Some(Blend::Normal);
             }
+            "shape" => {
+                look.shape = Some(named(
+                    rest.first(),
+                    "shape",
+                    &MaskShape::ALL,
+                    MaskShape::word,
+                )?);
+                rest = &rest[1..];
+            }
+            "blend" => {
+                look.blend = Some(named(rest.first(), "blend", &Blend::ALL, Blend::word)?);
+                rest = &rest[1..];
+            }
+            "fade" => match rest {
+                [none, after @ ..] if none.eq_ignore_ascii_case("none") => {
+                    look.fade = Some(None);
+                    rest = after;
+                }
+                [edge, size, after @ ..] if size.parse::<f64>().is_ok() => {
+                    let edge = named(Some(edge), "fade edge", &FadeEdge::ALL, FadeEdge::word)?;
+                    let size = in_range(size, "A fade", 5.0, 100.0)? / 100.0;
+                    look.fade = Some(Some(Fade { edge, size }));
+                    rest = after;
+                }
+                _ => {
+                    return Err(bad(
+                        "A fade is fade left 40 (left, right, top, bottom or edges, then % of the frame) or fade none.",
+                    ));
+                }
+            },
             "border" => match rest {
                 [none, after @ ..] if none.eq_ignore_ascii_case("none") => {
                     look.border = Some(None);
@@ -163,17 +247,15 @@ pub(super) fn frames_op(words: &[&str]) -> Result<DesignOp> {
             }
             other => {
                 return Err(bad(format!(
-                    "frames takes border, radius, shadow or plain, not {other:?}."
+                    "frames takes border, radius, shadow, shape, fade, blend or plain, not {other:?}."
                 )));
             }
         }
     }
     if look == FrameLook::default() {
-        return Err(bad(
-            "Say what to change: frames s3 border 0.5 #C9A227 radius 2 shadow soft.",
-        ));
+        return Err(bad(format!("Say what to change: {FRAMES}.")));
     }
-    Ok(DesignOp::Frames { spreads, look })
+    Ok(DesignOp::Frames { target, look })
 }
 
 /// `text s3 [2|add] ["Our day"] [font=… size=… color=… align=… at=…]`. Unquoted words join

@@ -1,4 +1,4 @@
-use album_doc::TextAlign;
+use album_doc::{Blend, Fade, FadeEdge, MaskShape, TextAlign};
 use album_layout::Side;
 
 use super::*;
@@ -203,28 +203,54 @@ fn reads_photos_hero_crop_and_frames() {
     );
     assert!(err("crop p12 0.5").contains("1 to 4"));
     assert!(err("crop p12 1.5 1.2 0.5").contains("0 to 1"));
-    let DesignOp::Frames { spreads, look } =
-        ok("frames s3 border 0.5 #c9a227 radius 2 shadow soft")
+    let DesignOp::Frames { target, look } = ok("frames s3 border 0.5 #c9a227 radius 2 shadow soft")
     else {
         panic!("not frames");
     };
-    assert_eq!(spreads, Spreads::One(3));
+    assert_eq!(target, AdjustTarget::Spreads(Spreads::One(3)));
     let border = look.border.unwrap().unwrap();
     assert_eq!((border.width_mm, border.color.as_str()), (0.5, "#C9A227"));
     assert_eq!(look.radius_mm, Some(2.0));
     assert_eq!(look.shadow.unwrap().unwrap().opacity, 0.35);
-    let DesignOp::Frames { spreads, look } = ok("frames s* plain") else {
+    let DesignOp::Frames { target, look } = ok("frames s* plain") else {
         panic!("not frames");
     };
-    assert_eq!(spreads, Spreads::All);
+    assert_eq!(target, AdjustTarget::Spreads(Spreads::All));
     assert_eq!(
         look,
         FrameLook {
             border: Some(None),
             radius_mm: Some(0.0),
             shadow: Some(None),
+            shape: Some(MaskShape::Rect),
+            fade: Some(None),
+            blend: Some(Blend::Normal),
         }
     );
+    let DesignOp::Frames { target, look } =
+        ok("frames p12 shape Oval fade edges 30 blend soft-light")
+    else {
+        panic!("not frames");
+    };
+    assert_eq!(target, AdjustTarget::Photo(12));
+    assert_eq!(look.shape, Some(MaskShape::Oval));
+    assert_eq!(
+        look.fade,
+        Some(Some(Fade {
+            edge: FadeEdge::Edges,
+            size: 0.3
+        }))
+    );
+    assert_eq!(look.blend, Some(Blend::SoftLight));
+    let DesignOp::Frames { look, .. } = ok("frames s2 fade none shape rectangle") else {
+        panic!("not frames");
+    };
+    assert_eq!((look.fade, look.shape), (Some(None), Some(MaskShape::Rect)));
+    assert!(err("frames p12 shape star").contains("oval"));
+    assert!(err("frames p12 fade middle 40").contains("edges"));
+    assert!(err("frames p12 fade left").contains("fade none"));
+    assert!(err("frames p12 fade left 2").contains("5 to 100"));
+    assert!(err("frames p12 blend dodge").contains("multiply"));
     assert!(err("frames s3").contains("what to change"));
     assert!(err("frames s3 glow").contains("not \"glow\""));
     assert!(err("frames s3 shadow huge").contains("soft, strong or none"));

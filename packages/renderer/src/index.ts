@@ -26,6 +26,7 @@ export {
   lutImage,
   parseCube,
 } from "./looks";
+export { blendMode, RAMP, rampStops } from "./mask";
 export { type CropLike, type Placement, photoPlacement } from "./placement";
 export { textureShader, textureSource } from "./shaders";
 export {

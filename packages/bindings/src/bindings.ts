@@ -451,6 +451,9 @@ export type Binding =
 /**  One printed sheet per spread, folded in the middle. */
 "sheet";
 
+/**  How an element mixes with what is under it. */
+export type Blend = "normal" | "multiply" | "screen" | "overlay" | "softLight" | "darken" | "lighten";
+
 export type BlueprintField = {
 	key: string,
 	label: string,
@@ -716,6 +719,18 @@ export type ExportStarted = {
 	folder: string,
 };
 
+/**
+ *  The frame's content fades to transparent toward `edge`. One side fades over `size` times
+ *  the frame's width (left, right) or height (top, bottom); `Edges` fades all four sides over
+ *  `size` times half the shorter side.
+ */
+export type Fade = {
+	edge: FadeEdge,
+	size: number | null,
+};
+
+export type FadeEdge = "left" | "right" | "top" | "bottom" | "edges";
+
 export type FileFormat = { kind: "jpeg"; quality: number } | { kind: "tiff" } | { kind: "pdf" };
 
 export type FileKind = { kind: "jpeg"; quality: number } | { kind: "tiff"; bits: number; compression: TiffCompression } | { kind: "png"; bits: number };
@@ -724,6 +739,21 @@ export type FileKind = { kind: "jpeg"; quality: number } | { kind: "tiff"; bits:
 export type FilesCheckedEvent = {
 	project: string,
 	missing: number,
+};
+
+/**  How a photo frame is cut: its shape and an optional fade. */
+export type FrameMask = FrameMask_Serialize | FrameMask_Deserialize;
+
+/**  How a photo frame is cut: its shape and an optional fade. */
+export type FrameMask_Deserialize = {
+	shape?: MaskShape,
+	fade?: Fade | null,
+};
+
+/**  How a photo frame is cut: its shape and an optional fade. */
+export type FrameMask_Serialize = {
+	shape?: MaskShape,
+	fade?: Fade,
 };
 
 /**  Rendering intent for the conversion to the output profile. */
@@ -964,6 +994,17 @@ export type MarksChangedEvent_Serialize = {
 	note: MarkNote_Serialize | null,
 };
 
+/**  The outline a photo frame is cut to. */
+export type MaskShape = 
+/**  The frame itself, with its rounded corners. */
+"rect" | 
+/**  An ellipse filling the frame. */
+"oval" | 
+/**  The largest circle centred in the frame. */
+"circle" | 
+/**  A rectangle whose top is a half circle as wide as the frame (at most its height). */
+"arch";
+
 /**  What Settings shows about the connection to Claude Code. */
 export type McpInfo = McpInfo_Serialize | McpInfo_Deserialize;
 
@@ -1072,6 +1113,10 @@ export type PhotoFrame_Deserialize = {
 	group?: number | null,
 	/**  Exposure, contrast, colour: left out of the file when there are none. */
 	adjust?: Adjust_Deserialize | null,
+	/**  A shape and a fade: left out of the file when there are none. */
+	mask?: FrameMask_Deserialize | null,
+	/**  How it mixes with what is under it: left out of the file when normal. */
+	blend?: Blend,
 };
 
 export type PhotoFrame_Serialize = {
@@ -1093,6 +1138,10 @@ export type PhotoFrame_Serialize = {
 	group: number | null,
 	/**  Exposure, contrast, colour: left out of the file when there are none. */
 	adjust?: Adjust_Serialize,
+	/**  A shape and a fade: left out of the file when there are none. */
+	mask?: FrameMask_Serialize,
+	/**  How it mixes with what is under it: left out of the file when normal. */
+	blend?: Blend,
 };
 
 /**  What the loupe's info panel shows about one photo. */
@@ -1381,6 +1430,8 @@ export type Shape_Deserialize = {
 	locked?: boolean,
 	hidden?: boolean,
 	group?: number | null,
+	/**  How it mixes with what is under it: left out of the file when normal. */
+	blend?: Blend,
 };
 
 export type Shape_Serialize = {
@@ -1397,6 +1448,8 @@ export type Shape_Serialize = {
 	locked: boolean,
 	hidden: boolean,
 	group: number | null,
+	/**  How it mixes with what is under it: left out of the file when normal. */
+	blend?: Blend,
 };
 
 /**
@@ -1480,6 +1533,8 @@ export type TextBox_Deserialize = {
 	locked?: boolean,
 	hidden?: boolean,
 	group?: number | null,
+	/**  How it mixes with what is under it: left out of the file when normal. */
+	blend?: Blend,
 };
 
 export type TextBox_Serialize = {
@@ -1504,6 +1559,8 @@ export type TextBox_Serialize = {
 	locked: boolean,
 	hidden: boolean,
 	group: number | null,
+	/**  How it mixes with what is under it: left out of the file when normal. */
+	blend?: Blend,
 };
 
 /**  Textures drawn by shaders in `assets/shaders/`, the same code in the editor and export. */

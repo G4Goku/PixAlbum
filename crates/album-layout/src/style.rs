@@ -178,6 +178,8 @@ mod tests {
                     hidden: false,
                     group: None,
                     adjust: None,
+                    mask: None,
+                    blend: Default::default(),
                 });
                 frame
                     .check()

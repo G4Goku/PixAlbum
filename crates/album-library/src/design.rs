@@ -143,7 +143,7 @@ impl Work<'_> {
             DesignOp::Photos { spread, photos } => self.photos_on(*spread, photos),
             DesignOp::Hero { spread, photo } => self.hero(*spread, *photo),
             DesignOp::Crop { photo, crop } => self.crop(*photo, crop),
-            DesignOp::Frames { spreads, look } => self.frames(*spreads, look),
+            DesignOp::Frames { target, look } => self.frames(*target, look),
             DesignOp::Adjust { target, set } => self.adjust(*target, set),
             DesignOp::Text {
                 spread,
