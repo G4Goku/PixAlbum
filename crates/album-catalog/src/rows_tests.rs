@@ -93,6 +93,16 @@ fn rows_and_counts_carry_the_photo_checks() {
             ("DSC_1001.jpg", None, 0, None),
         ]
     );
+    // The Cull page's buckets.
+    let count = |f: &str| count_matching(conn, f).unwrap();
+    assert_eq!(count("(issue or dup) and flag:none"), 1);
+    assert_eq!(count("issue:dark and flag:none"), 0, "already rejected");
+    assert_eq!(count("checked and not issue and not dup and flag:none"), 0);
+    assert_eq!(count("checked and not issue and not dup"), 1);
+    assert_eq!(count("burst"), 2);
+    assert_eq!(count("not checked"), 1);
+    assert_eq!(count(""), 4);
+    assert!(count_matching(conn, "score>>3").is_err());
     let counts = library_counts(conn).unwrap();
     assert_eq!(
         (

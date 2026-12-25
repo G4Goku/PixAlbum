@@ -158,6 +158,12 @@ pub struct PhotoInfo {
     pub label: Option<String>,
     pub keywords: Vec<String>,
     pub missing: bool,
+    /// Keep score 0–100 from the photo checks; None while not checked yet.
+    pub score: Option<u8>,
+    /// Check issue bits (see `ISSUES`).
+    pub issues: u8,
+    /// For an extra shot of a burst: the file name of the burst's best photo.
+    pub best: Option<String>,
 }
 
 /// The fingerprints of the photos in `ids` that are in the catalog.
@@ -254,9 +260,11 @@ pub fn photo_info(conn: &Connection, id: u32) -> Result<Option<PhotoInfo>> {
         .query_row(
             "SELECT p.name, f.path, p.width, p.height, p.orientation, p.taken_ms, c.make, c.model, \
                     p.lens, p.iso, p.shutter, p.aperture, p.focal, p.rating, p.flag, p.label, \
-                    p.missing \
+                    p.missing, a.score, a.issues, \
+                    (SELECT b.name FROM photos b WHERE b.id = a.grp AND a.grp <> p.id) \
              FROM photos p JOIN folders f ON f.id = p.folder_id \
-             LEFT JOIN cameras c ON c.key = p.cam_key WHERE p.id = ?",
+             LEFT JOIN cameras c ON c.key = p.cam_key \
+             LEFT JOIN analysis a ON a.photo_id = p.id WHERE p.id = ?",
             [id],
             |r| {
                 let (width, height) = upright(r.get(2)?, r.get(3)?, r.get(4)?);
@@ -280,6 +288,9 @@ pub fn photo_info(conn: &Connection, id: u32) -> Result<Option<PhotoInfo>> {
                     label: r.get(15)?,
                     keywords: Vec::new(),
                     missing: r.get(16)?,
+                    score: r.get(17)?,
+                    issues: r.get::<_, Option<u8>>(18)?.unwrap_or(0),
+                    best: r.get(19)?,
                 })
             },
         )

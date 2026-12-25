@@ -7,8 +7,9 @@ import { PhotoTile } from "./PhotoTile";
 import { usePrioritize } from "./usePrioritize";
 import { useWidth } from "./useWidth";
 
-/** The project's photos as a virtual grid: only the rows on screen exist in the page. */
-export function PhotoGrid({ list }: { list: PhotoColumns }) {
+/** The project's photos as a virtual grid: only the rows on screen exist in the page. With
+ * `checks`, tiles show the photo checks (the Cull page). */
+export function PhotoGrid({ list, checks = false }: { list: PhotoColumns; checks?: boolean }) {
   const selection = usePhotos((s) => s.selection);
   const index = usePhotos((s) => s.index);
   const thumbSize = usePhotos((s) => s.thumbSize);
@@ -89,6 +90,15 @@ export function PhotoGrid({ list }: { list: PhotoColumns }) {
                   label={list.label[i] ?? 0}
                   state={list.state[i] ?? 0}
                   missing={missing.has(id)}
+                  checks={
+                    checks
+                      ? {
+                          score: list.score[i] ?? 255,
+                          issues: list.issues[i] ?? 0,
+                          best: list.group[i] === id,
+                        }
+                      : null
+                  }
                   cell={cell}
                   selected={selection.ids.has(id)}
                   focused={selection.focus === id}

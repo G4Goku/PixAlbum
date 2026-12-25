@@ -98,6 +98,25 @@ fn lists_the_photo_checks_and_sorts_by_score() {
 }
 
 #[test]
+fn details_carry_the_checks_and_the_better_shot() {
+    let catalog = crate::test_photos::checked();
+    let conn = catalog.conn();
+    let list = list_photos(conn, "", PhotoSort::Score, true).unwrap();
+    let info = |i: usize| photo_info(conn, list.ids[i]).unwrap().unwrap();
+    let best = info(0);
+    assert_eq!((best.score, best.issues, best.best), (Some(88), 0, None));
+    let extra = info(1);
+    assert_eq!(extra.score, Some(40));
+    assert_eq!(extra.issues, 17);
+    assert_eq!(extra.best.as_deref(), Some("IMG_0401.jpg"));
+    let unchecked = info(3);
+    assert_eq!(
+        (unchecked.score, unchecked.issues, unchecked.best),
+        (None, 0, None)
+    );
+}
+
+#[test]
 fn sorts_every_way_and_filters() {
     let catalog = seeded();
     let conn = catalog.conn();

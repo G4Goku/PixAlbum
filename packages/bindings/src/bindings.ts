@@ -51,6 +51,8 @@ export const commands = {
 	 * as parallel columns. An empty filter lists every photo.
 	 */
 	photosList: (filter: string, sort: PhotoSort, descending: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PhotoColumns>("photos_list", { filter, sort, descending }, options),
+	/** How many photos match each filter, in order: the Cull page's bucket counts in one call. */
+	photosCount: (filters: string[], options?: InvokeOptions) => __TAURI_INVOKE<number[]>("photos_count", { filters }, options),
 	/** What the loupe shows about one photo. */
 	photoDetails: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<PhotoInfo_Serialize>("photo_details", { id }, options),
 	/**
@@ -1054,6 +1056,12 @@ export type PhotoInfo_Deserialize = {
 	label?: string | null,
 	keywords: string[],
 	missing: boolean,
+	/**  Keep score 0–100 from the photo checks; None while not checked yet. */
+	score?: number | null,
+	/**  Check issue bits (see `ISSUES`). */
+	issues: number,
+	/**  For an extra shot of a burst: the file name of the burst's best photo. */
+	best?: string | null,
 };
 
 /**  What the loupe's info panel shows about one photo. */
@@ -1077,6 +1085,12 @@ export type PhotoInfo_Serialize = {
 	label: string | null,
 	keywords: string[],
 	missing: boolean,
+	/**  Keep score 0–100 from the photo checks; None while not checked yet. */
+	score: number | null,
+	/**  Check issue bits (see `ISSUES`). */
+	issues: number,
+	/**  For an extra shot of a burst: the file name of the burst's best photo. */
+	best: string | null,
 };
 
 /**

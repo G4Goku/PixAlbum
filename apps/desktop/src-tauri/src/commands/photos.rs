@@ -3,8 +3,8 @@
 //! imports write through another one (WAL), so a list is never held up by an import.
 
 use album_catalog::{
-    NameMatch, PhotoColumns, PhotoInfo, PhotoSort, add_keyword, list_photos, match_names,
-    photo_info,
+    NameMatch, PhotoColumns, PhotoInfo, PhotoSort, add_keyword, count_matching, list_photos,
+    match_names, photo_info,
 };
 use album_core::{Error, IpcError};
 use tauri::{AppHandle, State};
@@ -32,6 +32,23 @@ pub async fn photos_list(
     let list =
         list_photos(project.catalog().conn(), &filter, sort, descending).map_err(Error::from)?;
     Ok(list)
+}
+
+/// How many photos match each filter, in order: the Cull page's bucket counts in one call.
+#[tauri::command]
+pub async fn photos_count(
+    state: State<'_, AppState>,
+    filters: Vec<String>,
+) -> Result<Vec<u32>, IpcError> {
+    let guard = state.project();
+    let project = guard.as_ref().ok_or_else(no_project)?;
+    let conn = project.catalog().conn();
+    let counts = filters
+        .iter()
+        .map(|f| count_matching(conn, f))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(Error::from)?;
+    Ok(counts)
 }
 
 /// What the loupe shows about one photo.

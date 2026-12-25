@@ -2,7 +2,7 @@ import type { PhotoColumns, ProjectInfo } from "@pixalbum/bindings";
 import { Clock, ImagePlus, ListChecks } from "lucide-react";
 import { useEffect } from "react";
 import { PageHeader } from "../../components/PageHeader";
-import { countLine } from "../../lib/filter";
+import { buildFilter, countLine } from "../../lib/filter";
 import { importRunning } from "../../lib/library";
 import { useFiles } from "../../store/files";
 import { useJobs } from "../../store/jobs";
@@ -32,6 +32,8 @@ export function LibraryHome({ project }: { project: ProjectInfo }) {
 
   useEffect(() => {
     usePhotos.getState().openProject(project.path);
+    // The Cull page's bucket does not narrow the Library.
+    usePhotos.getState().setScope("");
     // Undo belongs to the project it was made in; the app clears its history too.
     useMarks.getState().reset();
     useFiles.getState().opened(project.path);
@@ -87,8 +89,22 @@ export function LibraryHome({ project }: { project: ProjectInfo }) {
   );
 }
 
-function Body({ list }: { list: PhotoColumns }) {
+/** The photos as the grid, the loupe or compare (shared with the Cull page). `empty` is said
+ * instead of "No photos match" when nothing is listed and no filter of the person's narrows it. */
+export function Body({
+  list,
+  checks = false,
+  empty,
+}: {
+  list: PhotoColumns;
+  checks?: boolean;
+  empty?: string;
+}) {
   const view = usePhotos((s) => s.view);
+  const ownFilter = usePhotos((s) => buildFilter(s.chips, s.typed) !== "");
+  if (list.ids.length === 0 && empty && !ownFilter) {
+    return <p className="px-8 pt-10 text-mist text-sm">{empty}</p>;
+  }
   if (list.ids.length === 0) {
     return (
       <div className="px-8 pt-10">
@@ -105,7 +121,7 @@ function Body({ list }: { list: PhotoColumns }) {
   }
   if (view === "loupe") return <Loupe list={list} />;
   if (view === "compare") return <Compare list={list} />;
-  return <PhotoGrid list={list} />;
+  return <PhotoGrid list={list} checks={checks} />;
 }
 
 function ClientListButton() {

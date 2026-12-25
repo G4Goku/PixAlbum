@@ -1,7 +1,7 @@
 import { FileX } from "lucide-react";
 import { memo } from "react";
 import { fitBox } from "../../lib/grid";
-import { FlagMark, labelColor, PhotoImage, Stars } from "./PhotoImage";
+import { CheckMarks, FlagMark, labelColor, PhotoImage, Stars } from "./PhotoImage";
 
 export interface TileProps {
   id: number;
@@ -12,6 +12,8 @@ export interface TileProps {
   state: number;
   /** The file cannot be found. */
   missing: boolean;
+  /** The photo checks, shown on the Cull page; null hides them. */
+  checks: { score: number; issues: number; best: boolean } | null;
   /** Cell edge in px. */
   cell: number;
   selected: boolean;
@@ -77,6 +79,7 @@ export const PhotoTile = memo(function PhotoTile(p: TileProps) {
             <FlagMark flag={p.flag} />
           </span>
           <Stars rating={p.rating} className="absolute bottom-1.5 left-2" />
+          {p.checks && !p.missing && <CheckMarks {...p.checks} />}
         </>
       )}
       {p.missing && (

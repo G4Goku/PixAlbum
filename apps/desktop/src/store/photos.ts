@@ -40,6 +40,8 @@ interface PhotosState {
   chips: FilterChips;
   /** Filter text typed by the person, applied with the chips. */
   typed: string;
+  /** The Cull page's bucket, as a filter the chips and typed text narrow; "" in the Library. */
+  scope: string;
   selection: Selection;
   view: LibraryView;
   /** Photos in compare, fixed when compare opens. */
@@ -58,6 +60,8 @@ interface PhotosState {
   setSort: (sort: PhotoSort, descending: boolean) => void;
   setChips: (chips: FilterChips) => void;
   setTyped: (typed: string) => void;
+  /** Sets the page's scope (see `scope`) and lists again when it changed. */
+  setScope: (scope: string) => void;
   clearFilter: () => void;
   click: (id: number, mods: ClickMods) => void;
   move: (delta: number, extend: boolean) => void;
@@ -79,6 +83,8 @@ interface PhotosState {
   toggleInfo: () => void;
   previewsReady: (project: string, ids: readonly number[]) => void;
   libraryChanged: (project: string) => void;
+  /** The photo checks changed: list again for the new scores and issues. */
+  analysisChanged: (project: string) => void;
   /** Marks changed (here, by undo, or through MCP): update the list, and list again when the
    * filter or the sort order depends on marks. */
   applyMarks: (e: MarksChangedEvent) => void;
@@ -108,6 +114,7 @@ export const usePhotos = create<PhotosState>()(
       descending: false,
       chips: NO_CHIPS,
       typed: "",
+      scope: "",
       selection: EMPTY_SELECTION,
       view: "grid",
       compare: [],
@@ -135,11 +142,15 @@ export const usePhotos = create<PhotosState>()(
       },
 
       refresh: async () => {
-        const { project, sort, descending, chips, typed } = get();
+        const { project, sort, descending, chips, typed, scope } = get();
         if (!project || !inApp) return;
         const mine = ++request;
         try {
-          const list = await commands.photosList(buildFilter(chips, typed), sort, descending);
+          const list = await commands.photosList(
+            buildFilter(chips, typed, scope),
+            sort,
+            descending,
+          );
           if (mine !== request) return;
           const index = new Map(list.ids.map((id, i) => [id, i]));
           const listed = new Set(list.ids);
@@ -166,6 +177,12 @@ export const usePhotos = create<PhotosState>()(
       setTyped: (typed) => {
         if (typed === get().typed) return;
         set({ typed });
+        void get().refresh();
+      },
+
+      setScope: (scope) => {
+        if (scope === get().scope) return;
+        set({ scope });
         void get().refresh();
       },
 
@@ -256,13 +273,17 @@ export const usePhotos = create<PhotosState>()(
         if (again) set((s) => ({ remade: s.remade + 1 }));
       },
 
+      analysisChanged: (project) => {
+        if (project === get().project) refreshSoon(get().refresh, 600);
+      },
+
       /** New photos during an import: list again at most every 600 ms. */
       libraryChanged: (project) => {
         if (project === get().project) refreshSoon(get().refresh, 600);
       },
 
       applyMarks: (e) => {
-        const { list, index, project, chips, typed, sort } = get();
+        const { list, index, project, chips, typed, scope, sort } = get();
         if (e.project !== project || !list) return;
         const rating = list.rating.slice();
         const flag = list.flag.slice();
@@ -276,7 +297,9 @@ export const usePhotos = create<PhotosState>()(
         });
         set({ list: { ...list, rating, flag, label } });
         // Photos may now leave the filter or move in a rating sort.
-        if (buildFilter(chips, typed) !== "" || sort === "rating") refreshSoon(get().refresh, 150);
+        if (buildFilter(chips, typed, scope) !== "" || sort === "rating") {
+          refreshSoon(get().refresh, 150);
+        }
       },
     }),
     {

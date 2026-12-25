@@ -50,12 +50,8 @@ pub fn photo_rows(
     offset: u32,
     limit: u32,
 ) -> Result<PhotoPage> {
+    let total = count_matching(conn, filter)?;
     let f = filter::parse(filter)?;
-    let total: u32 = conn.query_row(
-        &format!("SELECT COUNT(*) FROM photos p WHERE {}", f.sql),
-        params_from_iter(f.params.iter()),
-        |r| r.get(0),
-    )?;
     let sql = format!(
         "SELECT p.id, p.name, fo.path, p.taken_ms, p.rating, p.flag, p.label, c.make, c.model, \
                 p.width, p.height, p.orientation, p.missing, \
@@ -102,6 +98,16 @@ pub fn photo_rows(
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(PhotoPage { rows, total })
+}
+
+/// How many photos match `filter` (the Cull page's bucket counts, a table's total).
+pub fn count_matching(conn: &Connection, filter: &str) -> Result<u32> {
+    let f = filter::parse(filter)?;
+    Ok(conn.query_row(
+        &format!("SELECT COUNT(*) FROM photos p WHERE {}", f.sql),
+        params_from_iter(f.params.iter()),
+        |r| r.get(0),
+    )?)
 }
 
 /// How many photos the library has, and how many of them are marked or need attention.

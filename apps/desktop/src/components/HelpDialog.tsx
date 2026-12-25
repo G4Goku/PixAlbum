@@ -26,8 +26,10 @@ export function HelpDialog({ info, onOpenLogs }: { info: AppInfo | null; onOpenL
               them.
             </li>
             <li>
-              <b className="font-medium text-ink">Cull:</b> give stars, labels and pick or reject
-              flags with the keys below.
+              <b className="font-medium text-ink">Cull:</b> PixAlbum checks each photo for soft
+              focus, exposure, noise and near-duplicates. Look over a group of suggestions, then
+              reject it in one go or pick the best-scored photos (Ctrl+Z undoes either). Stars,
+              labels and flags work with the keys below.
             </li>
             <li>
               <b className="font-medium text-ink">Design:</b> New album, then start empty or let

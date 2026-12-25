@@ -1,5 +1,6 @@
 import { Flag, Star, X } from "lucide-react";
 import { useState } from "react";
+import { NOT_CHECKED, tileReason } from "../../lib/cull";
 import { LABEL_COLORS, LABELS } from "../../lib/filter";
 import { type CachedImage, pxaUrl } from "../../lib/pxa";
 import { usePhotos } from "../../store/photos";
@@ -73,4 +74,31 @@ export function FlagMark({ flag }: { flag: number }) {
     return <X role="img" aria-label="Reject" className="size-4 text-ember" strokeWidth={2.5} />;
   }
   return null;
+}
+
+/** The photo checks on a tile: the first issue in a word, "Best" for the best of a burst, and
+ * the keep score. Nothing while the photo is not checked yet. */
+export function CheckMarks({
+  score,
+  issues,
+  best,
+}: {
+  score: number;
+  issues: number;
+  best: boolean;
+}) {
+  if (score === NOT_CHECKED) return null;
+  const reason = tileReason(issues);
+  return (
+    <span className="absolute right-1.5 bottom-1 flex items-center gap-1 text-[10px] leading-none">
+      {reason ? (
+        <span className="rounded-sm bg-ember/85 px-1 py-0.5 font-medium text-canvas">{reason}</span>
+      ) : best ? (
+        <span className="rounded-sm bg-gold px-1 py-0.5 font-medium text-canvas">Best</span>
+      ) : null}
+      <span className="text-mist tabular-nums" title="Keep score">
+        {score}
+      </span>
+    </span>
+  );
 }

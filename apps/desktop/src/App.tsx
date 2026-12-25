@@ -9,6 +9,7 @@ import { Sidebar } from "./components/Sidebar";
 import { StatusBar } from "./components/StatusBar";
 import { loadAppInfo, openLogFolder, perfNote, reportReady } from "./lib/app";
 import { albumHasPhotos } from "./lib/autoBuild";
+import { buildCullCommands } from "./lib/cull";
 import { pageById } from "./lib/pages";
 import { buildPaletteCommands } from "./lib/palette";
 import { buildAlbumCommands } from "./lib/paletteDesign";
@@ -16,12 +17,14 @@ import { buildExportCommands } from "./lib/paletteExport";
 import { buildPhotoCommands } from "./lib/palettePhotos";
 import { measureGrid } from "./lib/scrollBench";
 import { useShortcuts } from "./lib/shortcuts";
+import { CullPage } from "./pages/cull/CullPage";
 import { DesignPage } from "./pages/design/DesignPage";
 import { useSpreadCommands } from "./pages/design/editor/useSpreadCommands";
 import { ExportPage } from "./pages/export/ExportPage";
 import { LibraryPage } from "./pages/library/LibraryPage";
 import { useAlbum } from "./store/album";
 import { followAlbums } from "./store/albumEvents";
+import { useCull } from "./store/cull";
 import { useEditor } from "./store/editor";
 import { useExport } from "./store/exportPage";
 import { followFiles } from "./store/files";
@@ -104,6 +107,11 @@ export function App() {
       goTo("library");
       then();
     };
+    // Photo views work on the Cull page too; elsewhere they open the Library.
+    const toPhotos = (then: () => void) => () => {
+      if (page !== "cull") goTo("library");
+      then();
+    };
     const photos = usePhotos.getState;
     const marks = useMarks.getState;
     const album = useAlbum.getState;
@@ -120,10 +128,10 @@ export function App() {
             redo: () => void marks().redo(),
             undoLabel,
             redoLabel,
-            showGrid: toLibrary(() => photos().setView("grid")),
-            showLoupe: toLibrary(() => photos().setView("loupe")),
-            compare: toLibrary(() => photos().openCompare()),
-            selectAll: toLibrary(() => photos().selectAll()),
+            showGrid: toPhotos(() => photos().setView("grid")),
+            showLoupe: toPhotos(() => photos().setView("loupe")),
+            compare: toPhotos(() => photos().openCompare()),
+            selectAll: toPhotos(() => photos().selectAll()),
             cameraTimes: toLibrary(() => useUi.getState().setLibraryDialog("cameras")),
             clientList: toLibrary(() => useUi.getState().setLibraryDialog("names")),
             measureScroll: toLibrary(() => {
@@ -192,7 +200,20 @@ export function App() {
       projectName,
       recent: recent.filter((r) => r.exists),
     });
-    return [...photoList, ...spreadCommands, ...albumCommands, ...exportCommands, ...appCommands];
+    const cullCommands = projectName
+      ? buildCullCommands((bucket) => {
+          goTo("cull");
+          useCull.getState().open(bucket);
+        })
+      : [];
+    return [
+      ...photoList,
+      ...cullCommands,
+      ...spreadCommands,
+      ...albumCommands,
+      ...exportCommands,
+      ...appCommands,
+    ];
   }, [
     goTo,
     setSettingsOpen,
@@ -224,12 +245,10 @@ export function App() {
           <DesignPage />
         ) : page === "export" ? (
           <ExportPage />
+        ) : page === "cull" ? (
+          <CullPage />
         ) : (
-          // Cull is the Library's job until automatic culling arrives.
-          <EmptyPage
-            page={pageById(page)}
-            onAction={page === "cull" ? () => goTo("library") : undefined}
-          />
+          <EmptyPage page={pageById(page)} />
         )}
       </main>
       <StatusBar info={info} project={project} notice={notice} />

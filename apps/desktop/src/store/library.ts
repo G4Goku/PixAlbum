@@ -53,10 +53,18 @@ export async function followLibrary(): Promise<() => void> {
   });
 }
 
-/** Swaps stand-in thumbnails for real ones as previews are made. Returns the unsubscribe. */
+/** Swaps stand-in thumbnails for real ones as previews are made, and brings in the photo
+ * checks made from them. Returns the unsubscribe. */
 export async function followPreviews(): Promise<() => void> {
   if (!inApp) return () => {};
-  return events.previewsReadyEvent.listen((e) =>
+  const stopPreviews = await events.previewsReadyEvent.listen((e) =>
     usePhotos.getState().previewsReady(e.payload.project, e.payload.ids),
   );
+  const stopChecks = await events.analysisChangedEvent.listen((e) =>
+    usePhotos.getState().analysisChanged(e.payload.project),
+  );
+  return () => {
+    stopPreviews();
+    stopChecks();
+  };
 }

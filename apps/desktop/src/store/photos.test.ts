@@ -35,3 +35,16 @@ describe("photos store: previews ready", () => {
     expect(usePhotos.getState().remade).toBe(0);
   });
 });
+
+describe("photos store: scope", () => {
+  it("keeps the Cull bucket's filter until the page changes it", () => {
+    usePhotos.setState({ scope: "" });
+    usePhotos.getState().setScope("issue:soft and flag:none");
+    expect(usePhotos.getState().scope).toBe("issue:soft and flag:none");
+    // Opening the same project again keeps it; the Library clears it itself.
+    usePhotos.getState().openProject("p");
+    expect(usePhotos.getState().scope).toBe("issue:soft and flag:none");
+    usePhotos.getState().setScope("");
+    expect(usePhotos.getState().scope).toBe("");
+  });
+});

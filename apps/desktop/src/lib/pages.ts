@@ -35,8 +35,8 @@ export const PAGES: readonly PageInfo[] = [
     icon: Star,
     shortcut: "Mod+2",
     heading: "Pick the keepers",
-    body: "Automatic culling (blurry shots, closed eyes, near-duplicates, photos grouped by moment and person) comes in a later version. For now, cull in the Library: open a photo large, compare a few, and mark the keepers.",
-    action: "Cull in the Library",
+    body: "Open a project and PixAlbum checks every photo for soft focus, exposure, noise and near-duplicates. Cull shows its suggestions in groups: reject a group in one go, or pick the best-scored photos. Nothing is marked until you say so.",
+    action: "Go to the Library",
     actionNote: "P picks, X rejects, 0–5 rate, Space opens a photo.",
   },
   {

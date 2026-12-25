@@ -17,6 +17,13 @@ describe("buildFilter", () => {
     );
     expect(buildFilter(NO_CHIPS, " keyword:bride ")).toBe("keyword:bride");
   });
+
+  it("keeps a Cull bucket's scope first", () => {
+    expect(buildFilter(NO_CHIPS, "", "issue:soft and flag:none")).toBe("issue:soft and flag:none");
+    expect(buildFilter({ ...NO_CHIPS, minRating: 2 }, "camera:z", "dup or issue")).toBe(
+      "(dup or issue) and rating>=2 and (camera:z)",
+    );
+  });
 });
 
 describe("toggleLabel", () => {

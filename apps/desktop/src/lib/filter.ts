@@ -32,9 +32,17 @@ export function chipsEmpty(chips: FilterChips): boolean {
 
 /**
  * The filter text for `chips` plus what the person typed, e.g.
- * `rating>=3 and flag:pick and (label:red or label:green) and (camera:"Z 6")`.
+ * `rating>=3 and flag:pick and (label:red or label:green) and (camera:"Z 6")`, inside `scope`
+ * (the Cull page's bucket) when there is one.
  */
-export function buildFilter(chips: FilterChips, typed: string): string {
+export function buildFilter(chips: FilterChips, typed: string, scope = ""): string {
+  const own = ownFilter(chips, typed);
+  const within = scope.trim();
+  if (!within) return own;
+  return own ? `(${within}) and ${own}` : within;
+}
+
+function ownFilter(chips: FilterChips, typed: string): string {
   const parts: string[] = [];
   if (chips.minRating > 0) parts.push(`rating>=${chips.minRating}`);
   if (chips.flag !== "any") parts.push(`flag:${chips.flag}`);

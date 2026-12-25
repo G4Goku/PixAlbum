@@ -1,6 +1,7 @@
 import { commands, type PhotoInfo_Serialize as PhotoInfo } from "@pixalbum/bindings";
 import { useEffect, useState } from "react";
 import { errorMessage, inApp } from "../../lib/app";
+import { reasonWords } from "../../lib/cull";
 import { FlagMark, Stars } from "./PhotoImage";
 
 const cache = new Map<number, PhotoInfo>();
@@ -76,6 +77,7 @@ function Details({ info }: { info: PhotoInfo }) {
             </div>
           ))}
       </dl>
+      <Checks info={info} />
       {info.keywords.length > 0 && (
         <ul aria-label="Keywords" className="mt-4 flex flex-wrap gap-1.5">
           {info.keywords.map((k) => (
@@ -86,6 +88,27 @@ function Details({ info }: { info: PhotoInfo }) {
         </ul>
       )}
     </>
+  );
+}
+
+/** What the photo checks found: the keep score, the issues in words, and the better shot of
+ * its burst. Nothing until the photo is checked. */
+function Checks({ info }: { info: PhotoInfo }) {
+  if (info.score === null) return null;
+  const reasons = reasonWords(info.issues).filter((r) => !r.startsWith("Extra"));
+  return (
+    <section aria-label="Checks" className="mt-4 border-line border-t pt-3">
+      <p className="text-mist">
+        Keep score <span className="text-ink tabular-nums">{info.score}</span>
+        <span className="text-dim"> of 100</span>
+      </p>
+      {reasons.length > 0 && <p className="mt-1 text-ember text-xs">{reasons.join(" · ")}</p>}
+      {info.best && (
+        <p className="mt-1 break-all text-dim text-xs">
+          Extra shot of a burst: {info.best} is better.
+        </p>
+      )}
+    </section>
   );
 }
 

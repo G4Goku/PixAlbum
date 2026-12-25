@@ -47,5 +47,5 @@ pub use query::{
     fingerprints, label_code, layout_photos, list_photos, photo_info,
 };
 pub use recent::{RecentList, RecentProject};
-pub use rows::{LibraryCounts, PhotoPage, PhotoRow, library_counts, photo_rows};
+pub use rows::{LibraryCounts, PhotoPage, PhotoRow, count_matching, library_counts, photo_rows};
 pub use settings::{Settings, SettingsFile};
