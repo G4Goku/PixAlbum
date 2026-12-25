@@ -56,6 +56,11 @@ fn look(app: &AppHandle, id: &str) -> Response<Vec<u8>> {
                 header::CACHE_CONTROL,
                 header::HeaderValue::from_static("no-store"),
             );
+            // The editor reads it with fetch from the app's own origin, as it does photos.
+            headers.insert(
+                header::ACCESS_CONTROL_ALLOW_ORIGIN,
+                header::HeaderValue::from_static("*"),
+            );
             response
         }
         None => status(StatusCode::NOT_FOUND),

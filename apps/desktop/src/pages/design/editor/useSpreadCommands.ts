@@ -46,6 +46,7 @@ const ACTIONS = {
   pasteStyle: () => void pasteStyle(),
   resetAdjust: () => void changeSelected(withAdjust(null), "Reset the adjustments"),
   importLook: () => void useLooks.getState().importLook(),
+  removeLook: (id: string) => void useLooks.getState().removeLook(id),
   front: () => void restackSelected("front"),
   back: () => void restackSelected("back"),
   showTab: (tab: "photos" | "layers") => useLayers.getState().setTab(tab),
@@ -63,6 +64,7 @@ export function useSpreadCommands(onDesign: boolean): PaletteCommand[] {
   const look = useClipboard((s) => s.look !== null);
   const tab = useLayers((s) => s.tab);
   const right = useLayouts((s) => s.tab);
+  const projectLooks = useLooks((s) => s.project);
   return useMemo(() => {
     const spread = view?.album.spreads.find((s) => s.id === spreadId);
     if (!onDesign || !spread) return [];
@@ -81,8 +83,9 @@ export function useSpreadCommands(onDesign: boolean): PaletteCommand[] {
         tab,
         right,
         canSaveLayout: layoutFrames(spread.elements).length > 0,
+        projectLooks,
       },
       ACTIONS,
     );
-  }, [onDesign, view, spreadId, selection, copied, look, tab, right]);
+  }, [onDesign, view, spreadId, selection, copied, look, tab, right, projectLooks]);
 }

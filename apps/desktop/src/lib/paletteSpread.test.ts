@@ -13,6 +13,7 @@ const state = (over: Partial<SpreadState> = {}): SpreadState => ({
   tab: "photos",
   right: "arrange",
   canSaveLayout: false,
+  projectLooks: [],
   ...over,
 });
 
@@ -34,6 +35,7 @@ function actions(): SpreadActions {
     pasteStyle: fn(),
     resetAdjust: fn(),
     importLook: fn(),
+    removeLook: vi.fn(),
     front: fn(),
     back: fn(),
     showTab: vi.fn(),
@@ -54,6 +56,7 @@ describe("spread palette commands", () => {
       "Add an ellipse",
       "Add a line",
       "Select all elements",
+      "Import a look",
       "Show layers",
       "Show layouts",
       "Measure canvas dragging",
@@ -90,6 +93,22 @@ describe("spread palette commands", () => {
     expect(a.resetAdjust).toHaveBeenCalled();
     cmds.find((c) => c.label === "Import a look")?.run();
     expect(a.importLook).toHaveBeenCalled();
+  });
+
+  it("removes each of the project's own looks by name", () => {
+    expect(labels(state()).some((l) => l.startsWith("Remove the look"))).toBe(false);
+    const a = actions();
+    const projectLooks = [
+      { id: "night", name: "Night" },
+      { id: "portra", name: "Portra 400" },
+    ];
+    const cmds = buildSpreadCommands(state({ projectLooks }), a);
+    const names = cmds.map((c) => c.label);
+    expect(names).toEqual(
+      expect.arrayContaining(["Remove the look Night", "Remove the look Portra 400"]),
+    );
+    cmds.find((c) => c.label === "Remove the look Portra 400")?.run();
+    expect(a.removeLook).toHaveBeenCalledWith("portra");
   });
 
   it("switches the right panel, and saves a layout when the spread has photo frames", () => {

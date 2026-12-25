@@ -20,6 +20,8 @@ export interface SpreadState {
   right: "arrange" | "layouts";
   /** The spread has unlocked photo frames to keep as a layout. */
   canSaveLayout: boolean;
+  /** The project's own looks, each with a command to remove it. */
+  projectLooks: { id: string; name: string }[];
 }
 
 export interface SpreadActions {
@@ -39,6 +41,8 @@ export interface SpreadActions {
   resetAdjust: () => void;
   /** Asks for a .cube file and adds it to the project's looks. */
   importLook: () => void;
+  /** Removes look `id` from the project (refused while a photo uses it). */
+  removeLook: (id: string) => void;
   front: () => void;
   back: () => void;
   showTab: (tab: "photos" | "layers") => void;
@@ -70,6 +74,20 @@ export function buildSpreadCommands(s: SpreadState, a: SpreadActions): PaletteCo
     cmd(`tool.${tool}`, label, () => a.tool(tool), key, keywords),
   );
   commands.push(cmd("selectAll", "Select all elements", a.selectAll, "Mod+A"));
+  commands.push(
+    cmd("importLook", "Import a look", a.importLook, undefined, ["cube", "lut", "grade"]),
+  );
+  for (const look of s.projectLooks) {
+    commands.push(
+      cmd(
+        `removeLook.${look.id}`,
+        `Remove the look ${look.name}`,
+        () => a.removeLook(look.id),
+        undefined,
+        ["cube", "lut", "delete"],
+      ),
+    );
+  }
   if (s.canPaste) commands.push(cmd("paste", "Paste", a.paste, "Mod+V"));
   if (s.selected > 0) {
     commands.push(
@@ -91,9 +109,6 @@ export function buildSpreadCommands(s: SpreadState, a: SpreadActions): PaletteCo
         ]),
       );
     }
-    commands.push(
-      cmd("importLook", "Import a look", a.importLook, undefined, ["cube", "lut", "grade"]),
-    );
     if (s.canGroup) commands.push(cmd("group", "Group selection", a.group, "Mod+G"));
     if (s.grouped) commands.push(cmd("ungroup", "Ungroup", a.ungroup, "Mod+Shift+G"));
     commands.push(

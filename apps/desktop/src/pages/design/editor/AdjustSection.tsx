@@ -1,6 +1,6 @@
 import type { Element_Serialize as Element } from "@pixalbum/bindings";
 import { isNeutral, lookAmount, num } from "@pixalbum/renderer";
-import { Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Plus, RotateCcw } from "lucide-react";
 import {
   type AdjustKey,
   adjustable,
@@ -101,7 +101,7 @@ export function AdjustSection({ chosen }: { chosen: readonly Element[] }) {
             </div>
           </>
         )}
-        <div className="mt-1.5 flex items-center justify-between gap-2">
+        <div className="mt-1.5">
           <button
             type="button"
             disabled={busy}
@@ -111,17 +111,6 @@ export function AdjustSection({ chosen }: { chosen: readonly Element[] }) {
             <Plus className="size-3.5" aria-hidden="true" />
             Import a look…
           </button>
-          {ownLook && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void useLooks.getState().removeLook(ownLook.id)}
-              className="flex items-center gap-1 rounded-md text-mist text-xs hover:text-ink disabled:opacity-40"
-            >
-              <Trash2 className="size-3.5" aria-hidden="true" />
-              Remove from project
-            </button>
-          )}
         </div>
       </fieldset>
       {a.look && (
