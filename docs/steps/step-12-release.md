@@ -52,6 +52,8 @@ Done when: the owner designs and exports a real album with the installed app. Si
   - Found: the Cull page said "Needs photos in the library first." with photos in the project. It now says automatic culling comes later and its button goes to the Library, where culling works. In the next build.
   - Notes: the one PPI warning is a portrait sample photo (2,000 px wide) cropped into a large landscape frame; real 24 MP photos would pass, so the sample keeps its size. Textured backgrounds make exports slower (2.7 s a 12 × 24 in spread, against 1.6 s for a plain 12 × 36 in one in the bench), as the texture is drawn for every pixel.
 
+- [x] 0.3.0 (2026-12-25, owner's request): Step 8A in the installed app (photo checks, the Cull page, score-aware Auto Build). `pnpm build` 6 min 8 s (cargo 5 min 40 s), `PixAlbum_0.3.0_x64-setup.exe` 18.03 MiB; run silently over 0.2.0 (exit 0). App data unchanged (same Claude Code port and token); "PixAlbum starting version=0.3.0" in the log; MCP `status` answers 0.3.0; no debug label. **Projects opened in 0.3.0 get catalog schema 2 (an added `analysis` table) and no longer open in 0.2.0.** The 0.2.0 installer stays in the build folder.
+
 ## Notes
 - The 0.1.0 install has no `fonts/` folder (fonts became a bundle resource in Step 6.6), so its export and contact sheets fall back; 0.2.0 fixes that.
 - Release builds of `album-render` need `SKIA_BINARIES_URL` (step-05 Notes).
