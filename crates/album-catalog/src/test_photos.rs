@@ -1,7 +1,9 @@
 //! A small catalog for filter and query tests.
 
 use crate::civil::{DAY_MS, days_from_civil};
-use crate::{Camera, Catalog, NewPhoto, PhotoWriter};
+use crate::{
+    Camera, Catalog, Measure, NewPhoto, PhotoWriter, Verdict, save_measures, save_verdicts,
+};
 
 pub(crate) fn at(year: i64, month: u32, day: u32, hour: i64, minute: i64) -> i64 {
     days_from_civil(year, month, day) * DAY_MS + (hour * 60 + minute) * 60_000
@@ -91,5 +93,39 @@ pub(crate) fn seeded() -> Catalog {
             [],
         )
         .unwrap();
+    catalog
+}
+
+/// The seeded catalog with photo checks:
+/// - IMG_0401: score 88, clean, the best of a burst with IMG_0402
+/// - IMG_0402: score 40, soft, an extra shot of that burst
+/// - DSC_1000: score 30, dark
+/// - DSC_1001: not checked
+pub(crate) fn checked() -> Catalog {
+    let catalog = seeded();
+    let conn = catalog.conn();
+    let id = |name: &str| -> i64 {
+        conn.query_row("SELECT id FROM photos WHERE name = ?1", [name], |r| {
+            r.get(0)
+        })
+        .unwrap()
+    };
+    let (a, b, c) = (id("IMG_0401.jpg"), id("IMG_0402.jpg"), id("DSC_1000.jpg"));
+    let m = Measure::default();
+    save_measures(conn, 1, &[(a, m), (b, m), (c, m)]).unwrap();
+    let verdict = |score, issues, group| Verdict {
+        score: Some(score),
+        issues,
+        group,
+    };
+    save_verdicts(
+        conn,
+        &[
+            (a, verdict(88, 0, Some(a))),
+            (b, verdict(40, 1 | 16, Some(a))),
+            (c, verdict(30, 2, None)),
+        ],
+    )
+    .unwrap();
     catalog
 }

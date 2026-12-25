@@ -3,7 +3,10 @@ use crate::test_photos::seeded;
 
 /// The names a filter matches in the seeded catalog, sorted.
 fn names(filter: &str) -> Vec<String> {
-    let catalog = seeded();
+    names_in(&seeded(), filter)
+}
+
+fn names_in(catalog: &crate::Catalog, filter: &str) -> Vec<String> {
     let f = parse(filter).unwrap_or_else(|e| panic!("{filter}: {e}"));
     let sql = format!(
         "SELECT p.name FROM photos p WHERE {} ORDER BY p.name",
@@ -131,5 +134,52 @@ fn ai_fields_are_not_yet_available() {
         error("pick and moment:ceremony"),
         FilterError::NotYet("moment".into())
     );
-    assert!(matches!(error("not dup"), FilterError::NotYet(_)));
+    assert!(matches!(error("not smile"), FilterError::NotYet(_)));
+}
+
+#[test]
+fn photo_checks() {
+    let catalog = crate::test_photos::checked();
+    let names = |f: &str| names_in(&catalog, f);
+    assert_eq!(names("score>=70"), ["IMG_0401.jpg"]);
+    assert_eq!(names("score:30..40"), ["DSC_1000.jpg", "IMG_0402.jpg"]);
+    assert_eq!(names("score:40..30"), ["DSC_1000.jpg", "IMG_0402.jpg"]);
+    assert_eq!(names("score<35"), ["DSC_1000.jpg"]);
+    assert_eq!(names("issue"), ["DSC_1000.jpg", "IMG_0402.jpg"]);
+    assert_eq!(names("issue:soft"), ["IMG_0402.jpg"]);
+    assert_eq!(names("soft"), ["IMG_0402.jpg"]);
+    assert_eq!(names("issue:DARK"), ["DSC_1000.jpg"]);
+    assert_eq!(names("issue:none"), ["IMG_0401.jpg"]);
+    assert_eq!(names("issue!=soft").len(), 3, "the unchecked photo too");
+    assert_eq!(names("sharp"), ["DSC_1000.jpg", "IMG_0401.jpg"]);
+    assert_eq!(names("dup"), ["IMG_0402.jpg"]);
+    assert_eq!(names("dup:best"), ["IMG_0401.jpg"]);
+    assert_eq!(names("burst"), ["IMG_0401.jpg", "IMG_0402.jpg"]);
+    assert_eq!(names("checked").len(), 3);
+    assert_eq!(names("not checked"), ["DSC_1001.jpg"]);
+    assert_eq!(
+        names("not issue and not dup"),
+        ["DSC_1001.jpg", "IMG_0401.jpg"]
+    );
+    assert_eq!(names("checked and not issue and not dup"), ["IMG_0401.jpg"]);
+    assert_eq!(
+        names("rating>=3 and score>=40"),
+        ["IMG_0401.jpg", "IMG_0402.jpg"]
+    );
+    // Before any check, nothing is scored.
+    assert!(names_in(&seeded(), "score>=0").is_empty());
+}
+
+#[test]
+fn photo_check_words_explain_bad_values() {
+    let text = |f: &str| error(f).to_string();
+    assert!(
+        text("score>=120").contains("0 to 100"),
+        "{}",
+        text("score>=120")
+    );
+    assert!(text("score").contains("score>=70"));
+    assert!(text("issue:blurry").contains("soft, dark, bright, noisy or none"));
+    assert!(text("issue:dup").contains("soft, dark"));
+    assert!(text("dup:worst").contains("dup:best"));
 }

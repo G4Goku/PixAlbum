@@ -5,6 +5,7 @@
 
 use rusqlite::types::Value;
 
+use crate::analysis::{DUP, FAULTS, ISSUES};
 use crate::civil::DAY_MS;
 
 #[path = "filter_words.rs"]
@@ -14,7 +15,8 @@ use words::{Token, clock, day, equality, glob_to_like, like_escape, split, sql_o
 
 /// One line for error messages and MCP help.
 pub const FILTER_HELP: &str = "rating>=3, flag:pick|reject|none, label:red|yellow|green|blue|purple|none, \
-camera:\"Z 6\", keyword:bride, name:IMG_04*, date:2026-12-20 (or a..b), time:16:00..18:30, missing; \
+camera:\"Z 6\", keyword:bride, name:IMG_04*, date:2026-12-20 (or a..b), time:16:00..18:30, missing, \
+score>=70, issue[:soft|dark|bright|noisy|none], dup (extra burst shots), dup:best, burst, checked; \
 combine with and, or, not and brackets";
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -191,8 +193,31 @@ impl Parser {
                 needs_value("time:16:00..18:30")?;
                 self.time(value)
             }
-            "faces" | "face" | "person" | "people" | "moment" | "score" | "dup" | "duplicate"
-            | "sharp" | "eyes" | "smile" | "used" => Err(FilterError::NotYet(field)),
+            "score" => {
+                needs_value("score>=70")?;
+                self.score(op, value)
+            }
+            "issue" | "issues" if op.is_empty() => Ok(checks(&format!("issues & {FAULTS} <> 0"))),
+            "issue" | "issues" => {
+                needs_value("issue:soft")?;
+                issue(op, value)
+            }
+            "soft" | "dark" | "bright" | "noisy" if op.is_empty() => issue(":", &field),
+            "sharp" if op.is_empty() => Ok(checks("issues & 1 = 0")),
+            "dup" | "dups" | "duplicate" | "duplicates" => {
+                match (op, value.to_ascii_lowercase().as_str()) {
+                    ("", _) => Ok(checks(&format!("issues & {DUP} <> 0"))),
+                    (":" | "=", "best") => Ok(checks("grp = photo_id")),
+                    _ => Err(invalid(
+                        "use dup for the extra shots of a burst, dup:best for the best ones",
+                    )),
+                }
+            }
+            "burst" | "bursts" if op.is_empty() => Ok(checks("grp IS NOT NULL")),
+            "checked" | "analysed" | "analyzed" if op.is_empty() => Ok(checks("1")),
+            "faces" | "face" | "person" | "people" | "moment" | "eyes" | "smile" | "used" => {
+                Err(FilterError::NotYet(field))
+            }
             _ => Err(invalid(format!(
                 "`{field}` is not something photos can be filtered by. Try: {FILTER_HELP}"
             ))),
@@ -215,6 +240,25 @@ impl Parser {
         let n = star(value)?;
         self.push(i64::from(n));
         Ok(format!("p.rating {} ?", sql_op(op)?))
+    }
+
+    /// The keep score, 0–100: `score>=70`, `score:60..80`.
+    fn score(&mut self, op: &str, value: &str) -> Result<String> {
+        let number = |v: &str| {
+            v.parse::<u8>()
+                .ok()
+                .filter(|n| *n <= 100)
+                .ok_or_else(|| invalid("a score is a number from 0 to 100"))
+        };
+        if let Some((low, high)) = value.split_once("..") {
+            let (low, high) = (number(low)?, number(high)?);
+            self.push(i64::from(low.min(high)));
+            self.push(i64::from(low.max(high)));
+            return Ok(checks("score BETWEEN ? AND ?"));
+        }
+        let n = number(value)?;
+        self.push(i64::from(n));
+        Ok(checks(&format!("score {} ?", sql_op(op)?)))
     }
 
     fn flag(&mut self, op: &str, value: &str) -> Result<String> {
@@ -291,6 +335,33 @@ impl Parser {
             format!("({of_day} >= ? OR {of_day} < ?)")
         })
     }
+}
+
+/// Photos the shoot pass has judged, and for which `condition` holds on their checks.
+/// Unchecked photos never match, so `not issue` also lists photos still waiting.
+fn checks(condition: &str) -> String {
+    format!("p.id IN (SELECT photo_id FROM analysis WHERE score IS NOT NULL AND ({condition}))")
+}
+
+/// `issue:soft` (any of the faults by name), `issue:none` (checked and clean), `issue!=dark`.
+fn issue(op: &str, value: &str) -> Result<String> {
+    let negate = equality(op)? == "<>";
+    let value = value.to_ascii_lowercase();
+    let condition = if value == "none" {
+        checks(&format!("issues & {FAULTS} = 0"))
+    } else {
+        let bit = ISSUES
+            .iter()
+            .find(|(bit, name)| *name == value && bit & FAULTS != 0)
+            .map(|(bit, _)| *bit)
+            .ok_or_else(|| invalid("issue is soft, dark, bright, noisy or none"))?;
+        checks(&format!("issues & {bit} <> 0"))
+    };
+    Ok(if negate {
+        format!("NOT ({condition})")
+    } else {
+        condition
+    })
 }
 
 #[cfg(test)]

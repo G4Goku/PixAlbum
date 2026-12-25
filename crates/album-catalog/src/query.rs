@@ -21,6 +21,8 @@ pub enum PhotoSort {
     Rating,
     /// Import order.
     Imported,
+    /// The keep score of the photo checks; photos not checked yet go last either way.
+    Score,
 }
 
 /// The photos of one list, as parallel columns: index `i` of every vector is one photo. Columns
@@ -40,7 +42,16 @@ pub struct PhotoColumns {
     pub state: Vec<u8>,
     /// Ids of the listed photos whose files cannot be found (usually none, so not a column).
     pub missing: Vec<u32>,
+    /// Keep score 0–100 from the photo checks; 255 while not checked yet.
+    pub score: Vec<u8>,
+    /// Check issue bits: soft 1, dark 2, bright 4, noisy 8, dup 16 (an extra shot of a burst).
+    pub issues: Vec<u8>,
+    /// The id of the best photo of its burst (itself for the best one); 0 when alone.
+    pub group: Vec<u32>,
 }
+
+/// `PhotoColumns.score` of a photo not checked yet.
+pub const NOT_CHECKED: u8 = 255;
 
 pub const LABELS: [&str; 5] = ["red", "yellow", "green", "blue", "purple"];
 
@@ -77,6 +88,10 @@ pub(crate) fn order_by(sort: PhotoSort, descending: bool) -> String {
         PhotoSort::Name => format!("p.name COLLATE NOCASE {dir}, p.id {dir}"),
         PhotoSort::Rating => format!("p.rating {dir}, p.taken_ms, p.id"),
         PhotoSort::Imported => format!("p.id {dir}"),
+        PhotoSort::Score => format!(
+            "(SELECT a.score FROM analysis a WHERE a.photo_id = p.id) IS NULL, \
+             (SELECT a.score FROM analysis a WHERE a.photo_id = p.id) {dir}, p.taken_ms, p.id"
+        ),
     }
 }
 
@@ -90,8 +105,8 @@ pub fn list_photos(
     let f = filter::parse(filter)?;
     let sql = format!(
         "SELECT p.id, p.width, p.height, p.orientation, p.rating, p.flag, p.label, p.preview_state, \
-                p.missing \
-         FROM photos p WHERE {} ORDER BY {}",
+                p.missing, a.score, a.issues, a.grp \
+         FROM photos p LEFT JOIN analysis a ON a.photo_id = p.id WHERE {} ORDER BY {}",
         f.sql,
         order_by(sort, descending)
     );
@@ -111,6 +126,11 @@ pub fn list_photos(
         if r.get::<_, bool>(8)? {
             out.missing.push(id);
         }
+        out.score
+            .push(r.get::<_, Option<u8>>(9)?.unwrap_or(NOT_CHECKED));
+        out.issues.push(r.get::<_, Option<u8>>(10)?.unwrap_or(0));
+        let group = r.get::<_, Option<i64>>(11)?.unwrap_or(0);
+        out.group.push(u32::try_from(group).unwrap_or(0));
     }
     Ok(out)
 }

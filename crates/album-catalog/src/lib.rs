@@ -20,8 +20,8 @@ mod settings;
 mod test_photos;
 
 pub use analysis::{
-    AnalysisCounts, Measure, PendingAnalysis, ShootRow, Verdict, analysis_counts, pending_analysis,
-    save_measures, save_verdicts, shoot_rows,
+    AnalysisCounts, DUP, FAULTS, ISSUES, Measure, PendingAnalysis, ShootRow, Verdict,
+    analysis_counts, pending_analysis, save_measures, save_verdicts, shoot_rows,
 };
 pub use cameras::{
     CameraInfo, MAX_OFFSET_MS, TimeShift, format_offset, list_cameras, match_moment,
@@ -43,8 +43,8 @@ pub use previews::{
 };
 pub use project::{BUNDLE_EXT, Project, ProjectInfo, folder_name, looks_cloud_synced};
 pub use query::{
-    BuildRow, LABELS, LayoutPhoto, PhotoColumns, PhotoInfo, PhotoSort, build_photos, fingerprints,
-    label_code, layout_photos, list_photos, photo_info,
+    BuildRow, LABELS, LayoutPhoto, NOT_CHECKED, PhotoColumns, PhotoInfo, PhotoSort, build_photos,
+    fingerprints, label_code, layout_photos, list_photos, photo_info,
 };
 pub use recent::{RecentList, RecentProject};
 pub use rows::{LibraryCounts, PhotoPage, PhotoRow, library_counts, photo_rows};

@@ -5,6 +5,19 @@ use rusqlite::{Connection, params};
 
 use crate::{PREVIEW_READY, Result};
 
+/// The issue bits the shoot pass sets (as `album_imaging::judge` does) and their filter words.
+pub const ISSUES: [(u8, &str); 5] = [
+    (1, "soft"),
+    (2, "dark"),
+    (4, "bright"),
+    (8, "noisy"),
+    (16, "dup"),
+];
+/// The bits that are faults of the photo itself: all but `dup`.
+pub const FAULTS: u8 = 15;
+/// An extra shot of a burst: another photo of the same moment is better.
+pub const DUP: u8 = 16;
+
 /// A photo whose preview is ready but not yet measured by this analysis version.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingAnalysis {

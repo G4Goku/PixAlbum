@@ -26,7 +26,7 @@ Goal: Claude Code can cull, design, review and export albums through a handful o
 | `status` | App and project summary; job progress | `job?`, `wait_s?` | ~150 tokens |
 | `project` | List / open / create; set brief, style, preset | `action`, … | ~100 |
 | `import` | Add folders or files; camera time offsets | `paths[]`, `recursive` | job id |
-| `analyze` | Run selection AI on all / new / given photos | `scope`, `checks[]` | job id, then ~300-token summary |
+| ~~`analyze`~~ | Folded into `photos` and `status` (Step 8.3): photos are checked in the background after previews; `status` has a `checked N/M · soft · dark · extra burst shots` line, and `photos` the fields `score`, `issues`, `dup` and `sort=-score` | | |
 | `photos` | Query photos with a filter | `where`, `fields[]`, `sort`, `limit`, `cursor` | ~10 tokens per row |
 | `mark` | Pick / reject / rate / label / tag / assign person | `ids[]` or `where`, `set{}` | changed count |
 | `people` | Face clusters: list / name / merge / VIP | `action`, … | ~200 |
@@ -37,20 +37,20 @@ Goal: Claude Code can cull, design, review and export albums through a handful o
 | `deliver` | Preflight or export with the album's saved export settings (proofs later) | `action`, `album`, `range`, `dest` | issues table or job id, ≤ 400 tokens |
 
 ## Resources (read only when needed)
-- `pixalbum://help/filter`: filter syntax (`album_catalog::FILTER_HELP`), e.g. `rating>=3 and flag:pick and not missing`; `faces`, `moment` and `person` come with Step 8.
+- `pixalbum://help/filter`: filter syntax (`album_catalog::FILTER_HELP`), e.g. `rating>=3 and flag:pick and not missing`; photo checks (Step 8A): `score>=70`, `issue[:soft|dark|bright|noisy|none]`, `dup` (extra burst shots), `dup:best`, `burst`, `checked`; `faces`, `moment` and `person` come with Step 8B.
 - `pixalbum://help/ops`: edit ops (`album_library::OPS_HELP`), one string each, `sN` = the spread at position N when the op runs: `swap p12 p40`, `replace p12 p55`, `add s3 p55 p56` and `remove p12` (the spread is laid out again), `photos s3 p12 p40` (the spread holds exactly these, taken from other spreads too), `hero s3 p12` (laid out again with p12 in the largest frame), `layout s3 next|prev|best|<id>`, `crop p12 1.6 0.4 0.3` or `crop p12 auto` (a crop that lowers a photo below half the DPI is refused), `frames s3|s* border 0.5 #hex radius 2 shadow soft|strong|none` or `plain`, `text s3 [N] "…" font=… size=… color=… align=…` (the Nth box, or the look alone restyles it; `""` removes), `text s3 add "…" at=top|bottom|left|right|middle [on=photos]` (a new box in the largest free space on that side, kept clear of photos, or set over the photo there; refused with the sizes when there is no room), `background s3 [paper|linen|canvas|speckle] #hex`, `move s3 5`, `insert 4`, `delete s3 s5` (needs `confirm`), `style <id>`; `undo`, `redo`, `help` alone. Moving single elements comes later.
 - `pixalbum://brief`: the stored creative brief (Step 9 or later)
 
 ## Output examples
 ```
-> photos where="moment:ceremony and score>0.8" fields=id,time,score,faces limit=5
-id|time|score|faces
-p0412|10:41|0.93|2
-p0415|10:41|0.88|2
-p0431|10:45|0.86|3
-p0502|10:58|0.84|1
-p0517|11:02|0.81|4
-5 of 37 · next=c5
+> photos where="checked and not issue and not dup" fields=id,time,score,dup sort=-score limit=5
+id|time|score|dup
+p0412|10:41|93|best
+p0431|10:45|91|
+p0502|10:58|90|
+p0517|11:02|88|best
+p0233|09:12|88|
+1-5 of 312 · next=c5
 ```
 ```
 > build new="Anjali & Rahul" preset=square-12 style=royal-heritage event=wedding-kerala
@@ -75,11 +75,11 @@ Built the album · made and opened in the app; undo takes the build back
 
 | What | Measured | Ceiling |
 |---|---|---|
-| Server instructions | 170 | 250 |
-| Tool definitions (7 tools) | 1,145 | 1,150 |
-| `pixalbum://help/ops` / `help/filter` | 326 / 59 | 400 / 150 |
+| Server instructions | 195 | 250 |
+| Tool definitions (7 tools) | 1,143 | 1,150 |
+| `pixalbum://help/ops` / `help/filter` | 326 / 84 | 400 / 150 |
 | Prompts `design_album` / `review_album` | 335 / 187 | 400 / 400 |
-| `status` | 30 | 60 |
+| `status` | 34 | 60 |
 | `photos`: 50 rows, default fields / 10 rows, 3 fields | 419 / 35 | 800 / 80 |
 | `mark` | 6 | 40 |
 | `build`: 30 spreads from 400 photos (the outline) | 460 | 500 |

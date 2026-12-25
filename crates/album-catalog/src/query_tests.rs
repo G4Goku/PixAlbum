@@ -68,6 +68,36 @@ fn lists_in_columns_with_upright_aspect() {
 }
 
 #[test]
+fn lists_the_photo_checks_and_sorts_by_score() {
+    let catalog = crate::test_photos::checked();
+    let conn = catalog.conn();
+    let list = list_photos(conn, "", PhotoSort::Score, true).unwrap();
+    assert_eq!(
+        names(conn, &list.ids),
+        [
+            "IMG_0401.jpg",
+            "IMG_0402.jpg",
+            "DSC_1000.jpg",
+            "DSC_1001.jpg"
+        ]
+    );
+    assert_eq!(list.score, [88, 40, 30, NOT_CHECKED]);
+    assert_eq!(list.issues, [0, 17, 2, 0]);
+    assert_eq!(list.group, [list.ids[0], list.ids[0], 0, 0]);
+    // Lowest first, and the unchecked photo still last.
+    let up = list_photos(conn, "", PhotoSort::Score, false).unwrap();
+    assert_eq!(
+        names(conn, &up.ids),
+        [
+            "DSC_1000.jpg",
+            "IMG_0402.jpg",
+            "IMG_0401.jpg",
+            "DSC_1001.jpg"
+        ]
+    );
+}
+
+#[test]
 fn sorts_every_way_and_filters() {
     let catalog = seeded();
     let conn = catalog.conn();

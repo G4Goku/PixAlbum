@@ -58,6 +58,7 @@ export const SORTS: readonly { id: PhotoSort; label: string }[] = [
   { id: "time", label: "Capture time" },
   { id: "name", label: "File name" },
   { id: "rating", label: "Rating" },
+  { id: "score", label: "Keep score" },
   { id: "imported", label: "Import order" },
 ];
 

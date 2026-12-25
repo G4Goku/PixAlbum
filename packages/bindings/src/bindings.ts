@@ -982,6 +982,12 @@ export type PhotoColumns = {
 	state: number[],
 	/**  Ids of the listed photos whose files cannot be found (usually none, so not a column). */
 	missing: number[],
+	/**  Keep score 0–100 from the photo checks; 255 while not checked yet. */
+	score: number[],
+	/**  Check issue bits: soft 1, dark 2, bright 4, noisy 8, dup 16 (an extra shot of a burst). */
+	issues: number[],
+	/**  The id of the best photo of its burst (itself for the best one); 0 when alone. */
+	group: number[],
 };
 
 export type PhotoFrame = PhotoFrame_Serialize | PhotoFrame_Deserialize;
@@ -1086,7 +1092,9 @@ export type PhotoSort =
 /**  Capture time; photos without one go last. */
 "time" | "name" | "rating" | 
 /**  Import order. */
-"imported";
+"imported" | 
+/**  The keep score of the photo checks; photos not checked yet go last either way. */
+"score";
 
 export type Preset = Preset_Serialize | Preset_Deserialize;
 

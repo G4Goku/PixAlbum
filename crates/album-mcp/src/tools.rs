@@ -47,10 +47,10 @@ pub(crate) struct PhotosArgs {
     /// Filter, e.g. `rating>=3 and flag:pick`. Empty: all photos.
     #[serde(rename = "where")]
     pub filter: Option<String>,
-    /// Comma list of id,name,folder,date,time,rating,flag,label,camera,size,keywords,missing.
-    /// Default id,name,time,rating,flag,label.
+    /// Comma list; default id,name,time,rating,flag,label; also folder,date,camera,size,keywords,
+    /// missing,score,issues,dup.
     pub fields: Option<String>,
-    /// time (default), name, rating or imported; -rating for descending.
+    /// time (default), name, rating, score, imported; -score for descending.
     pub sort: Option<String>,
     /// Rows per page: default 50, max 200.
     pub limit: Option<u32>,

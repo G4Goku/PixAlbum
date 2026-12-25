@@ -26,6 +26,12 @@ pub struct PhotoRow {
     /// Sorted by name.
     pub keywords: Vec<String>,
     pub missing: bool,
+    /// Keep score 0–100; None while not checked yet.
+    pub score: Option<u8>,
+    /// Check issue bits (see `ISSUES`).
+    pub issues: u8,
+    /// The best photo of its burst (itself for the best one); None when alone.
+    pub group: Option<i64>,
 }
 
 /// One page of photos matching a filter, and how many match in all.
@@ -55,9 +61,11 @@ pub fn photo_rows(
                 p.width, p.height, p.orientation, p.missing, \
                 (SELECT group_concat(name, char(9)) FROM \
                    (SELECT k.name FROM photo_keywords pk JOIN keywords k ON k.id = pk.keyword_id \
-                    WHERE pk.photo_id = p.id ORDER BY k.name COLLATE NOCASE)) \
+                    WHERE pk.photo_id = p.id ORDER BY k.name COLLATE NOCASE)), \
+                a.score, a.issues, a.grp \
          FROM photos p JOIN folders fo ON fo.id = p.folder_id \
          LEFT JOIN cameras c ON c.key = p.cam_key \
+         LEFT JOIN analysis a ON a.photo_id = p.id \
          WHERE {} ORDER BY {} LIMIT ? OFFSET ?",
         f.sql,
         order_by(sort, descending)
@@ -87,6 +95,9 @@ pub fn photo_rows(
                     .map(|k| k.split('\t').map(str::to_string).collect())
                     .unwrap_or_default(),
                 missing: r.get(12)?,
+                score: r.get(14)?,
+                issues: r.get::<_, Option<u8>>(15)?.unwrap_or(0),
+                group: r.get(16)?,
             })
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -105,13 +116,23 @@ pub struct LibraryCounts {
     pub missing: u32,
     /// Still without their 2048 px preview.
     pub without_preview: u32,
+    /// Scored by the photo checks, and how many of those have each issue.
+    pub checked: u32,
+    pub soft: u32,
+    pub dark: u32,
+    pub bright: u32,
+    pub noisy: u32,
+    /// Extra shots of bursts (another shot of the moment is better).
+    pub extras: u32,
 }
 
 pub fn library_counts(conn: &Connection) -> Result<LibraryCounts> {
     Ok(conn.query_row(
-        "SELECT COUNT(*), TOTAL(flag = 1), TOTAL(flag = -1), TOTAL(rating > 0), \
-                TOTAL(label IS NOT NULL), TOTAL(missing), TOTAL(preview_state < 3) \
-         FROM photos",
+        "SELECT COUNT(*), TOTAL(p.flag = 1), TOTAL(p.flag = -1), TOTAL(p.rating > 0), \
+                TOTAL(p.label IS NOT NULL), TOTAL(p.missing), TOTAL(p.preview_state < 3), \
+                TOTAL(a.score IS NOT NULL), TOTAL(a.issues & 1 <> 0), TOTAL(a.issues & 2 <> 0), \
+                TOTAL(a.issues & 4 <> 0), TOTAL(a.issues & 8 <> 0), TOTAL(a.issues & 16 <> 0) \
+         FROM photos p LEFT JOIN analysis a ON a.photo_id = p.id AND a.score IS NOT NULL",
         [],
         |r| {
             let n = |i: usize| r.get::<_, f64>(i).map(|v| v as u32);
@@ -123,6 +144,12 @@ pub fn library_counts(conn: &Connection) -> Result<LibraryCounts> {
                 labelled: n(4)?,
                 missing: n(5)?,
                 without_preview: n(6)?,
+                checked: n(7)?,
+                soft: n(8)?,
+                dark: n(9)?,
+                bright: n(10)?,
+                noisy: n(11)?,
+                extras: n(12)?,
             })
         },
     )?)

@@ -1,7 +1,7 @@
 //! The tools' words: reading their arguments and writing short answers (ids like `p0412`,
 //! `a|b|c` tables, one-line summaries).
 
-use album_catalog::{LibraryCounts, PhotoPage, PhotoRow, PhotoSort, format_ms};
+use album_catalog::{FAULTS, ISSUES, LibraryCounts, PhotoPage, PhotoRow, PhotoSort, format_ms};
 use album_jobs::{JobKind, JobProgress, JobState};
 
 pub const DEFAULT_LIMIT: u32 = 50;
@@ -53,9 +53,12 @@ pub enum Field {
     Size,
     Keywords,
     Missing,
+    Score,
+    Issues,
+    Dup,
 }
 
-const FIELDS: [(&str, Field); 12] = [
+const FIELDS: [(&str, Field); 15] = [
     ("id", Field::Id),
     ("name", Field::Name),
     ("folder", Field::Folder),
@@ -68,6 +71,9 @@ const FIELDS: [(&str, Field); 12] = [
     ("size", Field::Size),
     ("keywords", Field::Keywords),
     ("missing", Field::Missing),
+    ("score", Field::Score),
+    ("issues", Field::Issues),
+    ("dup", Field::Dup),
 ];
 
 pub const DEFAULT_FIELDS: [Field; 6] = [
@@ -125,9 +131,10 @@ pub fn parse_sort(text: Option<&str>) -> Result<(PhotoSort, bool), String> {
         "name" => PhotoSort::Name,
         "rating" => PhotoSort::Rating,
         "imported" | "import" => PhotoSort::Imported,
+        "score" => PhotoSort::Score,
         _ => {
             return Err(format!(
-                "Unknown sort `{text}`. Sorts: time, name, rating, imported; - in front for descending."
+                "Unknown sort `{text}`. Sorts: time, name, rating, score, imported; - in front for descending."
             ));
         }
     };
@@ -201,9 +208,26 @@ fn cell(row: &PhotoRow, field: Field) -> String {
         Field::Keywords => row.keywords.join(", "),
         Field::Missing if row.missing => "missing".into(),
         Field::Missing => String::new(),
+        Field::Score => row.score.map(|s| s.to_string()).unwrap_or_default(),
+        Field::Issues => issue_words(row.issues),
+        Field::Dup => match row.group {
+            Some(best) if best == row.id => "best".into(),
+            Some(best) => format!("of {}", photo_id(best)),
+            None => String::new(),
+        },
     };
     // A cell must not break the table.
     text.replace(['|', '\n', '\r'], " ")
+}
+
+/// `soft dark`: the faults by name, without dup (the dup field shows that).
+fn issue_words(issues: u8) -> String {
+    let words: Vec<&str> = ISSUES
+        .iter()
+        .filter(|(bit, _)| issues & bit & FAULTS != 0)
+        .map(|(_, name)| *name)
+        .collect();
+    words.join(" ")
 }
 
 fn flag_name(flag: i8) -> &'static str {
@@ -245,6 +269,9 @@ pub fn status(
             if c.without_preview > 0 {
                 out.push_str(&format!(" · without preview {}", c.without_preview));
             }
+            if c.photos > 0 {
+                out.push_str(&checks_line(c));
+            }
         }
     }
     for job in jobs.iter().filter(|j| j.state == JobState::Running) {
@@ -270,6 +297,23 @@ pub fn status(
         ));
     }
     out
+}
+
+/// `checked 480/500 · soft 12 · dark 3 · extra burst shots 40`; counts of 0 are left out.
+fn checks_line(c: &LibraryCounts) -> String {
+    let mut line = format!("\nchecked {}/{}", c.checked, c.photos);
+    for (n, what) in [
+        (c.soft, "soft"),
+        (c.dark, "dark"),
+        (c.bright, "bright"),
+        (c.noisy, "noisy"),
+        (c.extras, "extra burst shots"),
+    ] {
+        if n > 0 {
+            line.push_str(&format!(" · {what} {n}"));
+        }
+    }
+    line
 }
 
 fn kind_name(kind: JobKind) -> &'static str {

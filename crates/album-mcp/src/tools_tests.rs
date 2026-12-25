@@ -43,6 +43,7 @@ async fn status_with_and_without_a_project() {
     insta::assert_snapshot!(text, @r"
     PixAlbum x.y.z · project Wedding
     photos 5 · picks 1 · rejects 1 · rated 2 · labelled 1 · without preview 5
+    checked 0/5
     job previews running 2/5: Making previews
     ");
     assert!(tokens(&text) <= 150);
@@ -123,7 +124,7 @@ async fn photos_explain_bad_arguments() {
     .unwrap_err();
     assert!(filter.starts_with("Filter:"), "{filter}");
     let field = bad(PhotosArgs {
-        fields: Some("score".into()),
+        fields: Some("faces".into()),
         ..PhotosArgs::default()
     })
     .await

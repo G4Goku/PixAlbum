@@ -117,3 +117,22 @@ fn soft_photos_are_flagged_against_the_shoot_and_score_lower() {
     assert!(soft.score < clean.score);
     assert!(changed.iter().all(|(_, v)| v.score.is_some()));
 }
+
+#[test]
+fn the_catalog_names_the_same_issue_bits() {
+    use album_catalog::{FAULTS, ISSUES};
+    use album_imaging::judge::{BRIGHT, DARK, NOISY};
+    let bit = |name: &str| ISSUES.iter().find(|(_, n)| *n == name).unwrap().0;
+    assert_eq!(
+        [
+            bit("soft"),
+            bit("dark"),
+            bit("bright"),
+            bit("noisy"),
+            bit("dup")
+        ],
+        [SOFT, DARK, BRIGHT, NOISY, DUP]
+    );
+    assert_eq!(FAULTS, SOFT | DARK | BRIGHT | NOISY);
+    assert_eq!(album_catalog::DUP, DUP);
+}

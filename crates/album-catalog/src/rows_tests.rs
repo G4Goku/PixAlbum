@@ -68,7 +68,42 @@ fn counts_the_library() {
             labelled: 2,
             missing: 1,
             without_preview: 4,
+            ..LibraryCounts::default()
         }
+    );
+}
+
+#[test]
+fn rows_and_counts_carry_the_photo_checks() {
+    let catalog = crate::test_photos::checked();
+    let conn = catalog.conn();
+    let page = photo_rows(conn, "", PhotoSort::Time, false, 0, 10).unwrap();
+    let checks: Vec<_> = page
+        .rows
+        .iter()
+        .map(|r| (r.name.as_str(), r.score, r.issues, r.group))
+        .collect();
+    let best = page.rows[0].id;
+    assert_eq!(
+        checks,
+        [
+            ("IMG_0401.jpg", Some(88), 0, Some(best)),
+            ("IMG_0402.jpg", Some(40), 17, Some(best)),
+            ("DSC_1000.jpg", Some(30), 2, None),
+            ("DSC_1001.jpg", None, 0, None),
+        ]
+    );
+    let counts = library_counts(conn).unwrap();
+    assert_eq!(
+        (
+            counts.checked,
+            counts.soft,
+            counts.dark,
+            counts.bright,
+            counts.noisy,
+            counts.extras
+        ),
+        (3, 1, 1, 0, 0, 1)
     );
 }
 

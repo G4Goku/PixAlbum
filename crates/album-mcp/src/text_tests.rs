@@ -15,7 +15,36 @@ fn row(id: i64, name: &str) -> PhotoRow {
         height: 4000,
         keywords: vec!["Bride".into(), "Ring".into()],
         missing: false,
+        score: None,
+        issues: 0,
+        group: None,
     }
+}
+
+#[test]
+fn check_fields_name_issues_and_bursts() {
+    let mut best = row(12, "a.jpg");
+    (best.score, best.group) = (Some(88), Some(12));
+    let mut extra = row(13, "b.jpg");
+    (extra.score, extra.issues, extra.group) = (Some(40), 1 | 2 | 16, Some(12));
+    let unchecked = row(14, "c.jpg");
+    let page = PhotoPage {
+        rows: vec![best, extra, unchecked],
+        total: 3,
+    };
+    let fields = parse_fields(Some("id,score,issues,dup")).unwrap();
+    insta::assert_snapshot!(table(&page, &fields, 0), @r"
+    id|score|issues|dup
+    p0012|88||best
+    p0013|40|soft dark|of p0012
+    p0014|||
+    1-3 of 3
+    ");
+    assert_eq!(
+        parse_sort(Some("-score")).unwrap(),
+        (PhotoSort::Score, true)
+    );
+    assert!(parse_sort(Some("sharpness")).unwrap_err().contains("score"));
 }
 
 #[test]
@@ -35,9 +64,9 @@ fn fields_sorts_and_cursors() {
         parse_fields(Some("ID|name, Size size")).unwrap(),
         [Field::Id, Field::Name, Field::Size]
     );
-    let err = parse_fields(Some("id,score")).unwrap_err();
+    let err = parse_fields(Some("id,faces")).unwrap_err();
     assert!(
-        err.starts_with("Unknown field `score`. Fields: id, name"),
+        err.starts_with("Unknown field `faces`. Fields: id, name"),
         "{err}"
     );
 
@@ -50,7 +79,7 @@ fn fields_sorts_and_cursors() {
         parse_sort(Some("Imported")).unwrap(),
         (PhotoSort::Imported, false)
     );
-    assert!(parse_sort(Some("score")).is_err());
+    assert!(parse_sort(Some("faces")).is_err());
 
     assert_eq!(parse_cursor(None).unwrap(), 0);
     assert_eq!(parse_cursor(Some("c50")).unwrap(), 50);
@@ -128,6 +157,11 @@ fn status_summarises_in_a_few_lines() {
         labelled: 12,
         missing: 6,
         without_preview: 400,
+        checked: 1631,
+        soft: 12,
+        dark: 3,
+        extras: 40,
+        ..LibraryCounts::default()
     };
     let job = |id, state, done, message: &str| JobProgress {
         id,
@@ -144,6 +178,7 @@ fn status_summarises_in_a_few_lines() {
     insta::assert_snapshot!(status("0.1.0", Some(("Wedding", &counts)), &jobs), @r"
     PixAlbum 0.1.0 · project Wedding
     photos 2031 · picks 120 · rejects 45 · rated 300 · labelled 12 · missing 6 (find them in the app) · without preview 400
+    checked 1631/2031 · soft 12 · dark 3 · extra burst shots 40
     job previews running 1631/2031: Making previews
     last job previews done: Previews ready for 46 photos
     ");
