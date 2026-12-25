@@ -3015,6 +3015,7 @@ dependencies = [
  "album-core",
  "album-doc",
  "album-export",
+ "album-imaging",
  "album-jobs",
  "album-library",
  "album-mcp",
@@ -3029,6 +3030,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "tauri-specta",
+ "tempfile",
  "tracing",
 ]
 

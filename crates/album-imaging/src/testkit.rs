@@ -8,7 +8,8 @@ use exif::{Field, In, Rational, Tag, Value};
 use image::ExtendedColorType;
 use image::codecs::jpeg::JpegEncoder;
 
-const XMP_HEADER: &[u8] = b"http://ns.adobe.com/xap/1.0/\0";
+use crate::embed::insert_segment;
+pub use crate::embed::{with_xmp, xmp_packet};
 
 /// A gradient JPEG; different seeds give different bytes (and fingerprints).
 pub fn jpeg(width: u32, height: u32, seed: u8) -> Vec<u8> {
@@ -107,46 +108,4 @@ pub fn with_exif(jpeg: &[u8], spec: &ExifSpec) -> Vec<u8> {
     let mut payload = b"Exif\0\0".to_vec();
     payload.extend(tiff.into_inner());
     insert_segment(jpeg, 0xE1, &payload)
-}
-
-/// Inserts an XMP APP1 segment right after the JPEG's start marker.
-pub fn with_xmp(jpeg: &[u8], packet: &str) -> Vec<u8> {
-    let mut payload = XMP_HEADER.to_vec();
-    payload.extend_from_slice(packet.as_bytes());
-    insert_segment(jpeg, 0xE1, &payload)
-}
-
-/// A minimal XMP packet as Lightroom writes it (properties as attributes, keywords in dc:subject).
-pub fn xmp_packet(rating: Option<i8>, label: Option<&str>, keywords: &[&str]) -> String {
-    let mut attrs = String::new();
-    if let Some(r) = rating {
-        attrs.push_str(&format!(" xmp:Rating=\"{r}\""));
-    }
-    if let Some(l) = label {
-        attrs.push_str(&format!(" xmp:Label=\"{l}\""));
-    }
-    let subject = if keywords.is_empty() {
-        String::new()
-    } else {
-        let items: String = keywords
-            .iter()
-            .map(|k| format!("<rdf:li>{}</rdf:li>", quick_xml::escape::escape(*k)))
-            .collect();
-        format!("<dc:subject><rdf:Bag>{items}</rdf:Bag></dc:subject>")
-    };
-    format!(
-        r#"<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:dc="http://purl.org/dc/elements/1.1/"{attrs}>{subject}</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>"#
-    )
-}
-
-fn insert_segment(jpeg: &[u8], marker: u8, payload: &[u8]) -> Vec<u8> {
-    assert!(jpeg.starts_with(&[0xFF, 0xD8]), "not a JPEG");
-    let len = u16::try_from(payload.len() + 2).expect("segment payload too large");
-    let mut out = Vec::with_capacity(jpeg.len() + payload.len() + 4);
-    out.extend_from_slice(&jpeg[..2]);
-    out.extend_from_slice(&[0xFF, marker]);
-    out.extend_from_slice(&len.to_be_bytes());
-    out.extend_from_slice(payload);
-    out.extend_from_slice(&jpeg[2..]);
-    out
 }

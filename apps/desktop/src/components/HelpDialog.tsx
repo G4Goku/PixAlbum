@@ -11,8 +11,9 @@ export function HelpDialog({ info, onOpenLogs }: { info: AppInfo | null; onOpenL
   const setOpen = useUi((s) => s.setHelpOpen);
   return (
     <Dialog open={open} onClose={() => setOpen(false)} title="Help" width="w-[min(46rem,94vw)]">
-      <div
-        // Focused on open, so the arrow keys and PageDown scroll it at once.
+      <section
+        aria-label="Help"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must take the focus so keyboard users can scroll it; focused on open, the arrows and PageDown work at once.
         tabIndex={0}
         data-autofocus
         className="flex max-h-[72vh] flex-col gap-7 overflow-y-auto px-5 py-5 text-sm focus:outline-none"
@@ -37,6 +38,10 @@ export function HelpDialog({ info, onOpenLogs }: { info: AppInfo | null; onOpenL
               then export print-ready files at full quality.
             </li>
           </ol>
+          <p className="mt-2 text-dim text-xs">
+            To look around first, choose "Try the sample project" in the Library: 40 generated
+            photos and an album made by Auto Build.
+          </p>
         </Section>
 
         <Section title="Designing with Claude Code">
@@ -85,7 +90,7 @@ export function HelpDialog({ info, onOpenLogs }: { info: AppInfo | null; onOpenL
             </li>
           </ul>
         </Section>
-      </div>
+      </section>
     </Dialog>
   );
 }

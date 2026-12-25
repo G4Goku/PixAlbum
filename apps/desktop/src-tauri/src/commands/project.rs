@@ -1,7 +1,7 @@
 //! Project commands: create, open, close, and the recent-projects list.
 //! They run off the main thread (`async`) so a slow disk never freezes the window.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use album_catalog::{Project, ProjectInfo, RecentProject, looks_cloud_synced};
 use album_core::{Error, IpcError};
@@ -77,16 +77,26 @@ pub async fn project_forget(state: State<'_, AppState>, path: String) -> Result<
 /// Documents is synced by OneDrive or similar (sync clients can corrupt an open database).
 #[tauri::command]
 pub async fn project_default_parent(app: AppHandle) -> Result<String, IpcError> {
+    Ok(default_parent(&app)?.to_string_lossy().into_owned())
+}
+
+/// The folder projects go in by default: `Documents\PixAlbum`, or `<home>\PixAlbum` when
+/// Documents is cloud-synced.
+pub(crate) fn default_parent(app: &AppHandle) -> Result<PathBuf, Error> {
     let paths = app.path();
     let docs = paths.document_dir().ok().filter(|d| !looks_cloud_synced(d));
     let base = match docs {
         Some(docs) => docs,
         None => paths.home_dir().map_err(Error::internal)?,
     };
-    Ok(base.join(APP_TITLE).to_string_lossy().into_owned())
+    Ok(base.join(APP_TITLE))
 }
 
-fn activate(app: &AppHandle, state: &AppState, project: Project) -> Result<ProjectInfo, Error> {
+pub(crate) fn activate(
+    app: &AppHandle,
+    state: &AppState,
+    project: Project,
+) -> Result<ProjectInfo, Error> {
     let info = project.info()?;
     if let Err(err) = state.recent().touch(project.name(), project.root()) {
         // The project is open either way; a stale recent list is not worth failing over.

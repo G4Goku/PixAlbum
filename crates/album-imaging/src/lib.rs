@@ -3,11 +3,13 @@
 //!
 //! Everything here reads files; nothing writes to a photo or its folder.
 
+pub mod embed;
 mod exif_info;
 mod fingerprint;
 mod format;
 mod jpeg;
 mod render;
+pub mod sample;
 mod scan;
 #[cfg(any(test, feature = "testkit"))]
 pub mod testkit;

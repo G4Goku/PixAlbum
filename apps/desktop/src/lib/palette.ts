@@ -23,6 +23,7 @@ export interface PaletteActions {
   goTo: (page: PageId) => void;
   openSettings: () => void;
   openHelp: () => void;
+  openSample: () => void;
   openLogFolder: () => void;
   newProject: () => void;
   openProject: () => void;
@@ -55,6 +56,13 @@ export function buildPaletteCommands(actions: PaletteActions): PaletteCommand[] 
       shortcut: "Mod+O",
       keywords: ["pxa", "folder"],
       run: actions.openProject,
+    },
+    {
+      id: "project.sample",
+      group: "Project",
+      label: "Open sample project",
+      keywords: ["demo", "example", "try"],
+      run: actions.openSample,
     },
     ...actions.recent
       .filter((r) => r.name !== actions.projectName)

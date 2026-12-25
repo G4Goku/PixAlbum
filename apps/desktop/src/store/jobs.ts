@@ -28,6 +28,26 @@ export const useJobs = create<JobsState>()((set) => ({
   },
 }));
 
+/** Resolves with job `id` once it has ended (done, failed or cancelled). */
+export function waitForJob(id: number): Promise<JobProgress> {
+  return new Promise((resolve) => {
+    const ended = (jobs: JobProgress[]) =>
+      jobs.find((j) => j.id === id && j.state !== "running") ?? null;
+    const now = ended(useJobs.getState().jobs);
+    if (now) {
+      resolve(now);
+      return;
+    }
+    const stop = useJobs.subscribe((s) => {
+      const job = ended(s.jobs);
+      if (job) {
+        stop();
+        resolve(job);
+      }
+    });
+  });
+}
+
 /** Follows job progress events and loads the jobs already running. Returns the unsubscribe. */
 export async function followJobs(): Promise<() => void> {
   if (!inApp) return () => {};

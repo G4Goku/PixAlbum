@@ -30,6 +30,7 @@ import { followLibrary, followPreviews, useLibrary } from "./store/library";
 import { followMarks, useMarks } from "./store/marks";
 import { usePhotos } from "./store/photos";
 import { useProject } from "./store/project";
+import { useSample } from "./store/sample";
 import { useUi } from "./store/ui";
 
 export function App() {
@@ -181,6 +182,7 @@ export function App() {
       goTo,
       openSettings: () => setSettingsOpen(true),
       openHelp: () => useUi.getState().setHelpOpen(true),
+      openSample: toLibrary(() => void useSample.getState().open()),
       openLogFolder: openLogs,
       newProject: toLibrary(() => projects.setNewDialogOpen(true)),
       openProject: toLibrary(() => void projects.pickAndOpen()),

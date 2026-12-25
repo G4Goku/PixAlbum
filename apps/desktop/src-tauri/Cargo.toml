@@ -19,6 +19,7 @@ tauri-build.workspace = true
 album-catalog.workspace = true
 album-doc.workspace = true
 album-export.workspace = true
+album-imaging.workspace = true
 album-library.workspace = true
 album-mcp.workspace = true
 album-render.workspace = true
@@ -35,6 +36,9 @@ tauri-plugin-opener.workspace = true
 tauri-plugin-single-instance.workspace = true
 tauri-specta.workspace = true
 tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true

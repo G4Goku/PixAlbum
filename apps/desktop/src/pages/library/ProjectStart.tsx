@@ -3,6 +3,7 @@ import { BookImage, FolderClosed, X } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader";
 import { formatOpened } from "../../lib/time";
 import { useProject } from "../../store/project";
+import { useSample } from "../../store/sample";
 
 /** The Library page with no project open: start a new one, open one, or pick a recent one. */
 export function ProjectStart() {
@@ -11,6 +12,9 @@ export function ProjectStart() {
   const error = useProject((s) => s.error);
   const setNewDialogOpen = useProject((s) => s.setNewDialogOpen);
   const pickAndOpen = useProject((s) => s.pickAndOpen);
+  const sampleStep = useSample((s) => s.step);
+  const openSample = useSample((s) => s.open);
+  const blocked = busy || sampleStep !== null;
 
   return (
     <section aria-labelledby="page-title" className="flex h-full flex-col">
@@ -30,7 +34,7 @@ export function ProjectStart() {
             <button
               type="button"
               onClick={() => setNewDialogOpen(true)}
-              disabled={busy}
+              disabled={blocked}
               className="rounded-lg bg-gold px-4 py-2 font-medium text-canvas text-sm hover:bg-sunbeam disabled:opacity-45"
             >
               New project
@@ -38,12 +42,25 @@ export function ProjectStart() {
             <button
               type="button"
               onClick={() => void pickAndOpen()}
-              disabled={busy}
+              disabled={blocked}
               className="rounded-lg border border-line px-4 py-2 text-mist text-sm hover:bg-line/50 hover:text-ink disabled:opacity-45"
             >
               Open project
             </button>
+            <button
+              type="button"
+              onClick={() => void openSample()}
+              disabled={blocked}
+              className="rounded-lg px-3 py-2 text-mist text-sm underline-offset-4 hover:text-ink hover:underline disabled:opacity-45"
+            >
+              Try the sample project
+            </button>
           </div>
+          <p className="mt-3 text-dim text-xs" aria-live="polite">
+            {sampleStep
+              ? `${sampleStep}…`
+              : "The sample: 40 generated photos and an Auto-Built album, in your PixAlbum folder."}
+          </p>
           {error && (
             <p role="alert" className="mt-4 text-ember text-sm">
               {error}
@@ -51,7 +68,7 @@ export function ProjectStart() {
           )}
         </div>
 
-        {recent.length > 0 && <RecentList items={recent} disabled={busy} />}
+        {recent.length > 0 && <RecentList items={recent} disabled={blocked} />}
       </div>
     </section>
   );

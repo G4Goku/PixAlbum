@@ -30,6 +30,10 @@ export const commands = {
 	 * Documents is synced by OneDrive or similar (sync clients can corrupt an open database).
 	 */
 	projectDefaultParent: (options?: InvokeOptions) => __TAURI_INVOKE<string>("project_default_parent", undefined, options),
+	/** Opens the sample project, making it (photos and project) the first time. */
+	sampleProjectOpen: (options?: InvokeOptions) => __TAURI_INVOKE<SampleProject>("sample_project_open", undefined, options),
+	/** Makes the sample's album from every photo and opens it: one step to undo. */
+	sampleAlbumBuild: (options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("sample_album_build", undefined, options),
 	/** Running jobs and the most recent finished ones, oldest first. */
 	jobsList: (options?: InvokeOptions) => __TAURI_INVOKE<JobProgress[]>("jobs_list", undefined, options),
 	/** Asks a running job to stop. Returns false if it had already ended. */
@@ -1202,6 +1206,15 @@ export type Rect = {
 	y: number | null,
 	w: number | null,
 	h: number | null,
+};
+
+/**  The sample project, opened. */
+export type SampleProject = {
+	project: ProjectInfo,
+	/**  The folder of generated photos, to import. */
+	photos: string,
+	/**  True when just made: import the photos, then `sample_album_build`. */
+	fresh: boolean,
 };
 
 export type Settings = Settings_Serialize | Settings_Deserialize;

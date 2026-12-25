@@ -18,6 +18,7 @@ describe("help", () => {
       goTo: fn,
       openSettings: fn,
       openHelp: fn,
+      openSample: fn,
       openLogFolder: fn,
       newProject: fn,
       openProject: fn,

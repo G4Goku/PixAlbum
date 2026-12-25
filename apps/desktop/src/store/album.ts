@@ -84,6 +84,8 @@ interface AlbumState {
   applySaved: (id: string, revision: number, problem: string | null) => void;
   /** Claude Code changed an album, or opened one to change it: show it and say what it did. */
   applyClaude: (view: AlbumView, opened: boolean) => void;
+  /** An album the app made by itself (the sample's): open it and say `note`. */
+  adopt: (view: AlbumView, note: string) => void;
   /** Another project opened or the project closed. */
   reset: () => void;
 }
@@ -368,6 +370,12 @@ export const useAlbum = create<AlbumState>()((set, get) => {
         saveProblem: null,
         savedRevision: { ...s.savedRevision, [id]: Math.max(revision, s.savedRevision[id] ?? -1) },
       }));
+    },
+
+    adopt: (view, note) => {
+      opened(view);
+      void refreshList();
+      say(note);
     },
 
     applyClaude: (view, wasOpened) => {
