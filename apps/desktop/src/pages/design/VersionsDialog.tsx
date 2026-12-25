@@ -48,7 +48,7 @@ export function VersionsDialog() {
             onChange={(e) => setLabel(e.target.value)}
             maxLength={80}
             placeholder="Sent to the couple for review"
-            className="w-full rounded-lg border border-line bg-canvas/60 px-3 py-2 text-ink text-sm placeholder:text-dim/70"
+            className="w-full rounded-lg border border-line bg-canvas/60 px-3 py-2 text-ink text-sm placeholder:text-dim"
           />
         </label>
         <button

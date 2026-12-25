@@ -67,3 +67,23 @@ export function frameFor(photoId: number, aspect: number, at: Pt, pages: readonl
   const frame = newElement("frame", { x: at.x - w / 2, y: at.y - h / 2, w, h }) as PhotoElement;
   return withPhoto(frame, photoId);
 }
+
+/**
+ * The tile the arrow keys move to in a grid of `count` tiles, `columns` wide, from tile `at`:
+ * Left/Right by one, Up/Down by a row, Home/End to the ends; it stops at the edges. Null for
+ * any other key.
+ */
+export function nextTile(key: string, at: number, count: number, columns: number): number | null {
+  const last = count - 1;
+  const step: Record<string, number> = {
+    ArrowLeft: at - 1,
+    ArrowRight: at + 1,
+    ArrowUp: at - columns,
+    ArrowDown: at + columns,
+    Home: 0,
+    End: last,
+  };
+  const to = step[key];
+  if (to === undefined) return null;
+  return to < 0 || to > last ? at : to;
+}

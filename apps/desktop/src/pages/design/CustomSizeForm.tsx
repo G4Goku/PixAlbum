@@ -4,7 +4,7 @@ import { BINDING_NAMES, type CustomSize, checkCustomSize, customPreset } from ".
 import { useAlbum } from "../../store/album";
 
 const field =
-  "mt-1 w-full rounded-lg border border-line bg-canvas/60 px-3 py-1.5 text-ink text-sm placeholder:text-dim/70";
+  "mt-1 w-full rounded-lg border border-line bg-canvas/60 px-3 py-1.5 text-ink text-sm placeholder:text-dim";
 
 /** A page size of the user's own, saved for later albums too. */
 export function CustomSizeForm({

@@ -63,7 +63,7 @@ export function NewProjectDialog() {
               maxLength={80}
               placeholder="Meera & Arjun wedding"
               spellCheck={false}
-              className="mt-1.5 w-full rounded-lg border border-line bg-canvas/60 px-3 py-2 text-ink text-sm outline-offset-0 placeholder:text-dim/70"
+              className="mt-1.5 w-full rounded-lg border border-line bg-canvas/60 px-3 py-2 text-ink text-sm outline-offset-0 placeholder:text-dim"
             />
           </label>
 

@@ -32,7 +32,7 @@ export function WizardEvent({
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Wedding, birthday, baptism…"
           spellCheck={false}
-          className="w-full rounded-lg border border-line bg-canvas/60 py-2 pr-3 pl-9 text-ink text-sm placeholder:text-dim/70"
+          className="w-full rounded-lg border border-line bg-canvas/60 py-2 pr-3 pl-9 text-ink text-sm placeholder:text-dim"
         />
       </label>
       {groups.length === 0 && (

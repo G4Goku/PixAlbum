@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 
 /// Keep the splash up at least this long so it never just flashes.
-const MIN_VISIBLE: Duration = Duration::from_millis(900);
+const MIN_VISIBLE: Duration = Duration::from_millis(500);
 /// Show the main window anyway if the UI never reports ready.
 const FALLBACK: Duration = Duration::from_secs(15);
 /// Time for the progress bar to reach 100 % before the splash closes.
@@ -55,6 +55,7 @@ pub fn finish(app: &AppHandle) {
         return;
     }
     progress(app, 1.0, "Ready");
+    tracing::info!(target: "perf", "UI ready after {} ms", state.shown_at.elapsed().as_millis());
     let wait = MIN_VISIBLE.saturating_sub(state.shown_at.elapsed()) + FINISH_ANIMATION;
     let app = app.clone();
     std::thread::spawn(move || {

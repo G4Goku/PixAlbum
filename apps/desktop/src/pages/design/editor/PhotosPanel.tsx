@@ -1,6 +1,6 @@
 import type { Album_Serialize as Album } from "@pixalbum/bindings";
-import { type PointerEvent, useMemo, useRef, useState } from "react";
-import { usage } from "../../../lib/editor/photos";
+import { type KeyboardEvent, type PointerEvent, useMemo, useRef, useState } from "react";
+import { nextTile, usage } from "../../../lib/editor/photos";
 import { pxaUrl } from "../../../lib/pxa";
 import { placePhoto, selectedFrame } from "../../../store/framePhotos";
 import { startPhotoDrag } from "../../../store/photoDrag";
@@ -22,11 +22,13 @@ const EMPTY: Record<Show, string> = {
 
 /** Pointer travel before a press on a photo becomes a drag, in CSS pixels. */
 const DRAG_PX = 4;
+/** Tiles in a row of the list (its `grid-cols-2`). */
+const COLUMNS = 2;
 
 /**
  * The project's photos beside the canvas, picks first. Drag one onto a frame to fill it, or
  * onto empty space for a new frame; click one to fill the selected frame. Each shows how many
- * times the album uses it.
+ * times the album uses it. The list is one Tab stop; the arrow keys move between photos.
  */
 export function PhotosPanel({ album }: { album: Album }) {
   const ids = usePhotoList((s) => s.ids);
@@ -34,6 +36,7 @@ export function PhotosPanel({ album }: { album: Album }) {
   const version = usePhotoList((s) => s.version);
   const error = usePhotoList((s) => s.error);
   const [show, setShow] = useState<Show>("all");
+  const [active, setActive] = useState<number | null>(null);
   const used = useMemo(() => usage(album.spreads), [album.spreads]);
 
   const lists = useMemo(() => {
@@ -47,6 +50,19 @@ export function PhotosPanel({ album }: { album: Album }) {
     };
   }, [ids, flag, used]);
   const list = lists[show];
+  const tabStop = active !== null && list.includes(active) ? active : list[0];
+
+  // Arrow keys move the focus between photos; the editor's nudging waits meanwhile.
+  const onKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
+    const tiles = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("button")];
+    const at = tiles.indexOf(document.activeElement as HTMLButtonElement);
+    if (at < 0) return;
+    const to = nextTile(e.key, at, tiles.length, COLUMNS);
+    if (to === null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    tiles[to]?.focus();
+  };
 
   return (
     <>
@@ -72,7 +88,11 @@ export function PhotosPanel({ album }: { album: Album }) {
       ) : list.length === 0 ? (
         <p className="px-3 pt-4 text-dim text-xs">{EMPTY[show]}</p>
       ) : (
-        <ul className="mt-2 grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-1.5 overflow-y-auto px-3 pb-3">
+        <ul
+          aria-label="Photos"
+          onKeyDown={onKeyDown}
+          className="mt-2 grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-1.5 overflow-y-auto px-3 pb-3"
+        >
           {list.map((id) => (
             <PhotoThumb
               key={id}
@@ -81,6 +101,8 @@ export function PhotosPanel({ album }: { album: Album }) {
               uses={used.get(id) ?? 0}
               pick={flag.get(id) === 1}
               reject={flag.get(id) === -1}
+              tabbable={id === tabStop}
+              onFocus={() => setActive(id)}
             />
           ))}
         </ul>
@@ -95,12 +117,17 @@ function PhotoThumb({
   uses,
   pick,
   reject,
+  tabbable,
+  onFocus,
 }: {
   id: number;
   src: string;
   uses: number;
   pick: boolean;
   reject: boolean;
+  /** The list's one Tab stop. */
+  tabbable: boolean;
+  onFocus: () => void;
 }) {
   const press = useRef<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
@@ -135,10 +162,13 @@ function PhotoThumb({
           press.current = null;
         }}
         onClick={place}
+        onFocus={onFocus}
+        tabIndex={tabbable ? 0 : -1}
         title={`Drag onto the spread, or click to put it in the selected frame${
           reject ? " (rejected)" : ""
         }`}
-        className={`relative block aspect-square w-full touch-none overflow-hidden rounded-md bg-panel ${
+        // The ring is drawn inside: the tile's content-visibility clips anything outside it.
+        className={`relative block aspect-square w-full touch-none overflow-hidden rounded-md bg-panel focus-visible:outline-offset-[-2px] ${
           reject ? "opacity-40" : ""
         }`}
       >

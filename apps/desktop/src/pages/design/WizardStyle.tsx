@@ -23,7 +23,7 @@ export function WizardStyle({
           maxLength={120}
           placeholder={albumName({ ...draft, name: "" }, events)}
           spellCheck={false}
-          className="mt-1.5 w-full rounded-lg border border-line bg-canvas/60 px-3 py-2 text-ink text-sm placeholder:text-dim/80"
+          className="mt-1.5 w-full rounded-lg border border-line bg-canvas/60 px-3 py-2 text-ink text-sm placeholder:text-dim"
         />
       </label>
       <fieldset>

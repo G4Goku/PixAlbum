@@ -27,7 +27,7 @@ const PACING: { value: Pacing | "auto"; label: string; title: string }[] = [
 ];
 
 const input =
-  "w-full min-w-0 rounded-lg border border-line bg-canvas/60 px-3 py-1.5 text-ink text-sm placeholder:text-dim/80";
+  "w-full min-w-0 rounded-lg border border-line bg-canvas/60 px-3 py-1.5 text-ink text-sm placeholder:text-dim";
 
 /** The Auto Build choices: which photos, the blueprint and pacing, and the title spread. */
 export function AutoBuildForm() {
@@ -58,6 +58,7 @@ export function AutoBuildForm() {
       <Section title="Layout">
         <Field label="Blueprint">
           <select
+            aria-label="Blueprint"
             value={form.blueprint ?? ""}
             onChange={(e) => change({ blueprint: e.target.value || null, fields: {} })}
             className={input}
@@ -79,6 +80,7 @@ export function AutoBuildForm() {
         <Field label="Spreads">
           <div className="flex items-center gap-3">
             <input
+              aria-label="Spreads"
               type="number"
               min={1}
               max={MAX_BUILD_SPREADS}
@@ -87,7 +89,7 @@ export function AutoBuildForm() {
                 change({ spreads: e.target.value === "" ? null : e.target.valueAsNumber })
               }
               placeholder="Auto"
-              className="w-20 rounded-lg border border-line bg-canvas/60 px-3 py-1.5 text-ink text-sm tabular-nums placeholder:text-dim/80"
+              className="w-20 rounded-lg border border-line bg-canvas/60 px-3 py-1.5 text-ink text-sm tabular-nums placeholder:text-dim"
             />
             <span className="text-dim text-xs">Empty follows the pacing.</span>
           </div>
@@ -109,6 +111,7 @@ export function AutoBuildForm() {
             {titleFields(blueprint).map((f) => (
               <Field key={f.key} label={f.label}>
                 <input
+                  aria-label={f.label}
                   value={form.fields[f.key] ?? ""}
                   onChange={(e) => change({ fields: { ...form.fields, [f.key]: e.target.value } })}
                   maxLength={60}
@@ -123,6 +126,7 @@ export function AutoBuildForm() {
             )}
             <Field label="Under it">
               <input
+                aria-label="Under it"
                 value={form.subtitle ?? firstDay ?? ""}
                 onChange={(e) => change({ subtitle: e.target.value })}
                 maxLength={80}

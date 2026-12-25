@@ -33,7 +33,20 @@ Done when: the owner designs and exports a real album with the installed app. Si
   - For 12.4: clicking plain text in a dialog focuses the `<dialog>` and draws the gold focus ring round it.
 - [x] 3 Sample project
   - Result: `album_imaging::sample` paints 40 photos (a sky, a sun or moon, three hill layers; four chapter palettes: morning peach, ceremony gold, family teal, evening violet; every fifth a portrait; 3000 × 2000, 23 MB in all) with EXIF times on 14 June 2026 in four groups, the camera "PixAlbum Sample", and XMP keywords (family, couple, decor), stars on 13 and green labels on 6. The metadata writers moved from `testkit` to `embed.rs`. The app's `sample_project_open` writes them (on up to 8 threads, each through a `.tmp` file) into `<PixAlbum folder>/Sample project/photos`, makes `Sample.pxa` and opens it; the UI imports them, waits for the job and calls `sample_album_build` (Sample wedding: 12 × 12 in, Royal Heritage, Auto Build from every photo, one undo step), then opens Design. A sample already there is only opened. "Try the sample project" on the Library's start screen, "Open sample project" in the palette, a line in Help. `examples/sample_shoot` writes the shoot and a contact sheet for judging the art. Checked in the dev app (`PIXALBUM_SAMPLE_DIR`, debug builds only): 40 photos imported, 9 spreads, preflight 0 errors and 1 PPI warning, Ctrl+Z undid the build, a second open made nothing new, MCP `status` read 40 photos; app data restored.
-- [ ] 4 Performance and accessibility pass
+- [x] 4 Performance and accessibility pass
+  - Result: measured on the 0.2.0 release exe started directly (not installed), on a 500 × 24 MP stand-in shoot (`make_bench_shoot`, imported with `import_bench`), with the album built and exported over MCP:
+
+    | Measure | Target | Result |
+    |---|---|---|
+    | Start to main window | < 2 s | 2.06 s warm, 2.32 s first run, before the fix; after it 1.36–1.46 s warm, 1.88 s first run |
+    | Project open | instant | 0.7 s from starting the click helper, most of it the helper itself; 1 ms in the reopen bench |
+    | Previews | – | 500 in 28.1 s, the first after 0.68 s |
+    | Grid scroll at 3,000 px/s | 60 fps | 142 fps, 0 of 265 frames late |
+    | Canvas drag, 30 photos | 60 fps | 142 fps at fit, 139 fps at 200 % (1 and 3 late) |
+    | Auto Build | – | 500 photos to 30 spreads of 12 × 36 in, 349 ms over MCP |
+    | Export, 30 spreads of 12 × 36 in, 300 dpi JPEG | – | 48.5 s (1.6 s a spread) |
+
+    The start-up time was the splash's floor (900 ms on screen + the 350 ms bar), not work: the log's new `perf: UI ready after N ms` reads 47–77 ms. The floor is now 500 ms. Accessibility (a code scan and Tab walks through the Library, editor, Export, Settings): focus is visible, icon-only buttons are labelled, reduced motion is handled in `theme.css`. Fixed: the editor's Photos panel was one Tab stop per photo (500) with the ring clipped by `content-visibility`; it is now one stop with an inset ring, the arrow keys move between photos (`nextTile`) without nudging the selection. Clicking text in a dialog no longer rings the dialog. Placeholders use `text-dim` (6.1:1, was 3.3–3.9:1). The Auto Build form's select and inputs have names. All checked in the release build.
 - [ ] 5 Install and walkthrough
 
 ## Notes
