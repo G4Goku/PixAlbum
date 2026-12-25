@@ -19,6 +19,7 @@ function actions(over: Partial<AlbumActions> = {}): AlbumActions {
     duplicate: vi.fn(),
     remove: vi.fn(),
     versions: vi.fn(),
+    copySize: vi.fn(),
     autoBuild: vi.fn(),
     rebuild: false,
     closeAlbum: vi.fn(),
@@ -44,6 +45,7 @@ describe("Album palette commands", () => {
       "Add spread",
       "Auto Build album…",
       "Show versions",
+      "Copy album at another size…",
       "Close Wedding",
       "New album",
       "Open Reception",
@@ -59,6 +61,15 @@ describe("Album palette commands", () => {
       ?.run();
     expect(a.autoBuild).toHaveBeenCalled();
     expect(labels(actions({ open, autoBuild: null })).some((l) => l.includes("Build"))).toBe(false);
+  });
+
+  it("offers a copy at another size only with an album open", () => {
+    const a = actions({ open: { id: "a1", name: "Wedding" } });
+    buildAlbumCommands(a)
+      .find((c) => c.id === "album.copy.size")
+      ?.run();
+    expect(a.copySize).toHaveBeenCalled();
+    expect(labels(actions())).not.toContain("Copy album at another size…");
   });
 
   it("offers duplicate and delete only with a selection", () => {

@@ -2,12 +2,14 @@ import type { Preset_Serialize as Preset } from "@pixalbum/bindings";
 import { describe, expect, it } from "vitest";
 import {
   checkCustomSize,
+  copyName,
   customPreset,
   dropTarget,
   groupPresets,
   insertPosition,
   moveChanges,
   pageSize,
+  sameSize,
   selectRange,
   sizeText,
   spreadAspect,
@@ -40,6 +42,20 @@ const sheet: Preset = {
   binding: "sheet",
   page: { w: 457.2, h: 304.8 },
 };
+
+describe("copies at another size", () => {
+  it("knows the album's own size, whatever the preset's id or binding", () => {
+    expect(sameSize(square12, { ...square12, id: "square-12-flush", binding: "flushMount" })).toBe(
+      true,
+    );
+    expect(sameSize(square12, sheet)).toBe(false);
+    expect(sameSize(square12, { ...square12, pagesPerSpread: 1 })).toBe(false);
+  });
+
+  it("names a copy after the album and the size", () => {
+    expect(copyName("Anu & Rahul", square12)).toBe("Anu & Rahul, 12 × 12 square");
+  });
+});
 
 describe("sizes", () => {
   it("shows sizes in the preset's unit without trailing zeros", () => {

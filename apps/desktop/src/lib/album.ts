@@ -64,6 +64,16 @@ export function groupPresets(presets: readonly Preset[]): [PresetGroup, Preset[]
     .filter(([, list]) => list.length > 0);
 }
 
+/** The same print size: page and pages a spread (as `reflow_album` checks it). */
+export function sameSize(a: Preset, b: Preset): boolean {
+  return a.page.w === b.page.w && a.page.h === b.page.h && a.pagesPerSpread === b.pagesPerSpread;
+}
+
+/** A copy's name when none is given, as `copy_name`: "Anu & Rahul, Square 12 × 12". */
+export function copyName(album: string, preset: Preset): string {
+  return `${album}, ${preset.name}`;
+}
+
 export function spreadsText(n: number): string {
   return n === 1 ? "1 spread" : `${n} spreads`;
 }

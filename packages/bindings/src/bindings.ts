@@ -112,6 +112,8 @@ export const commands = {
 	albumRedo: (options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_redo", undefined, options),
 	/** Deletes an album. A last version stays in the project, so it can be recovered. */
 	albumDelete: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("album_delete", { id }, options),
+	/** Copies album `id` at `preset`, named `name` (or "<name>, <size>"), and opens the copy. */
+	albumReflow: (id: string, preset: Preset_Deserialize, name: string | null, options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_reflow", { id, preset, name }, options),
 	/** Saved versions of the open album, newest first. */
 	albumVersions: (options?: InvokeOptions) => __TAURI_INVOKE<VersionInfo[]>("album_versions", undefined, options),
 	/** Saves the open album as a named version; returns the versions, newest first. */

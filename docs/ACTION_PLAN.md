@@ -114,7 +114,7 @@ Goal: from selected photos to a full first draft in seconds. Details: [steps/ste
 - [x] Auto Build core: timeline → chapters (time gaps) → spreads with pacing (airy / balanced / dense) and hero spreads
 - [x] First 4 event blueprints: Kerala Hindu wedding, North Indian wedding, Christian wedding, kids' birthday; the Auto Build dialog, wizard step and title spread
 - [x] MCP tools: `build`, `edit`, `view` (outline + contact sheet)
-- After the MVP: re-flow an album to another size (parent albums)
+- [x] After the MVP: re-flow an album to another size (parent albums)
 
 Done when: 400 photos become a 30-spread draft in < 5 s, no photo is placed below half the print DPI, and designers keep ≥ 70 % of spreads in a blind review. Size: XL.
 Result (7.8 check): 400 photos → 30 spreads in 115 ms end to end through MCP (10 ms at most for the build itself across 288 bench runs); preflight clean, no photo below ⅔ of the DPI; no layout repeated on neighbouring spreads. The blind review is the owner's, later.

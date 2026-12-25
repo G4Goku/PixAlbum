@@ -124,17 +124,37 @@ impl AlbumStore {
         Ok(out)
     }
 
-    /// Makes a new album and writes it.
-    pub fn create(&self, spec: NewAlbum, now_ms: f64) -> Result<AlbumSession> {
-        let id = loop {
+    fn free_id(&self) -> String {
+        loop {
             let id = new_id();
             if !self.album_path(&id).exists() {
                 break id;
             }
-        };
-        let album = Album::new(id, spec, now_ms)?;
+        }
+    }
+
+    /// Makes a new album and writes it.
+    pub fn create(&self, spec: NewAlbum, now_ms: f64) -> Result<AlbumSession> {
+        let album = Album::new(self.free_id(), spec, now_ms)?;
         self.write(&album, &History::default())?;
         tracing::info!(id = %album.id, spreads = album.spreads.len(), "album created");
+        Ok(AlbumSession::new(album, History::default()))
+    }
+
+    /// Writes `album` (such as a copy at another size) as a new album with its own id and no
+    /// undo history.
+    pub fn add(&self, mut album: Album, now_ms: f64) -> Result<AlbumSession> {
+        if album.name.trim().is_empty() {
+            return Err(DocError::Invalid("Give the album a name.".into()));
+        }
+        album.name = album.name.trim().to_owned();
+        album.id = self.free_id();
+        album.revision = 0;
+        album.created_ms = now_ms;
+        album.modified_ms = now_ms;
+        album.check()?;
+        self.write(&album, &History::default())?;
+        tracing::info!(id = %album.id, spreads = album.spreads.len(), "album added");
         Ok(AlbumSession::new(album, History::default()))
     }
 

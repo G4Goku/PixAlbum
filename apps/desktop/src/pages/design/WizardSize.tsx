@@ -4,6 +4,7 @@ import {
   BINDING_NAMES,
   GROUP_NAMES,
   groupPresets,
+  sameSize,
   spreadAspect,
   spreadSize,
 } from "../../lib/album";
@@ -20,6 +21,22 @@ export function WizardSize({
   draft: Draft;
   onChange: (patch: Partial<Draft>) => void;
 }) {
+  return (
+    <SizePicker selected={draft.preset?.id ?? null} onPick={(preset) => onChange({ preset })} />
+  );
+}
+
+/** The print sizes, built-in or the user's own, with "Custom size…". Sizes the same as
+ * `current` (an album's own) cannot be picked. */
+export function SizePicker({
+  selected,
+  onPick,
+  current,
+}: {
+  selected: string | null;
+  onPick: (preset: Preset) => void;
+  current?: Preset;
+}) {
   const presets = useAlbum((s) => s.presets);
   const [custom, setCustom] = useState(false);
 
@@ -35,8 +52,9 @@ export function WizardSize({
                 <PresetCard
                   key={p.id}
                   preset={p}
-                  selected={draft.preset?.id === p.id}
-                  onPick={() => onChange({ preset: p })}
+                  selected={selected === p.id}
+                  own={current !== undefined && sameSize(p, current)}
+                  onPick={() => onPick(p)}
                 />
               ))}
             </div>
@@ -46,7 +64,7 @@ export function WizardSize({
       {custom ? (
         <CustomSizeForm
           onSaved={(preset) => {
-            onChange({ preset });
+            onPick(preset);
             setCustom(false);
           }}
           onCancel={() => setCustom(false)}
@@ -67,10 +85,13 @@ export function WizardSize({
 function PresetCard({
   preset,
   selected,
+  own = false,
   onPick,
 }: {
   preset: Preset;
   selected: boolean;
+  /** The album's own size: shown, but not offered. */
+  own?: boolean;
   onPick: () => void;
 }) {
   const aspect = spreadAspect(preset);
@@ -78,9 +99,11 @@ function PresetCard({
     <button
       type="button"
       aria-pressed={selected}
+      disabled={own}
+      title={own ? "The album's own size" : undefined}
       onClick={onPick}
-      className={`flex flex-col gap-2.5 rounded-lg border px-3 pt-3 pb-2.5 text-left ${
-        selected ? "border-gold bg-gold/10" : "border-line/70 hover:border-mist/40"
+      className={`flex flex-col gap-2.5 rounded-lg border px-3 pt-3 pb-2.5 text-left disabled:cursor-not-allowed disabled:opacity-40 ${
+        selected ? "border-gold bg-gold/10" : "border-line/70 enabled:hover:border-mist/40"
       }`}
     >
       <span className="flex h-7 items-center">

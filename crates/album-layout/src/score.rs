@@ -99,11 +99,36 @@ pub fn score<'a>(
     tokens: &Tokens,
     recent: &[&str],
 ) -> Option<Ranked<'a>> {
-    let slots = &fit.slots;
-    if slots.len() != photos.len() {
+    if fit.slots.len() != photos.len() {
         return None;
     }
-    let order = assign(slots, photos);
+    score_with(
+        fit,
+        photos,
+        preset,
+        tokens,
+        recent,
+        assign(&fit.slots, photos),
+    )
+}
+
+/// `score` with the photos already in their slots: `order[k]` is slot k's photo, an index into
+/// `photos`. None when the counts differ or a photo would print below half the DPI.
+pub fn score_with<'a>(
+    fit: &Fit<'a>,
+    photos: &[PhotoInfo],
+    preset: &Preset,
+    tokens: &Tokens,
+    recent: &[&str],
+    order: Vec<usize>,
+) -> Option<Ranked<'a>> {
+    let slots = &fit.slots;
+    if slots.len() != photos.len()
+        || order.len() != slots.len()
+        || order.iter().any(|&i| i >= photos.len())
+    {
+        return None;
+    }
     let crops: Vec<CropChoice> = slots
         .iter()
         .zip(&order)

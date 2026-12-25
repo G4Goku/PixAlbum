@@ -15,6 +15,7 @@ mod import;
 mod layouts;
 mod marking;
 mod previews;
+mod reflow;
 mod saved_layouts;
 mod sidecars;
 mod walk;
@@ -43,5 +44,6 @@ pub use layouts::{
 };
 pub use marking::{MarkHistory, Marked, UNDO_LIMIT};
 pub use previews::{Previews, ReadySink};
+pub use reflow::{ReflowSummary, copy_name, reflow_album};
 pub use saved_layouts::{MAX_SAVED, SavedLayouts};
 pub use sidecars::{ProblemSink, SidecarWriter, sidecar_path, write_sidecar};

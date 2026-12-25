@@ -112,7 +112,7 @@ pub fn layout_shape(id: &str, saved: &[LayoutSpec]) -> Option<String> {
     })
 }
 
-fn library(saved: &[LayoutSpec]) -> Library {
+pub(crate) fn library(saved: &[LayoutSpec]) -> Library {
     Library::builtin().with(saved).unwrap_or_else(|err| {
         tracing::warn!(%err, "saved layouts left out");
         Library::builtin().clone()

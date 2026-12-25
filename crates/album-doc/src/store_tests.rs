@@ -110,6 +110,37 @@ fn list_shows_albums_by_last_change() {
 }
 
 #[test]
+fn a_copy_is_added_as_its_own_album() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = AlbumStore::new(dir.path());
+    let a = store.create(spec(2), T0).unwrap();
+    let mut copy = a.album().clone();
+    copy.name = "  Parents' book ".into();
+    copy.preset = builtin_presets()[1].clone();
+    copy.revision = 7;
+    let b = store.add(copy, T0 + 5.0).unwrap();
+    let added = b.album();
+    assert_ne!(added.id, a.album().id);
+    assert_eq!((added.name.as_str(), added.revision), ("Parents' book", 0));
+    assert_eq!((added.created_ms, added.modified_ms), (T0 + 5.0, T0 + 5.0));
+    assert_eq!(store.read_saved(&added.id).unwrap(), *added);
+    assert_eq!(store.list().unwrap().len(), 2);
+    assert_eq!(
+        store.read_saved(&a.album().id).unwrap(),
+        *a.album(),
+        "the original stays"
+    );
+
+    let mut nameless = a.album().clone();
+    nameless.name = " ".into();
+    assert!(store.add(nameless, T0).is_err());
+    let mut broken = a.album().clone();
+    broken.next_id = 1;
+    assert!(store.add(broken, T0).is_err(), "a damaged album is refused");
+    assert_eq!(store.list().unwrap().len(), 2);
+}
+
+#[test]
 fn a_history_for_another_album_state_is_dropped() {
     let dir = tempfile::tempdir().unwrap();
     let store = AlbumStore::new(dir.path());

@@ -9,6 +9,7 @@ mod free;
 mod geometry;
 mod planner;
 mod prefer;
+mod reflow;
 mod report;
 mod score;
 mod spread;
@@ -33,11 +34,12 @@ pub use crop::{Area, CropChoice, Keep, Region, judge, placement, smart_crop};
 pub use free::{Side, free_space};
 pub use geometry::{SlotRect, place, place_page, signature, usable};
 pub use prefer::{NEUTRAL_KEEP, thin_bursts, worth};
+pub use reflow::{Reflowed, reflow};
 pub use report::{
     Build, BuildError, BuildOptions, BuildPhoto, ChapterInfo, LeftOut, LeftOutWhy, LowPpi,
     SpreadReport,
 };
-pub use score::{PhotoInfo, Ranked, Reason, Why, assign, rank, score};
+pub use score::{PhotoInfo, Ranked, Reason, Why, assign, rank, score, score_with};
 pub use spread::{Group, arrange, group, saved_spec};
 pub use style::{Density, FALLBACK, Tokens, scale, styles_with_tokens, tokens, tokens_for};
 pub use template::{Bleed, FreeSlot, Layout, LayoutSpec, Node, Part, Parts, Role, Scope};

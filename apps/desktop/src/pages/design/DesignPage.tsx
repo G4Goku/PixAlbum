@@ -11,6 +11,7 @@ import { AutoBuildDialog } from "./AutoBuildDialog";
 import { SpreadEditor } from "./editor/SpreadEditor";
 import { useEditorKeys } from "./editor/useEditorKeys";
 import { NewAlbumWizard } from "./NewAlbumWizard";
+import { ReflowDialog } from "./ReflowDialog";
 import { useDesignKeys } from "./useDesignKeys";
 import { VersionsDialog } from "./VersionsDialog";
 
@@ -46,6 +47,7 @@ export function DesignPage() {
       )}
       <NewAlbumWizard />
       <VersionsDialog />
+      <ReflowDialog />
       {view && spreadId === null && <AutoBuildDialog />}
       <Toast message={message} messageKey={messageKey} raised={editing} />
     </div>

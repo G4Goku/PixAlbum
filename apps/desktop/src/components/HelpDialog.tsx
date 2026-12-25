@@ -33,7 +33,8 @@ export function HelpDialog({ info, onOpenLogs }: { info: AppInfo | null; onOpenL
             </li>
             <li>
               <b className="font-medium text-ink">Design:</b> New album, then start empty or let
-              Auto Build lay out the picks in chapters. Double-click a spread to edit it.
+              Auto Build lay out the picks in chapters. Double-click a spread to edit it. For a
+              parents' or mini book, copy an album at another size from its card.
             </li>
             <li>
               <b className="font-medium text-ink">Export:</b> check the album for print problems,

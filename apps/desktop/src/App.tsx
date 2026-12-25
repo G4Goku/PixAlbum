@@ -33,6 +33,7 @@ import { followLibrary, followPreviews, useLibrary } from "./store/library";
 import { followMarks, useMarks } from "./store/marks";
 import { usePhotos } from "./store/photos";
 import { useProject } from "./store/project";
+import { useReflow } from "./store/reflow";
 import { useSample } from "./store/sample";
 import { useUi } from "./store/ui";
 
@@ -163,6 +164,10 @@ export function App() {
           duplicate: toDesign(() => void album().duplicateSelected()),
           remove: toDesign(() => void album().deleteSelected()),
           versions: toDesign(() => album().setDialog("versions")),
+          copySize: toDesign(() => {
+            const open = album().view?.album;
+            if (open) useReflow.getState().start(open);
+          }),
           autoBuild: editingSpread ? null : toDesign(() => album().setDialog("build")),
           rebuild: albumBuilt,
           closeAlbum: toDesign(() => void album().close()),

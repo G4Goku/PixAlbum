@@ -16,6 +16,8 @@ export interface AlbumActions {
   duplicate: () => void;
   remove: () => void;
   versions: () => void;
+  /** Opens "Copy at another size" for the open album. */
+  copySize: () => void;
   /** Opens the Auto Build dialog; null where it is not offered (in the spread editor). */
   autoBuild: (() => void) | null;
   /** The album already holds photos, so a build replaces them. */
@@ -69,6 +71,12 @@ export function buildAlbumCommands(a: AlbumActions): PaletteCommand[] {
   }
   commands.push(
     cmd("versions", "Show versions", a.versions, undefined, ["history", "restore", "save version"]),
+    cmd("copy.size", "Copy album at another size…", a.copySize, undefined, [
+      "reflow",
+      "resize",
+      "parent book",
+      "mini book",
+    ]),
     cmd("close", `Close ${a.open.name}`, a.closeAlbum, undefined, ["all albums", "album list"]),
     create,
     ...list,

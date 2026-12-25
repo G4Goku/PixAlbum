@@ -1,11 +1,12 @@
 import type { AlbumSummary_Serialize as AlbumSummary } from "@pixalbum/bindings";
-import { LayoutPanelLeft, Trash2 } from "lucide-react";
+import { Copy, LayoutPanelLeft, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import { PageHeader } from "../../components/PageHeader";
 import { spreadAspect, spreadsText } from "../../lib/album";
 import { formatOpened } from "../../lib/time";
 import { useAlbum } from "../../store/album";
+import { useReflow } from "../../store/reflow";
 import { SpreadShape } from "./SpreadShape";
 
 const goldButton =
@@ -79,7 +80,7 @@ function AlbumCard({ album, onDelete }: { album: AlbumSummary; onDelete: () => v
             height={spreadAspect(album.preset) > 2.6 ? 48 : 60}
           />
         </div>
-        <h3 className="mt-3.5 truncate pr-7 font-medium text-[0.9375rem]">{album.name}</h3>
+        <h3 className="mt-3.5 truncate pr-14 font-medium text-[0.9375rem]">{album.name}</h3>
         <p className="mt-1 truncate text-dim text-xs">{event ?? "\u00a0"}</p>
         <p className="mt-2 text-mist text-xs">
           {album.preset.name}, {spreadsText(album.spreads)}
@@ -90,6 +91,15 @@ function AlbumCard({ album, onDelete }: { album: AlbumSummary; onDelete: () => v
             This album could not be read. Opening it restores its latest version.
           </p>
         )}
+      </button>
+      <button
+        type="button"
+        onClick={() => useReflow.getState().start(album)}
+        aria-label={`Copy ${album.name} at another size`}
+        title="Copy at another size"
+        className="absolute top-5 right-12 rounded-md p-1.5 text-dim opacity-0 hover:bg-line/60 hover:text-ink focus-visible:opacity-100 group-hover:opacity-100"
+      >
+        <Copy className="size-4" aria-hidden="true" />
       </button>
       <button
         type="button"

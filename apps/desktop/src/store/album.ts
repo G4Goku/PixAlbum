@@ -84,7 +84,7 @@ interface AlbumState {
   applySaved: (id: string, revision: number, problem: string | null) => void;
   /** Claude Code changed an album, or opened one to change it: show it and say what it did. */
   applyClaude: (view: AlbumView, opened: boolean) => void;
-  /** An album the app made by itself (the sample's): open it and say `note`. */
+  /** An album the app made by itself (the sample's, a copy at another size): open it, say `note`. */
   adopt: (view: AlbumView, note: string) => void;
   /** Another project opened or the project closed. */
   reset: () => void;

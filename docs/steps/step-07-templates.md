@@ -49,11 +49,11 @@ Done when: 400 photos become a 30-spread draft in under 5 s, no photo is placed 
 
 Result: an `Album` and warnings (low PPI). Every included photo is used once; the same seed gives the same album.
 
-## Re-flow (`album-layout/src/reflow.rs`), after the MVP
+## Re-flow (`album-layout/src/reflow.rs`), after the MVP (done)
 "Copy at another size…" makes a new album from an existing one with another preset (parent albums, mini books). Each spread keeps its photos, text and background; the same template when it fits the new aspect, else the best-scoring one; crops redone; text boxes scaled to the new pages.
 
 ## App, UI and MCP
-- Tauri commands: `layout_suggest(spread, count?)`, `layout_apply(spread, layout, count?)`, `layout_save(spread)`, `layout_remove(id)` (done in 7.3), `album_build(options)`, `album_reflow(album, preset)`; template packs (`templates_import` / `templates_export`) later.
+- Tauri commands: `layout_suggest(spread, count?)`, `layout_apply(spread, layout, count?)`, `layout_save(spread)`, `layout_remove(id)` (done in 7.3), `album_build(options)`, `album_reflow(id, preset, name?)`; template packs (`templates_import` / `templates_export`) later.
 - Editor suggestions panel (right-panel tab): ranked layouts for the spread's photos as small wireframes with thumbnails and a reason line; click to apply; Shuffle; "Save as layout" (app data `layouts.json`, shared by all projects). Later: packs as JSON files through the native dialog (never driven in tests).
 - Auto Build dialog, from the New album wizard ("Start empty" or "Auto Build") and the palette ("Auto Build album", "Rebuild spreads…"): photos, pacing, spread count (auto or a number), blueprint (from the event), title names; a preview of chapters and counts; one undoable step.
 - MCP, thin wrappers with `insta` snapshots and token budgets:
@@ -89,7 +89,12 @@ Result: an `Album` and warnings (low PPI). Every included photo is used once; th
   - Tests: 14 new Rust tests and 9 UI tests.
   - Walkthrough on a scratch project (80 photos with EXIF times in three events, 12 × 12 Royal Heritage, Kerala blueprint). The wizard previewed 80 photos → 16 spreads in 6 chapters. The album came out as previewed: title "Anjali & Rahul" / "20 December 2026" in Playfair Display and Lora, every photo placed once, the blueprint's six chapters, heroes opening them, one undo step. In the editor the title spread draws in the style's fonts. Ctrl+Z gave back the one-spread album, redo the build. The palette's "Rebuild spreads…" made a variation as a second undo step, keeping the title. App data restored, originals unchanged.
   - Fixed during it: chapter names cut off in the preview; the album name running under the header buttons; textured and gradient backgrounds showing white in the spread grid; a rebuild with the names left empty replaced the title with the album name (it now keeps the title spread's text and says so).
-- [ ] 6 Re-flow (after the MVP)
+- [x] 6 Re-flow (after the MVP, 2026-12-25):
+  - `album-layout` `reflow.rs`: text boxes, shapes and locked frames scaled to the new spread (text size by the smaller factor); the unlocked photo frames keep their layout, with each photo in its place (`score_with`), when it scores within 5 points of the best layout for the new size, else take the best; the old crop is kept where the frame's shape is the same; frames no layout takes are scaled. Background, chapters and ids kept, new frames take fresh ids.
+  - `album-doc` `AlbumStore::add` (a copy as its own album); `album-library` `reflow.rs` (`reflow_album`: photo sizes from the catalog, saved layouts too, the same size refused, the name "<album>, <size>"); command `album_reflow` opens the copy with "Copied at …: N spreads kept their layout, N took another, N scaled to fit" and the photos below the print resolution.
+  - UI: "Copy at another size" dialog (the wizard's size picker, the album's own size dimmed; the copy's name), from a copy button on each album card and the palette's "Copy album at another size…"; a Help line.
+  - Tests: 7 new Rust tests (same shape keeps every layout and crop; 12 × 36 → 12 × 12 keeps photos and words; 30 frames scaled, empty spreads stay empty; the store, the library glue, the message) and 6 UI tests.
+  - Live on a scratch sample (9 spreads, 12 × 12): 8 × 8 copy (7 kept, 1 changed, 12 ms, preflight clean) and 12 × 36 sheet copy (2 kept, 6 changed, 45 ms; every spread holds the same photos, title and chapters; 4 low-PPI warnings for the small sample photos in bigger frames); the original unchanged. A click on "Make the copy" that seemed lost was the test window reaching under the taskbar, not the app. App data restored.
 - [x] 7 MCP build, edit, view (two commits):
   - [x] (a) build, edit, outline view and live UI.
     - `album-library`: `design_ops.rs` (op syntax, `OPS_HELP`) and `design.rs` + `design_photos.rs` (`design_edits`: each op applied to a scratch copy before the next is worked out, all or nothing, one undo step).
