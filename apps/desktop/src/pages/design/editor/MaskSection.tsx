@@ -33,7 +33,7 @@ export function MaskSection({ chosen }: { chosen: readonly Element[] }) {
 
   return (
     <PanelSection title="Shape">
-      <div className="grid grid-cols-4 gap-0.5">
+      <div className="grid grid-cols-2 gap-0.5">
         {SHAPES.map((s) => (
           <button
             key={s.id}

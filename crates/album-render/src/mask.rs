@@ -108,7 +108,6 @@ pub fn ramp_stops(a: f32, both: bool) -> (Vec<f32>, Vec<f32>) {
 /// Fades what is in the current layer (`w × h` at the origin) toward the fade's edge.
 pub fn draw_fade(canvas: &Canvas, fade: &Fade, w: f32, h: f32) {
     let size = fade.size as f32;
-    let area = Rect::from_wh(w, h);
     let ramp = |from: Point, to: Point, a: f32, both: bool| {
         let (pos, alpha) = ramp_stops(a, both);
         let colors: Vec<Color4f> = alpha
@@ -123,11 +122,12 @@ pub fn draw_fade(canvas: &Canvas, fade: &Fade, w: f32, h: f32) {
             },
         );
         let mut paint = Paint::default();
-        paint.set_anti_alias(true);
         paint.set_blend_mode(BlendMode::DstIn);
         if let Some(shader) = linear_gradient((from, to), &gradient, None) {
             paint.set_shader(shader);
-            canvas.draw_rect(area, &paint);
+            // The whole layer, not the frame's rect: a rect's anti-aliased edge would keep half
+            // of the frame's edge pixels, a faint line round a fade. The ramp clamps beyond it.
+            canvas.draw_paint(&paint);
         }
     };
     let p = Point::new;
@@ -154,5 +154,39 @@ pub fn blend_mode(blend: Blend) -> BlendMode {
         Blend::SoftLight => BlendMode::SoftLight,
         Blend::Darken => BlendMode::Darken,
         Blend::Lighten => BlendMode::Lighten,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use skia_safe::canvas::SaveLayerRec;
+    use skia_safe::{AlphaType, Color, ColorType, ImageInfo, surfaces};
+
+    use super::*;
+
+    /// A frame whose edges fall mid-pixel, faded on all edges, leaves no line at its edge.
+    #[test]
+    fn a_fade_leaves_no_line_at_an_edge_between_pixels() {
+        let mut surface = surfaces::raster_n32_premul((40, 40)).unwrap();
+        let canvas = surface.canvas();
+        canvas.clear(Color::TRANSPARENT);
+        canvas.translate((10.5, 10.5));
+        canvas.save_layer(&SaveLayerRec::default());
+        let mut red = Paint::new(Color4f::new(1.0, 0.0, 0.0, 1.0), None);
+        red.set_anti_alias(true);
+        canvas.draw_rect(Rect::from_wh(20.0, 20.0), &red);
+        let fade = Fade {
+            edge: FadeEdge::Edges,
+            size: 0.5,
+        };
+        draw_fade(canvas, &fade, 20.0, 20.0);
+        canvas.restore();
+        let info = ImageInfo::new((40, 40), ColorType::RGBA8888, AlphaType::Unpremul, None);
+        let mut px = vec![0u8; 40 * 40 * 4];
+        assert!(surface.read_pixels(&info, &mut px, 40 * 4, (0, 0)));
+        let alpha = |x: usize, y: usize| px[(y * 40 + x) * 4 + 3];
+        // Pixel 10 is half inside the frame, on the middle of its left edge.
+        assert!(alpha(10, 20) < 8, "edge alpha {}", alpha(10, 20));
+        assert!(alpha(20, 20) > 240, "centre alpha {}", alpha(20, 20));
     }
 }

@@ -143,7 +143,8 @@ export function drawFade(k: Keeper, canvas: Canvas, fade: Fade, w: number, h: nu
     const paint = k.paint();
     paint.setBlendMode(ck.BlendMode.DstIn);
     paint.setShader(shader);
-    canvas.drawRect(ck.XYWHRect(0, 0, w, h), paint);
+    // The whole layer, as album-render: a rect's anti-aliased edge leaves a faint line.
+    canvas.drawPaint(paint);
   };
   switch (fade.edge) {
     case "left":

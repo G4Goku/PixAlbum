@@ -1,6 +1,7 @@
 import type { Element_Serialize as Element, Stroke, Unit } from "@pixalbum/bindings";
 import { num } from "@pixalbum/renderer";
 import { lengthText } from "../../../lib/album";
+import { shapeOf } from "../../../lib/editor/mask";
 import { hasCorners } from "../../../lib/editor/style";
 import { changeSelected, previewSelected, savePreview } from "../../../store/style";
 import { BlendField } from "./BlendField";
@@ -65,7 +66,8 @@ export function StyleSection({
   const first = chosen[0];
   if (!first) return null;
   const locked = chosen.every((e) => e.locked);
-  const cornered = chosen.filter(hasCorners);
+  // An oval, circle or arch frame has no corners to round.
+  const cornered = chosen.filter((e) => hasCorners(e) && shapeOf(e) === "rect");
   const lined = chosen.filter((e) => e.kind !== "text");
   const filled = chosen.filter(fills);
   const word = lineWord(lined);
