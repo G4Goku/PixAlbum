@@ -91,6 +91,7 @@ pub(crate) fn photo_info(width: u32, height: u32, rating: u8, pick: bool) -> Pho
         faces: Vec::new(),
         rating,
         pick,
+        ..PhotoInfo::default()
     }
 }
 

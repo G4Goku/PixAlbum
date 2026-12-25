@@ -257,4 +257,23 @@ fn build_photos_pass_the_filter_by_time_and_upright() {
     assert_eq!(picks.len(), 1);
     assert_eq!(picks[0].id, all[0].id);
     assert!(build_photos(catalog.conn(), "rating>=").is_err());
+    assert!(all.iter().all(|r| r.keep.is_none() && r.burst.is_none()));
+}
+
+#[test]
+fn build_photos_carry_the_keep_score_and_the_burst() {
+    let catalog = crate::test_photos::checked();
+    let all = build_photos(catalog.conn(), "").unwrap();
+    let got: Vec<(Option<u8>, Option<u32>)> = all.iter().map(|r| (r.keep, r.burst)).collect();
+    let best = Some(all[0].id);
+    assert_eq!(
+        got,
+        [
+            (Some(88), best),
+            (Some(40), best),
+            (Some(30), None),
+            (None, None)
+        ],
+        "IMG_0401 leads the burst, IMG_0402 is its extra shot, DSC_1001 is not checked"
+    );
 }

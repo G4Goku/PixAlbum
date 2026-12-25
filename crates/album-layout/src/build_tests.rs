@@ -8,6 +8,9 @@ use crate::{Region, styles_with_tokens};
 #[path = "build_plan_tests.rs"]
 mod plans;
 
+#[path = "build_keep_tests.rs"]
+mod keeps;
+
 const MIN: i64 = 60 * 1000;
 
 struct Lcg(u64);
@@ -75,6 +78,7 @@ fn shoot(n: usize, events: usize, seed: u64, faces: bool) -> Vec<BuildPhoto> {
                     faces: found,
                     rating: r.below(6) as u8,
                     pick: r.below(10) == 0,
+                    ..PhotoInfo::default()
                 },
             }
         })

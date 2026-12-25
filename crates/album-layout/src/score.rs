@@ -20,6 +20,10 @@ pub struct PhotoInfo {
     /// 0–5 stars.
     pub rating: u8,
     pub pick: bool,
+    /// The photo checks' keep score (0–100); None until the photo is checked.
+    pub keep: Option<u8>,
+    /// The burst it belongs to (the id of the burst's best photo); None outside a burst.
+    pub burst: Option<u32>,
 }
 
 impl PhotoInfo {

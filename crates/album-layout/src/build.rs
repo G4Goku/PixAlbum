@@ -1,5 +1,5 @@
-//! Auto Build: photos (time, size, stars, picks, faces) to a first-draft album. Chapters come
-//! from time gaps, spreads per chapter from the pacing or a requested count; a hero spread opens
+//! Auto Build: photos (time, size, stars, picks, faces, keep scores, bursts) to a first-draft
+//! album. Each burst keeps its best shot (`prefer`). Chapters come from time gaps, spreads per chapter from the pacing or a requested count; a hero spread opens
 //! each chapter, the other photos follow in time order in groups that suit the layouts, each
 //! with its best layout and smart crops. Pure: the same seed gives the same album.
 
@@ -10,6 +10,7 @@ use album_doc::{Album, Element, MAX_SPREADS, PhotoFrame, Preset, Spread};
 use crate::Library;
 use crate::chapters::{ChapterPlan, Chapters, auto_spreads, share_spreads, spaced, time_order};
 use crate::planner::Planner;
+use crate::prefer::{thin_bursts, worth};
 use crate::report::{
     Build, BuildError, BuildOptions, BuildPhoto, ChapterInfo, LeftOut, LeftOutWhy, LowPpi,
     SpreadReport,
@@ -60,6 +61,8 @@ pub fn build(
     if usable.is_empty() {
         return Err(BuildError::TooSmall);
     }
+    let (usable, extras) = thin_bursts(photos, &usable);
+    left_out.extend(extras);
     let times: Vec<Option<i64>> = usable.iter().map(|&i| photos[i].taken_ms).collect();
     let order: Vec<usize> = time_order(&times).into_iter().map(|k| usable[k]).collect();
     let times: Vec<Option<i64>> = order.iter().map(|&i| photos[i].taken_ms).collect();
@@ -240,8 +243,9 @@ impl<'p, 'a> Assembly<'p, 'a> {
         });
     }
 
-    /// Leaves the lowest-rated photos out until `room` remain: not picked first, then fewest
-    /// stars, ties drawn by the seed so the gaps fall across the chapter.
+    /// Leaves the least worth keeping out until `room` remain: not picked first, then fewest
+    /// stars, then the lowest keep score, ties drawn by the seed so the gaps fall across the
+    /// chapter.
     fn no_room(&self, members: &mut Vec<usize>, room: usize, left_out: &mut Vec<LeftOut>) {
         let Some(extra) = members.len().checked_sub(room).filter(|&e| e > 0) else {
             return;
@@ -249,12 +253,7 @@ impl<'p, 'a> Assembly<'p, 'a> {
         let mut worst = members.clone();
         worst.sort_by_key(|&i| {
             let p = &self.photos[i];
-            (
-                p.info.pick,
-                p.info.rating,
-                self.plan.mix(u64::from(p.photo.id)),
-                i,
-            )
+            (worth(&p.info), self.plan.mix(u64::from(p.photo.id)), i)
         });
         let gone: HashSet<usize> = worst[..extra].iter().copied().collect();
         members.retain(|i| !gone.contains(i));

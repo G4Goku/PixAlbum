@@ -53,6 +53,8 @@ pub struct BuildSummary {
     pub no_room: usize,
     /// Left out: too few pixels to print at this size.
     pub too_small: usize,
+    /// Left out: extra shots of a burst whose best (or picked or starred) shot is in.
+    pub extras: usize,
     /// Placed below the print DPI.
     pub low_ppi: usize,
     /// The first photo's day, "24 December 2026".
@@ -130,7 +132,11 @@ pub fn plan(catalog: &Catalog, base: &Album, request: &BuildRequest) -> Result<P
     let photos: Vec<BuildPhoto> = rows
         .into_iter()
         .map(|r| BuildPhoto {
-            info: photo_info(r.width, r.height, r.rating, r.pick),
+            info: album_layout::PhotoInfo {
+                keep: r.keep,
+                burst: r.burst,
+                ..photo_info(r.width, r.height, r.rating, r.pick)
+            },
             taken_ms: r.taken_ms,
             photo: album_doc::PhotoRef { id: r.id, fp: r.fp },
         })
@@ -145,6 +151,7 @@ pub fn plan(catalog: &Catalog, base: &Album, request: &BuildRequest) -> Result<P
         spreads: build.album.spreads.len(),
         no_room: left(LeftOutWhy::NoRoom),
         too_small: left(LeftOutWhy::TooSmall),
+        extras: left(LeftOutWhy::Extra),
         low_ppi: build.low_ppi.len(),
         first_day,
     };

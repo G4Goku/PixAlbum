@@ -482,6 +482,8 @@ export type BuildPreview_Deserialize = {
 	noRoom: number,
 	/**  Left out with too few pixels to print at this size. */
 	tooSmall: number,
+	/**  Left out: extra shots of a burst whose best (or picked or starred) shot is in. */
+	extras: number,
 	/**  Placed below the print DPI. */
 	lowPpi: number,
 	/**  The first photo's day, "24 December 2026". */
@@ -499,6 +501,8 @@ export type BuildPreview_Serialize = {
 	noRoom: number,
 	/**  Left out with too few pixels to print at this size. */
 	tooSmall: number,
+	/**  Left out: extra shots of a burst whose best (or picked or starred) shot is in. */
+	extras: number,
 	/**  Placed below the print DPI. */
 	lowPpi: number,
 	/**  The first photo's day, "24 December 2026". */

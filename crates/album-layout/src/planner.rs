@@ -8,6 +8,7 @@ use std::ops::Range;
 use album_doc::Preset;
 
 use crate::Fit;
+use crate::prefer::worth;
 use crate::score::{PhotoInfo, Ranked, rank};
 use crate::style::Tokens;
 
@@ -104,8 +105,8 @@ impl<'a> Planner<'a> {
         Some(ranked.swap_remove(k))
     }
 
-    /// The chapter's hero: among its landscapes, picks first, then stars, then pixels, the
-    /// first with a one-photo layout that scores well. An index into `photos`.
+    /// The chapter's hero: among its landscapes, picks first, then stars, then the keep score,
+    /// then pixels, the first with a one-photo layout that scores well. An index into `photos`.
     pub fn hero(&self, members: &[usize], photos: &[&PhotoInfo]) -> Option<usize> {
         let mut wide: Vec<usize> = members
             .iter()
@@ -118,12 +119,7 @@ impl<'a> Planner<'a> {
         wide.sort_by_key(|&i| {
             let p = photos[i];
             let pixels = u64::from(p.width) * u64::from(p.height);
-            (
-                !p.pick,
-                std::cmp::Reverse(p.rating),
-                std::cmp::Reverse(pixels),
-                i,
-            )
+            (std::cmp::Reverse(worth(p)), std::cmp::Reverse(pixels), i)
         });
         wide.into_iter().take(HERO_TRIES).find(|&i| {
             self.rank(std::slice::from_ref(photos[i]), &[])

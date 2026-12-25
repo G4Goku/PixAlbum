@@ -3,12 +3,15 @@
 //! `cargo run -p album-layout --release --example build_bench -- [photos] [spreads|auto] [preset] [style] [seed] [mixed|uniform]`
 //! (defaults: 400, 30, sheet-12x36, editorial, 1, mixed; uniform: every photo a 24 MP
 //! landscape). Prints the time, each chapter and spread, what was left out, and how often a
-//! spread repeats the layout of the one before.
+//! spread repeats the layout of the one before. Then the photo checks: the same shoot unculled
+//! (no stars or picks) with keep scores, faulty shots and bursts, built without the checks and
+//! with them.
 
+use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
 use album_doc::{Album, NewAlbum, PhotoRef, builtin_presets};
-use album_layout::{BuildOptions, BuildPhoto, Library, PhotoInfo, build};
+use album_layout::{Build, BuildOptions, BuildPhoto, Library, PhotoInfo, build};
 
 const MIN: i64 = 60 * 1000;
 
@@ -92,6 +95,122 @@ fn main() {
         "neighbour repeats: {repeats} of {}",
         b.spreads.len().saturating_sub(1)
     );
+
+    let checked = unculled(&photos, seed);
+    let stripped: Vec<BuildPhoto> = checked
+        .iter()
+        .map(|p| BuildPhoto {
+            info: PhotoInfo {
+                keep: None,
+                burst: None,
+                ..p.info.clone()
+            },
+            ..p.clone()
+        })
+        .collect();
+    println!("photo checks, unculled shoot (no stars or picks):");
+    for (name, given) in [("without", &stripped), ("with", &checked)] {
+        let start = Instant::now();
+        let b = build(&base, given, &options, library).expect("the build works");
+        let ms = start.elapsed().as_secs_f64() * 1000.0;
+        println!("  {name:<7} {}  {ms:.0} ms", checks_line(&b, &checked));
+    }
+}
+
+/// `photos` with no stars or picks, keep scores (one in ten faulty, 20–45; the rest 55–99) and
+/// bursts: about one photo in seven starts one of 2–4 shots, led by the best score.
+fn unculled(photos: &[BuildPhoto], seed: u64) -> Vec<BuildPhoto> {
+    let mut state = seed.wrapping_mul(0xD1B5_4A32_D192_ED03) | 1;
+    let mut next = |m: u64| {
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1);
+        (state >> 33) % m
+    };
+    let mut out: Vec<BuildPhoto> = photos.to_vec();
+    for p in &mut out {
+        p.info.rating = 0;
+        p.info.pick = false;
+        p.info.keep = Some(if next(10) == 0 {
+            20 + next(26) as u8
+        } else {
+            55 + next(45) as u8
+        });
+    }
+    let mut i = 0;
+    while i < out.len() {
+        if next(7) == 0 {
+            let end = (i + 2 + next(3) as usize).min(out.len());
+            // The first of the best, as `thin_bursts` keeps it.
+            let lead = out[i..end]
+                .iter()
+                .rev()
+                .max_by_key(|p| p.info.keep)
+                .map(|p| p.photo.id);
+            for p in &mut out[i..end] {
+                p.info.burst = lead;
+            }
+            i = end;
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+/// The mean keep score placed and left out, faulty shots and extra burst shots placed, and the
+/// heroes that are their chapter's best-scored wide photo.
+fn checks_line(b: &Build, checked: &[BuildPhoto]) -> String {
+    let info: HashMap<u32, &PhotoInfo> = checked.iter().map(|p| (p.photo.id, &p.info)).collect();
+    let keep = |id: &u32| f64::from(info[id].keep.unwrap_or(0));
+    let ids_in = |s: &album_doc::Spread| -> Vec<u32> {
+        s.elements
+            .iter()
+            .filter_map(|e| match e {
+                album_doc::Element::Photo(f) => f.photo.as_ref().map(|p| p.id),
+                _ => None,
+            })
+            .collect()
+    };
+    let placed: Vec<u32> = b.album.spreads.iter().flat_map(ids_in).collect();
+    let out: Vec<u32> = b.left_out.iter().map(|l| l.photo).collect();
+    let mean = |ids: &[u32]| {
+        if ids.is_empty() {
+            return 0.0;
+        }
+        ids.iter().map(keep).sum::<f64>() / ids.len() as f64
+    };
+    let faulty = placed.iter().filter(|id| keep(id) < 46.0).count();
+    let extras = placed
+        .iter()
+        .filter(|id| info[*id].burst.is_some_and(|lead| lead != **id))
+        .count();
+    let set: HashSet<u32> = placed.iter().copied().collect();
+    let mut heroes = (0, 0);
+    for c in &b.chapters {
+        if !b.spreads[c.first].hero {
+            continue;
+        }
+        let spreads = &b.album.spreads[c.first..c.first + c.spreads];
+        let wide = spreads.iter().flat_map(ids_in).filter(|id| {
+            let p = info[id];
+            f64::from(p.width) >= 1.25 * f64::from(p.height) && set.contains(id)
+        });
+        let top = wide.map(|id| keep(&id)).fold(0.0, f64::max);
+        heroes.1 += 1;
+        if ids_in(&spreads[0]).iter().all(|id| keep(id) >= top) {
+            heroes.0 += 1;
+        }
+    }
+    format!(
+        "placed {} (keep {:.1}), left out {} (keep {:.1}); faulty placed {faulty}, extra burst shots placed {extras}; heroes at the chapter's top score {}/{}",
+        placed.len(),
+        mean(&placed),
+        out.len(),
+        mean(&out),
+        heroes.0,
+        heroes.1
+    )
 }
 
 /// Five events, 90 minutes apart; mostly 24 MP landscapes, a third portraits, some 4 MP
@@ -130,6 +249,7 @@ fn shoot(n: usize, seed: u64, uniform: bool) -> Vec<BuildPhoto> {
                     faces: Vec::new(),
                     rating: next(6) as u8,
                     pick: next(10) == 0,
+                    ..PhotoInfo::default()
                 },
             }
         })

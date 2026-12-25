@@ -232,11 +232,14 @@ fn notes(s: &BuildSummary) -> String {
     if !s.picks {
         out.push_str("\nbuilt from every photo not rejected (no picks matched)");
     }
-    if s.no_room + s.too_small > 0 {
+    if s.no_room + s.too_small + s.extras > 0 {
         out.push_str(&format!(
             "\nleft out: {} no room, {} too small to print",
             s.no_room, s.too_small
         ));
+        if s.extras > 0 {
+            out.push_str(&format!(", {} extra burst shots", s.extras));
+        }
     }
     if s.low_ppi > 0 {
         let s_ = if s.low_ppi == 1 { "" } else { "s" };

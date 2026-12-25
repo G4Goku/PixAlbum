@@ -225,14 +225,19 @@ pub struct BuildRow {
     pub pick: bool,
     /// Capture time after camera sync.
     pub taken_ms: Option<i64>,
+    /// The photo checks' keep score; None until checked.
+    pub keep: Option<u8>,
+    /// Its burst: the id of the burst's best photo; None outside a burst.
+    pub burst: Option<u32>,
 }
 
 /// The photos that pass `filter` (the filter language), by time, untimed ones last.
 pub fn build_photos(conn: &Connection, filter: &str) -> Result<Vec<BuildRow>> {
     let f = filter::parse(filter)?;
     let sql = format!(
-        "SELECT p.id, p.fp, p.width, p.height, p.orientation, p.rating, p.flag, p.taken_ms \
-         FROM photos p WHERE {} ORDER BY {}",
+        "SELECT p.id, p.fp, p.width, p.height, p.orientation, p.rating, p.flag, p.taken_ms, \
+         a.score, a.grp FROM photos p LEFT JOIN analysis a ON a.photo_id = p.id \
+         WHERE {} ORDER BY {}",
         f.sql,
         order_by(PhotoSort::Time, false)
     );
@@ -250,6 +255,10 @@ pub fn build_photos(conn: &Connection, filter: &str) -> Result<Vec<BuildRow>> {
             rating: r.get(5)?,
             pick: r.get::<_, i8>(6)? == 1,
             taken_ms: r.get(7)?,
+            keep: r.get(8)?,
+            burst: r
+                .get::<_, Option<i64>>(9)?
+                .and_then(|g| u32::try_from(g).ok()),
         });
     }
     Ok(out)

@@ -127,6 +127,7 @@ describe("auto build preview", () => {
     spreads: 31,
     noRoom: 12,
     tooSmall: 1,
+    extras: 3,
     lowPpi: 0,
     firstDay: "24 December 2026",
   };
@@ -137,6 +138,7 @@ describe("auto build preview", () => {
     expect(notes).toEqual([
       "12 photos left out: the spreads asked for hold fewer.",
       "1 photo left out: too small to print at this size.",
+      "3 extra burst shots left out: the best shot of each burst is in.",
     ]);
     const one = previewLines({
       ...preview,
@@ -146,6 +148,7 @@ describe("auto build preview", () => {
       chapters: preview.chapters.slice(0, 1),
       noRoom: 0,
       tooSmall: 0,
+      extras: 0,
       lowPpi: 2,
     });
     expect(one.headline).toBe("1 photo → 1 spread in 1 chapter");

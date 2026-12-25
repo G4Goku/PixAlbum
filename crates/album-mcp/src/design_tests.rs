@@ -194,3 +194,22 @@ fn edits_need_an_album() {
             .contains("No project open")
     );
 }
+
+#[test]
+fn the_notes_count_extra_burst_shots_left_out() {
+    let summary = BuildSummary {
+        photos: 40,
+        picks: true,
+        chapters: Vec::new(),
+        spreads: 6,
+        no_room: 0,
+        too_small: 0,
+        extras: 3,
+        low_ppi: 0,
+        first_day: None,
+    };
+    assert_eq!(
+        notes(&summary),
+        "\nleft out: 0 no room, 0 too small to print, 3 extra burst shots"
+    );
+}

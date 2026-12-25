@@ -136,6 +136,10 @@ export function previewLines(p: BuildPreview): { headline: string; notes: string
     notes.push(`${photosText(p.noRoom, false)} left out: the spreads asked for hold fewer.`);
   if (p.tooSmall > 0)
     notes.push(`${photosText(p.tooSmall, false)} left out: too small to print at this size.`);
+  if (p.extras > 0) {
+    const shots = p.extras === 1 ? "1 extra burst shot" : `${p.extras} extra burst shots`;
+    notes.push(`${shots} left out: the best shot of each burst is in.`);
+  }
   if (p.lowPpi > 0) notes.push(`${photosText(p.lowPpi, false)} placed below the print resolution.`);
   return {
     headline: `${photosText(p.photos, p.picks)} → ${spreadsText(p.spreads)} in ${chapters}`,

@@ -59,6 +59,8 @@ pub enum LeftOutWhy {
     NoRoom,
     /// Too few pixels for half the print DPI in any frame.
     TooSmall,
+    /// An extra shot of a burst whose best (or picked or starred) shot is in.
+    Extra,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -8,6 +8,7 @@ mod crop;
 mod free;
 mod geometry;
 mod planner;
+mod prefer;
 mod report;
 mod score;
 mod spread;
@@ -31,6 +32,7 @@ pub use chapters::{
 pub use crop::{Area, CropChoice, Keep, Region, judge, placement, smart_crop};
 pub use free::{Side, free_space};
 pub use geometry::{SlotRect, place, place_page, signature, usable};
+pub use prefer::{NEUTRAL_KEEP, thin_bursts, worth};
 pub use report::{
     Build, BuildError, BuildOptions, BuildPhoto, ChapterInfo, LeftOut, LeftOutWhy, LowPpi,
     SpreadReport,

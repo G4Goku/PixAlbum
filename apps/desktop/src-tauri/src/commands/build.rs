@@ -102,6 +102,8 @@ pub struct BuildPreview {
     pub no_room: u32,
     /// Left out with too few pixels to print at this size.
     pub too_small: u32,
+    /// Left out: extra shots of a burst whose best (or picked or starred) shot is in.
+    pub extras: u32,
     /// Placed below the print DPI.
     pub low_ppi: u32,
     /// The first photo's day, "24 December 2026".
@@ -158,6 +160,7 @@ fn preview(s: BuildSummary) -> BuildPreview {
         spreads: count(s.spreads),
         no_room: count(s.no_room),
         too_small: count(s.too_small),
+        extras: count(s.extras),
         low_ppi: count(s.low_ppi),
         first_day: s.first_day,
     }

@@ -222,3 +222,38 @@ fn the_build_is_one_undo_step() {
     assert_eq!(back.spreads, before.spreads, "undo gives the album back");
     assert_eq!(back.name, before.name);
 }
+
+#[test]
+fn a_bursts_extra_shots_stay_out_and_are_counted() {
+    use album_catalog::{Measure, Verdict, save_measures, save_verdicts};
+    let (catalog, ids) = catalog();
+    // Photos 6, 12 and 18 (no stars, not picked) are one burst led by 12.
+    let conn = catalog.conn();
+    let burst = [(6, 50), (12, 80), (18, 60)].map(|(i, score)| (i64::from(ids[i]), score));
+    let measures: Vec<(i64, Measure)> = burst
+        .iter()
+        .map(|&(id, _)| (id, Measure::default()))
+        .collect();
+    save_measures(conn, 1, &measures).unwrap();
+    let lead = i64::from(ids[12]);
+    let verdicts: Vec<(i64, Verdict)> = burst
+        .iter()
+        .map(|&(id, score)| {
+            let extra = id != lead;
+            let verdict = Verdict {
+                score: Some(score),
+                issues: if extra { album_catalog::DUP } else { 0 },
+                group: Some(lead),
+            };
+            (id, verdict)
+        })
+        .collect();
+    save_verdicts(conn, &verdicts).unwrap();
+    let request = BuildRequest {
+        photos: PhotoChoice::Matching("rating<=0".into()),
+        ..BuildRequest::default()
+    };
+    let (got, s) = used(&catalog, &request);
+    assert_eq!(got, [0, 12, 24].map(|i| ids[i]));
+    assert_eq!((s.photos, s.extras, s.no_room), (5, 2, 0));
+}

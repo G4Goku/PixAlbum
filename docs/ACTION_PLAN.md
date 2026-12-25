@@ -119,15 +119,15 @@ Goal: from selected photos to a full first draft in seconds. Details: [steps/ste
 Done when: 400 photos become a 30-spread draft in < 5 s, no photo is placed below half the print DPI, and designers keep ≥ 70 % of spreads in a blind review. Size: XL.
 Result (7.8 check): 400 photos → 30 spreads in 115 ms end to end through MCP (10 ms at most for the build itself across 288 bench runs); preflight clean, no photo below ⅔ of the DPI; no layout repeated on neighbouring spreads. The blind review is the owner's, later.
 
-## Step 8 — Smart selection (after the MVP)
+## Step 8 — Smart selection (after the MVP) (8A ✅, 8B to come)
 Goal: find the best photos and explain why, fully offline. Split (owner, 2026-12-25) into **8A**, pure Rust without models (technical scores, duplicates and bursts, keep score, Cull page, filters, MCP, Auto Build), and **8B**, models downloaded on first use (faces, eyes, aesthetics, people). Details: `docs/steps/step-08-selection.md`.
 
 8A:
 - [x] Technical scores: sharpness, exposure, noise; difference hash (8.1, `album_imaging::analysis`)
-- [ ] Analysis job and catalog; duplicates and bursts with a suggested best shot
-- [ ] Filters, columns, MCP fields (`analyze` folded into `photos` and `status`)
-- [ ] Culling UI with buckets and reasons; "Pick the best N"
-- [ ] Auto Build prefers better photos
+- [x] Analysis job and catalog; duplicates and bursts with a suggested best shot (8.2)
+- [x] Filters, columns, MCP fields (`analyze` folded into `photos` and `status`) (8.3)
+- [x] Culling UI with buckets and reasons; "Pick the best N" (8.4)
+- [x] Auto Build prefers better photos (8.5)
 
 8B:
 - [ ] Model manager: download on demand, SHA-256 check, GPU (DirectML on Windows / CoreML on macOS) with CPU fallback
