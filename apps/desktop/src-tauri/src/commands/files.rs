@@ -68,7 +68,10 @@ fn run_check(app: &AppHandle, project: &str, catalog_path: &Path) {
     if check.changed > 0 {
         tracing::info!(?check, "photo files changed");
         // Photos that came back may still need previews.
-        app.state::<AppState>().previews().ensure();
+        let state = app.state::<AppState>();
+        state.previews().ensure();
+        // Missing photos are left out of the shoot pass.
+        state.analysis().ensure();
         emit(
             app,
             LibraryChangedEvent {
@@ -123,7 +126,10 @@ fn run_relink(app: &AppHandle, project: &str, catalog_path: &Path, folder: &Path
             tracing::info!(?summary, "relink ended");
             job.finish(summary.message());
             if summary.found > 0 {
-                app.state::<AppState>().previews().ensure();
+                let state = app.state::<AppState>();
+                state.previews().ensure();
+                // Missing photos are left out of the shoot pass.
+                state.analysis().ensure();
                 emit(
                     app,
                     LibraryChangedEvent {

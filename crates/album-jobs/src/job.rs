@@ -22,6 +22,8 @@ pub enum JobKind {
     Previews,
     Relink,
     Export,
+    // Checking photos for sharpness, exposure, noise and bursts (Step 8A).
+    Analysis,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]

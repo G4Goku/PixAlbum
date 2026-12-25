@@ -35,6 +35,14 @@ pub struct PreviewsReadyEvent {
     pub ids: Vec<u32>,
 }
 
+/// The photo checks changed: new photos were checked, or their verdicts moved (the shoot's
+/// middle, bursts after a camera time shift). `analysed` is how many photos are checked.
+#[derive(Debug, Clone, Serialize, Type, Event)]
+pub struct AnalysisChangedEvent {
+    pub project: String,
+    pub analysed: u32,
+}
+
 /// Marks of these photos changed (from the app, MCP, undo or redo), as columns like
 /// `PhotoColumns`: index `i` of each vector is one photo.
 #[derive(Debug, Clone, Serialize, Type, Event)]

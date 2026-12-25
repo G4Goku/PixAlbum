@@ -7,7 +7,10 @@ use rusqlite::Connection;
 use crate::error::{CatalogError, Result};
 
 /// Each entry upgrades the schema by one version. Never edit a shipped migration: add a new one.
-const MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_init.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/0001_init.sql"),
+    include_str!("../migrations/0002_analysis.sql"),
+];
 
 /// The schema version this build writes (`PRAGMA user_version`).
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;

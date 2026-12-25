@@ -154,6 +154,7 @@ export const commands = {
 export const events = {
 	albumChangedEvent: makeEvent<AlbumChangedEvent_Serialize, AlbumChangedEvent_Deserialize>("album-changed-event"),
 	albumSavedEvent: makeEvent<AlbumSavedEvent_Serialize, AlbumSavedEvent_Deserialize>("album-saved-event"),
+	analysisChangedEvent: makeEvent<AnalysisChangedEvent, AnalysisChangedEvent>("analysis-changed-event"),
 	filesCheckedEvent: makeEvent<FilesCheckedEvent, FilesCheckedEvent>("files-checked-event"),
 	jobProgressEvent: makeEvent<JobProgressEvent, JobProgressEvent>("job-progress-event"),
 	libraryChangedEvent: makeEvent<LibraryChangedEvent, LibraryChangedEvent>("library-changed-event"),
@@ -359,6 +360,15 @@ export type Album_Serialize = {
 	revision: number,
 	createdMs: number | null,
 	modifiedMs: number | null,
+};
+
+/**
+ *  The photo checks changed: new photos were checked, or their verdicts moved (the shoot's
+ *  middle, bursts after a camera time shift). `analysed` is how many photos are checked.
+ */
+export type AnalysisChangedEvent = {
+	project: string,
+	analysed: number,
 };
 
 export type AppInfo = {
@@ -706,7 +716,7 @@ export type Issue_Serialize = {
 	problem: Problem_Serialize,
 };
 
-export type JobKind = "import" | "previews" | "relink" | "export";
+export type JobKind = "import" | "previews" | "relink" | "export" | "analysis";
 
 export type JobProgress = {
 	id: number,

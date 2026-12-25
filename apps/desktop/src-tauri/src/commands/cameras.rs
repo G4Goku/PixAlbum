@@ -37,6 +37,8 @@ pub async fn camera_set_offset(
     let event = changed(project)?;
     drop(guard);
     emit(&app, event);
+    // Bursts are found by time.
+    state.analysis().ensure();
     Ok(cameras)
 }
 
@@ -62,6 +64,7 @@ pub async fn cameras_match(
     let event = changed(project)?;
     drop(guard);
     emit(&app, event);
+    state.analysis().ensure();
     Ok(plan)
 }
 

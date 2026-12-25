@@ -1,5 +1,5 @@
 //! What the app keeps between commands: the open project and its undo history, the open album,
-//! the recent list, settings, background jobs, preview making, the XMP sidecar writer and the
+//! the recent list, settings, background jobs, preview making, photo checks, the XMP sidecar writer and the
 //! album saver.
 
 use std::path::{Path, PathBuf};
@@ -8,7 +8,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use album_catalog::{Project, RecentList, SettingsFile};
 use album_doc::{AlbumSession, AlbumStore, Saver, UserPresets};
 use album_jobs::Jobs;
-use album_library::{MarkHistory, Previews, SavedLayouts, SidecarWriter};
+use album_library::{Analysis, MarkHistory, Previews, SavedLayouts, SidecarWriter};
 
 pub struct AppState {
     project: Mutex<Option<Project>>,
@@ -19,7 +19,7 @@ pub struct AppState {
     recent: Mutex<RecentList>,
     settings: Mutex<SettingsFile>,
     jobs: Jobs,
-    previews: Previews,
+    photos: PhotoServices,
     sidecars: SidecarWriter,
     albums: AlbumServices,
     /// Where previews and thumbnails are cached (`<app cache>/previews`).
@@ -31,7 +31,7 @@ impl AppState {
         recent: RecentList,
         settings: SettingsFile,
         jobs: Jobs,
-        previews: Previews,
+        photos: PhotoServices,
         sidecars: SidecarWriter,
         albums: AlbumServices,
         cache_dir: PathBuf,
@@ -43,7 +43,7 @@ impl AppState {
             recent: Mutex::new(recent),
             settings: Mutex::new(settings),
             jobs,
-            previews,
+            photos,
             sidecars,
             albums,
             cache_dir,
@@ -77,7 +77,12 @@ impl AppState {
     }
 
     pub fn previews(&self) -> &Previews {
-        &self.previews
+        &self.photos.previews
+    }
+
+    /// Photo checks: sharpness, exposure, noise and bursts, from the previews.
+    pub fn analysis(&self) -> &Analysis {
+        &self.photos.analysis
     }
 
     pub fn sidecars(&self) -> &SidecarWriter {
@@ -106,6 +111,12 @@ impl AppState {
 }
 
 /// The album saver, the user's print sizes and their saved layouts.
+/// Background work on the open project's photos, on one shared worker pool.
+pub struct PhotoServices {
+    pub previews: Previews,
+    pub analysis: Analysis,
+}
+
 pub struct AlbumServices {
     pub saver: Saver,
     pub presets: UserPresets,

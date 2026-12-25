@@ -15,17 +15,17 @@ use std::sync::Arc;
 use album_catalog::{RecentList, SettingsFile};
 use album_doc::{Saver, UserPresets};
 use album_jobs::{Jobs, Pool, default_threads};
-use album_library::{Previews, SavedLayouts, SidecarWriter};
+use album_library::{Analysis, Previews, SavedLayouts, SidecarWriter};
 use commands::{
     album_versions, albums, app as app_cmd, build, cameras, export, files, jobs, layouts, library,
     marks, mcp as mcp_cmd, photos, project, sample,
 };
 use events::{
-    AlbumChangedEvent, AlbumSavedEvent, FilesCheckedEvent, JobProgressEvent, LibraryChangedEvent,
-    MarksChangedEvent, PreviewsReadyEvent, SidecarProblemEvent,
+    AlbumChangedEvent, AlbumSavedEvent, AnalysisChangedEvent, FilesCheckedEvent, JobProgressEvent,
+    LibraryChangedEvent, MarksChangedEvent, PreviewsReadyEvent, SidecarProblemEvent,
 };
 use mcp::McpServer;
-use state::{AlbumServices, AppState};
+use state::{AlbumServices, AppState, PhotoServices};
 use tauri::{AppHandle, Manager, RunEvent};
 use tauri_specta::{Builder, Event, collect_commands, collect_events};
 
@@ -108,6 +108,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             LibraryChangedEvent,
             FilesCheckedEvent,
             PreviewsReadyEvent,
+            AnalysisChangedEvent,
             MarksChangedEvent,
             SidecarProblemEvent,
             AlbumSavedEvent,
@@ -179,8 +180,8 @@ pub fn run() {
         });
 }
 
-/// Recent projects, settings, background jobs (reported to the UI), preview making on a shared
-/// pool, the XMP sidecar writer, the album saver and the user's print sizes.
+/// Recent projects, settings, background jobs (reported to the UI), preview making and photo
+/// checks on a shared pool, the XMP sidecar writer, the album saver and the user's print sizes.
 fn app_state(app: &AppHandle) -> tauri::Result<AppState> {
     let config_dir = app.path().app_config_dir()?;
     let recent_file = config_dir.join("recent-projects.json");
@@ -191,8 +192,23 @@ fn app_state(app: &AppHandle) -> tauri::Result<AppState> {
             tracing::warn!(%err, "could not send job progress to the UI");
         }
     });
+    let pool = Arc::new(Pool::new(default_threads()));
     let handle = app.clone();
+    let on_change = Arc::new(move |project: &str, analysed: u32| {
+        let event = AnalysisChangedEvent {
+            project: project.to_owned(),
+            analysed,
+        };
+        if let Err(err) = event.emit(&handle) {
+            tracing::warn!(%err, "could not tell the UI about photo checks");
+        }
+    });
+    let analysis = Analysis::new(pool.clone(), jobs.clone(), cache_dir.clone(), on_change);
+    let handle = app.clone();
+    let checks = analysis.clone();
     let on_ready = Arc::new(move |project: &str, ids: &[i64]| {
+        // Photos are checked from their previews, once these are made.
+        checks.ensure();
         let event = PreviewsReadyEvent {
             project: project.to_owned(),
             ids: ids
@@ -204,7 +220,6 @@ fn app_state(app: &AppHandle) -> tauri::Result<AppState> {
             tracing::warn!(%err, "could not tell the UI about new previews");
         }
     });
-    let pool = Arc::new(Pool::new(default_threads()));
     let previews = Previews::new(pool, jobs.clone(), cache_dir.clone(), on_ready);
     let handle = app.clone();
     let sidecars = SidecarWriter::start(Arc::new(move |failed: usize, why: &str| {
@@ -240,7 +255,7 @@ fn app_state(app: &AppHandle) -> tauri::Result<AppState> {
         RecentList::load(recent_file),
         SettingsFile::load(config_dir.join("settings.json")),
         jobs,
-        previews,
+        PhotoServices { previews, analysis },
         sidecars,
         AlbumServices {
             saver,

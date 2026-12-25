@@ -1,5 +1,6 @@
 //! PixAlbum catalog: the project bundle, its SQLite database and the queries over it.
 
+mod analysis;
 mod cameras;
 mod civil;
 mod db;
@@ -18,6 +19,10 @@ mod settings;
 #[cfg(test)]
 mod test_photos;
 
+pub use analysis::{
+    AnalysisCounts, Measure, PendingAnalysis, ShootRow, Verdict, analysis_counts, pending_analysis,
+    save_measures, save_verdicts, shoot_rows,
+};
 pub use cameras::{
     CameraInfo, MAX_OFFSET_MS, TimeShift, format_offset, list_cameras, match_moment,
     set_camera_offset,

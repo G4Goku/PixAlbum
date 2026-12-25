@@ -278,6 +278,7 @@ fn kind_name(kind: JobKind) -> &'static str {
         JobKind::Previews => "previews",
         JobKind::Relink => "relink",
         JobKind::Export => "export",
+        JobKind::Analysis => "checks",
     }
 }
 

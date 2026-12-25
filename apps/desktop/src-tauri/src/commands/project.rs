@@ -50,6 +50,7 @@ pub async fn project_close(app: AppHandle, state: State<'_, AppState>) -> Result
     // Imports and previews belong to the project; they stop at their next checkpoint.
     state.jobs().cancel_all();
     state.previews().set_project(None);
+    state.analysis().set_project(None);
     close_album(&state);
     let closed = state.project().take();
     state.marks().clear();
@@ -108,11 +109,14 @@ pub(crate) fn activate(
     close_album(state);
     let previews = state.previews();
     previews.set_project(Some((info.path.clone(), project.catalog_path())));
+    let analysis = state.analysis();
+    analysis.set_project(Some((info.path.clone(), project.catalog_path())));
     *state.project() = Some(project);
     // Undo belongs to the project it was made in.
     state.marks().clear();
     // Picks up previews left unfinished last time, for example when the app closed mid-way.
     previews.ensure();
+    analysis.ensure();
     Ok(info)
 }
 

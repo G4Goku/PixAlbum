@@ -1,7 +1,9 @@
 //! PixAlbum library work, shared by the app's commands and the MCP server.
-//! Import, previews, marking with undo, XMP sidecar write-back, finding missing files, layout
+//! Import, previews, photo checks, marking with undo, XMP sidecar write-back, finding missing files, layout
 //! suggestions for album spreads, Auto Build, and Claude Code's edit ops.
 
+mod analysis;
+mod analysis_shoot;
 mod auto_build;
 mod cache;
 mod design;
@@ -22,6 +24,8 @@ pub use album_layout::{
     Blueprint, Density, LayoutSpec, TITLE, blueprint, blueprints, for_event as blueprint_for_event,
     styles_with_tokens,
 };
+pub use analysis::{ANALYSIS_VERSION, Analysis, ChangeSink};
+pub use analysis_shoot::{BURST_GAP_MS, NO_TIME_NEIGHBOURS, judge_shoot};
 pub use auto_build::{
     BuildRequest, BuildSummary, PhotoChoice, Planned, build_edit, plan as plan_build,
 };

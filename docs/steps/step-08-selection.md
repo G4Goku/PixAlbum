@@ -88,7 +88,10 @@ Size: L.
     - Best of each burst is a sharp shot: 40/40.
     - Speed, decode included: 21 photos/s on one thread, 108 on 12.
   - **With 80 bases, bright recall is 0.79.** The misses are dim bases brightened by 2 EV that end up looking normal (mean ~0.6, top ~0.9, nothing clipped). The label is the doubtful part, not the measure.
-- [ ] 2 Analysis job and catalog
+- [x] 2 Analysis job and catalog
+  - Result: migration `0002_analysis.sql` (an `analysis` table, one row a photo: the measures, hash, version, score, issues, `grp` = the id of its burst's best photo); `album_catalog::analysis` (pending, save measures, shoot rows in time order, save verdicts, counts). `album_library::Analysis` measures each cached preview on the shared pool at background priority (after previews, never before them), saves in batches, then the shoot pass (`analysis_shoot.rs`, `judge_shoot`) judges every photo against the shoot, joins near-duplicates taken within 30 s (or within 5 photos in import order when there is no time) into bursts led by the best score, and writes only verdicts that changed. A job, "Checking photos", appears only when there is something to measure; `ANALYSIS_VERSION` re-checks everything when bumped; `AnalysisChangedEvent` tells the UI. The app starts it when a project opens, after each preview batch, after a camera time shift and when files go missing or come back. 12 new tests (rows, bursts and chains, untimed photos, a soft photo, resume, version bump, an unreadable preview).
+  - Speed (`import_bench` on the 500 × 24 MP stand-in, 6 threads): previews 27.0 s, then the checks 5.4 s, **93 photos/s**.
+  - Not checked live in the app yet: the installed app was open and nothing in the UI reads the checks until 8.3–8.4, so the live check comes with the Cull page.
 - [ ] 3 Filters, columns, MCP
 - [ ] 4 Cull page
 - [ ] 5 Auto Build uses the scores
