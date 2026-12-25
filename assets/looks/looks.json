@@ -1,0 +1,8 @@
+[
+  { "id": "warm-film", "name": "Warm film" },
+  { "id": "soft-matte", "name": "Soft matte" },
+  { "id": "golden-hour", "name": "Golden hour" },
+  { "id": "cool-fade", "name": "Cool fade" },
+  { "id": "rich-contrast", "name": "Rich contrast" },
+  { "id": "sepia", "name": "Sepia" }
+]

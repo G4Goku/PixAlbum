@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { inApp } from "../../../lib/app";
 import { fontSet, loadFonts, pendingFonts, textFiles } from "../../../lib/editor/fonts";
 import { ImageCache } from "../../../lib/editor/imageCache";
+import { frameLooks, loadLooks, lookImages, pendingLooks } from "../../../lib/editor/looks";
 import { photoNeeds } from "../../../lib/editor/needs";
 import type { View } from "../../../lib/editor/viewport";
 
@@ -69,6 +70,8 @@ export function EditorCanvas({ ck, album, index, view, size, dpr, hide, onFailed
     g.cache.prepare(photoNeeds(spread, box, view.zoom * dpr));
     const fonts = pendingFonts(ck, textFiles(spread.elements));
     if (fonts.length > 0) void loadFonts(ck, fonts).then((any) => any && request());
+    const looks = pendingLooks(ck, frameLooks(spread.elements));
+    if (looks.length > 0) void loadLooks(ck, looks).then((any) => any && request());
     const c = g.surface.getCanvas();
     c.clear(ck.Color4f(...PASTEBOARD));
     c.save();
@@ -78,6 +81,7 @@ export function EditorCanvas({ ck, album, index, view, size, dpr, hide, onFailed
       pendingFill: PENDING_FILL,
       emptyFill: EMPTY_FILL,
       fonts: fontSet(ck),
+      looks: lookImages(ck),
       hide: hide ?? undefined,
     });
     c.restore();

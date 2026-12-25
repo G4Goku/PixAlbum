@@ -119,7 +119,7 @@ fn adjustments_are_written_only_when_set() {
     let value = serde_json::to_value(Element::Photo(frame.clone())).unwrap();
     assert_eq!(
         value["adjust"],
-        json!({ "exposure": 0.5, "contrast": 0.0, "warmth": 0.0, "saturation": 0.0, "mono": true })
+        json!({ "exposure": 0.5, "contrast": 0.0, "warmth": 0.0, "saturation": 0.0, "mono": true, "lookAmount": 100.0 })
     );
     let back: Element = serde_json::from_value(value).unwrap();
     assert_eq!(back, Element::Photo(frame.clone()));

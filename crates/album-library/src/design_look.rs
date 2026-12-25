@@ -115,7 +115,7 @@ impl Work<'_> {
                 .filter_map(|e| match e {
                     Element::Photo(f) if !f.locked && f.photo.is_some() => {
                         let mut f = f.clone();
-                        f.adjust = set.apply(f.adjust);
+                        f.adjust = set.apply(f.adjust.take());
                         Some(Element::Photo(f))
                     }
                     _ => None,
@@ -144,7 +144,7 @@ impl Work<'_> {
         if changed.locked {
             return Err(invalid(format!("{} is in a locked frame.", name(photo))));
         }
-        changed.adjust = set.apply(changed.adjust);
+        changed.adjust = set.apply(changed.adjust.take());
         let spread = self.album.spreads[s].id;
         self.push(Edit::UpdateElements {
             spread,

@@ -12,10 +12,11 @@ import type {
   Shadow,
 } from "@pixalbum/bindings";
 import type { Canvas, CanvasKit, Image, Paint } from "canvaskit-wasm";
-import { adjustShaders, isNeutral } from "./adjust";
+import { activeLook, adjustShaders, isNeutral } from "./adjust";
 import { rgba } from "./color";
 import type { FontSet } from "./fonts";
 import { gradientPoints, num, spreadBox } from "./geometry";
+import type { LookImage } from "./looks";
 import { photoPlacement } from "./placement";
 import { textureShader } from "./shaders";
 import { drawText } from "./text";
@@ -36,6 +37,8 @@ export interface DrawOptions {
   fonts?: FontSet;
   /** An element not drawn: the text box being edited over the canvas. */
   hide?: number;
+  /** Looks by id; `null` while one is loading or not known (the frame draws without it). */
+  looks?: (id: string) => LookImage | null;
 }
 
 /** CanvasKit objects made while drawing, deleted together at the end. */
@@ -157,6 +160,7 @@ function drawPhoto(
   crop: Crop,
   alpha: number,
   adjust?: PhotoElement["adjust"],
+  look: LookImage | null = null,
 ): void {
   const { ck } = s;
   const iw = image.width();
@@ -166,8 +170,9 @@ function drawPhoto(
   paint.setAlphaf(alpha);
   if (adjust && !isNeutral(adjust)) {
     const rect = { x: area.l + p.x, y: area.t + p.y, w: p.w, h: p.h };
-    const [photo, shader] = adjustShaders(ck, image, rect, adjust);
+    const [photo, lut, shader] = adjustShaders(ck, image, rect, adjust, look);
     s.keep(photo);
+    s.keep(lut);
     paint.setShader(s.keep(shader));
     canvas.drawRect(ck.XYWHRect(rect.x, rect.y, rect.w, rect.h), paint);
     return;
@@ -280,7 +285,10 @@ function drawFrame(
     if (image) {
       canvas.save();
       canvas.clipRRect(rounded(ck, 0, 0, w, h, radius), ck.ClipOp.Intersect, true);
-      drawPhoto(s, canvas, image, { l: 0, t: 0, r: w, b: h }, frame.crop, 1, frame.adjust);
+      const id = activeLook(frame.adjust);
+      const look = id ? (options.looks?.(id) ?? null) : null;
+      const area = { l: 0, t: 0, r: w, b: h };
+      drawPhoto(s, canvas, image, area, frame.crop, 1, frame.adjust, look);
       canvas.restore();
     } else if (options.pendingFill) {
       canvas.drawRRect(rounded(ck, 0, 0, w, h, radius), s.paint(options.pendingFill));

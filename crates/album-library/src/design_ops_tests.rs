@@ -303,6 +303,7 @@ fn adjust_set_comes_back_to_none_when_neutral() {
     .apply(Some(warm))
     .unwrap();
     assert!(mono.mono && mono.warmth == 30.0, "other values stay");
+    let mono_too = mono.clone();
     let back = AdjustSet {
         warmth: Some(0.0),
         mono: Some(false),
@@ -313,5 +314,46 @@ fn adjust_set_comes_back_to_none_when_neutral() {
         reset: true,
         ..AdjustSet::default()
     };
-    assert_eq!(reset.apply(Some(mono)), None);
+    assert_eq!(reset.apply(Some(mono_too)), None);
+}
+
+#[test]
+fn adjust_reads_looks_and_their_amount() {
+    let DesignOp::Adjust { set, .. } = ok("adjust s4 look=Golden-Hour amount=70") else {
+        panic!("an adjust op")
+    };
+    assert_eq!(set.look, Some(Some("golden-hour".into())));
+    assert_eq!(set.amount, Some(70.0));
+    let film = set.apply(None).unwrap();
+    assert_eq!(
+        (film.look.as_deref(), film.look_amount),
+        (Some("golden-hour"), 70.0)
+    );
+    let DesignOp::Adjust { set: off, .. } = ok("adjust p3 look=none") else {
+        panic!("an adjust op")
+    };
+    assert_eq!(off.look, Some(None));
+    assert_eq!(
+        off.apply(Some(film)),
+        None,
+        "no look and nothing else: neutral"
+    );
+    let e = err("adjust p3 look=teal");
+    assert!(
+        e.contains("No look \"teal\"") && e.contains("warm-film, soft-matte"),
+        "{e}"
+    );
+    assert!(err("adjust p3 amount=150").contains("from 0 to 100"));
+    assert!(err("adjust p3 amount=-5").contains("from 0 to 100"));
+}
+
+#[test]
+fn the_ops_help_names_every_look() {
+    for info in album_doc::builtin_looks() {
+        assert!(
+            OPS_HELP.contains(&info.id),
+            "{} is not in OPS_HELP",
+            info.id
+        );
+    }
 }

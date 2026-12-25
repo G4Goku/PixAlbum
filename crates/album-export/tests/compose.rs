@@ -7,7 +7,7 @@ use std::path::Path;
 use album_doc::{Album, Background};
 use album_export::compose::{Readout, Working, bands, device, render_band};
 use album_export::lab::{Lab, delta_e00};
-use album_export::profiles::{RgbSpace, to_lab};
+use album_export::profiles::{Conversion, Intent, Pixels, RgbSpace, to_lab};
 use album_export::source::Depth;
 use album_export::spread::{Conversions, spread_layers};
 use album_render::Fonts;
@@ -179,7 +179,19 @@ fn every_working_space_shows_the_same_colours() {
                 usize::MAX,
                 &fonts,
             );
-            let other = lab_of(space, &other);
+            // Into sRGB first: adjusted photos reach colours past sRGB that the wider space
+            // keeps and sRGB clips. Clipped alike, a colour converted wrongly still shows.
+            let mut clipped = vec![0; other.len()];
+            Conversion::new(
+                &space.profile(),
+                Pixels::Rgba16,
+                &RgbSpace::Srgb.profile(),
+                Pixels::Rgba16,
+                Intent::Relative,
+            )
+            .unwrap()
+            .apply(&other, &mut clipped);
+            let other = lab_of(RgbSpace::Srgb, &clipped);
             let mut d: Vec<f64> = base
                 .iter()
                 .zip(&other)

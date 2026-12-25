@@ -1,7 +1,7 @@
-//! The `adjust` op: exposure, contrast, warmth, saturation and black and white on photos.
-//! "adjust p12 exposure=0.5 warmth=20", "adjust s3 bw", "adjust s* none".
+//! The `adjust` op: exposure, contrast, warmth, saturation, black and white and looks on photos.
+//! "adjust p12 exposure=0.5 warmth=20", "adjust s3 bw look=warm-film amount=60", "adjust s* none".
 
-use album_doc::{Adjust, MAX_AMOUNT, MAX_EXPOSURE};
+use album_doc::{Adjust, MAX_AMOUNT, MAX_EXPOSURE, builtin_looks};
 
 use super::look::Spreads;
 use super::{DesignOp, bad, photo, spread};
@@ -15,7 +15,7 @@ pub enum AdjustTarget {
 }
 
 /// What an `adjust` op sets; `None` leaves a value as it is. `reset` clears all first.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct AdjustSet {
     pub reset: bool,
     pub exposure: Option<f64>,
@@ -23,6 +23,10 @@ pub struct AdjustSet {
     pub warmth: Option<f64>,
     pub saturation: Option<f64>,
     pub mono: Option<bool>,
+    /// `Some(None)` takes the look off.
+    pub look: Option<Option<String>>,
+    /// The look's amount, 0 to 100.
+    pub amount: Option<f64>,
 }
 
 impl AdjustSet {
@@ -45,12 +49,32 @@ impl AdjustSet {
         if let Some(m) = self.mono {
             a.mono = m;
         }
+        if let Some(look) = &self.look {
+            a.look.clone_from(look);
+        }
+        set(&mut a.look_amount, self.amount);
         (!a.is_neutral()).then_some(a)
     }
 }
 
-const SYNTAX: &str =
-    "adjust p12 exposure=0.5 contrast=10 warmth=20 saturation=-10 bw (or color, none)";
+const SYNTAX: &str = "adjust p12 exposure=0.5 contrast=10 warmth=20 saturation=-10 bw (or color, \
+     none) look=warm-film (or none) amount=60";
+
+/// A built-in look's id, or none to take the look off.
+fn look(value: &str) -> Result<Option<String>> {
+    if value == "none" {
+        return Ok(None);
+    }
+    let looks = builtin_looks();
+    if looks.iter().any(|l| l.id == value) {
+        return Ok(Some(value.to_owned()));
+    }
+    let ids: Vec<&str> = looks.iter().map(|l| l.id.as_str()).collect();
+    Err(bad(format!(
+        "No look {value:?}. The looks: {}, or none.",
+        ids.join(", ")
+    )))
+}
 
 pub(super) fn adjust_op(words: &[&str]) -> Result<DesignOp> {
     let (first, rest) = words
@@ -76,6 +100,15 @@ pub(super) fn adjust_op(words: &[&str]) -> Result<DesignOp> {
                 "none" | "reset" => set.reset = true,
                 _ => return Err(bad(format!("Cannot read {word:?}: {SYNTAX}."))),
             },
+            Some(("look", value)) => set.look = Some(look(value)?),
+            Some(("amount", value)) => {
+                let v = value
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|v| (0.0..=MAX_AMOUNT).contains(v))
+                    .ok_or_else(|| bad(format!("amount is a number from 0 to {MAX_AMOUNT}.")))?;
+                set.amount = Some(v);
+            }
             Some((key, value)) => {
                 let (slot, most) = match key {
                     "exposure" => (&mut set.exposure, MAX_EXPOSURE),

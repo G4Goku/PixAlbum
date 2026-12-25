@@ -169,14 +169,24 @@ fn a_lab_profile_export_is_the_adobe_rgb_composite_converted_once() {
 
 #[test]
 fn adjusted_photos_export_alike_in_srgb_and_adobe_rgb() {
+    // Spread 15: each adjustment alone, then all on a turned frame (cubic resampler).
+    alike_in_srgb_and_adobe_rgb(14, "export-15-adjust.png");
+}
+
+#[test]
+fn looks_export_alike_in_srgb_and_adobe_rgb() {
+    // Spread 16: each built-in look, then one at half strength in black and white.
+    alike_in_srgb_and_adobe_rgb(15, "export-16-looks.png");
+}
+
+fn alike_in_srgb_and_adobe_rgb(spread: usize, golden: &str) {
     let (album, fonts) = (album(), fonts());
     let srgb = RgbSpace::Srgb.profile();
-    // Spread 15: each adjustment alone, then all on a turned frame (cubic resampler).
-    let in_srgb = round_trip(&export(&album, 14, &srgb, false, &fonts)[0], srgb.icc());
-    check("export-15-adjust.png", &in_srgb);
+    let in_srgb = round_trip(&export(&album, spread, &srgb, false, &fonts)[0], srgb.icc());
+    check(golden, &in_srgb);
     // Composited in Adobe RGB, then converted to sRGB: the adjustments' maths runs in sRGB in
     // both, so the pictures agree up to the conversions' rounding.
-    let adobe = export(&album, 14, &RgbSpace::AdobeRgb.profile(), false, &fonts);
+    let adobe = export(&album, spread, &RgbSpace::AdobeRgb.profile(), false, &fonts);
     let Buffer::U8(px) = &adobe[0].pixels else {
         panic!("8-bit picture")
     };
@@ -197,6 +207,6 @@ fn adjusted_photos_export_alike_in_srgb_and_adobe_rgb() {
         in_srgb.width() as usize,
         in_srgb.height() as usize,
     );
-    println!("sRGB against Adobe RGB converted: SSIM {s:.5}");
+    println!("{golden}: sRGB against Adobe RGB converted: SSIM {s:.5}");
     assert!(s >= 0.99, "SSIM {s:.5}");
 }

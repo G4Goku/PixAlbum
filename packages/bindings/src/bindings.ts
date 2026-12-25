@@ -204,10 +204,10 @@ export const tauriEvents = {
 };
 
 /* Types */
-/**  How a frame's photo is adjusted. All zero and colour is the photo as it is. */
+/**  How a frame's photo is adjusted. All zero, colour and no look is the photo as it is. */
 export type Adjust = Adjust_Serialize | Adjust_Deserialize;
 
-/**  How a frame's photo is adjusted. All zero and colour is the photo as it is. */
+/**  How a frame's photo is adjusted. All zero, colour and no look is the photo as it is. */
 export type Adjust_Deserialize = {
 	/**  Stops (EV), −2 to +2. */
 	exposure?: number | null,
@@ -219,9 +219,13 @@ export type Adjust_Deserialize = {
 	saturation?: number | null,
 	/**  Black and white. */
 	mono?: boolean,
+	/**  A look's id: built in, or (10.2b) imported into the project. */
+	look?: string | null,
+	/**  How much of the look, 0 to 100. */
+	lookAmount?: number | null,
 };
 
-/**  How a frame's photo is adjusted. All zero and colour is the photo as it is. */
+/**  How a frame's photo is adjusted. All zero, colour and no look is the photo as it is. */
 export type Adjust_Serialize = {
 	/**  Stops (EV), −2 to +2. */
 	exposure: number | null,
@@ -233,6 +237,10 @@ export type Adjust_Serialize = {
 	saturation: number | null,
 	/**  Black and white. */
 	mono: boolean,
+	/**  A look's id: built in, or (10.2b) imported into the project. */
+	look?: string,
+	/**  How much of the look, 0 to 100. */
+	lookAmount: number | null,
 };
 
 export type Album = Album_Serialize | Album_Deserialize;

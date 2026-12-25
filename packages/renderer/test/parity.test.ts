@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest";
 import { drawSpread } from "../src/draw";
 import { allFiles, FontSet } from "../src/fonts";
 import { spreadPixels } from "../src/geometry";
+import { type LookImage, lutImage, parseCube } from "../src/looks";
 import { textMetrics } from "../src/text";
 import { canvasKit, decode, FIXTURES, fixture, rgbaPixels } from "./canvaskit";
 import { ssim } from "./ssim";
@@ -49,6 +50,20 @@ function loadFonts(ck: CanvasKit): FontSet {
   return fonts;
 }
 
+/** The built-in looks from `assets/looks`, as the editor loads them. */
+function loadLooks(ck: CanvasKit): Map<string, LookImage> {
+  const dir = resolve(FIXTURES, "../../assets/looks");
+  const index = JSON.parse(readFileSync(join(dir, "looks.json"), "utf8")) as { id: string }[];
+  const looks = new Map<string, LookImage>();
+  for (const { id } of index) {
+    const lut = parseCube(readFileSync(join(dir, `${id}.cube`), "utf8"));
+    const image = lutImage(ck, lut);
+    if (!image) throw new Error(`no LUT image for ${id}`);
+    looks.set(id, { image, size: lut.size });
+  }
+  return looks;
+}
+
 function album(): Album {
   return JSON.parse(fixture("album.json").toString("utf8")) as Album;
 }
@@ -80,6 +95,7 @@ describe("parity with the export renderer", () => {
       photos.set(Number(id), decode(ck, fixture(file)));
     }
     const fonts = loadFonts(ck);
+    const looks = loadLooks(ck);
     expect(manifest.goldens.length).toBe(doc.spreads.length);
     const scores: string[] = [];
     const failures: string[] = [];
@@ -91,6 +107,7 @@ describe("parity with the export renderer", () => {
       canvas.clear(ck.WHITE);
       drawSpread(ck, canvas, doc, index, manifest.pxPerMm, (id) => photos.get(id) ?? null, {
         fonts,
+        looks: (id) => looks.get(id) ?? null,
       });
       surface.flush();
       const drawn = surface.makeImageSnapshot();
@@ -111,6 +128,7 @@ describe("parity with the export renderer", () => {
       surface.delete();
     });
     fonts.delete();
+    for (const look of looks.values()) look.image.delete();
     console.info(`parity SSIM\n  ${scores.join("\n  ")}`);
     expect(failures).toEqual([]);
   });

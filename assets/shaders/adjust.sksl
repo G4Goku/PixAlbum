@@ -1,13 +1,17 @@
 // Photo adjustments, drawn the same by the editor (CanvasKit) and export (skia-safe). The maths
 // runs in sRGB whatever the surface's colour space: exposure and warmth in linear light, the
 // rest on sRGB-encoded values. Values outside 0..1 (wide gamut) pass the curve unchanged.
-// `album-render/tests/adjust.rs` holds a Rust copy of these steps; keep them in step.
+// `album-render/src/adjust_tests.rs` holds a Rust copy of these steps; keep them in step.
 
 uniform shader image;
 uniform float exposure;   // stops
 uniform float contrast;   // -1..1
 uniform float warmth;     // -1..1
 uniform float saturation; // -1..1; black and white is -1
+uniform float lookAmount; // 0..1; 0 without a look
+uniform shader lut;       // a 3D LUT as tiles of blue slices, lutCols to a row; x red, y green
+uniform float lutSize;    // entries a side
+uniform float lutCols;    // tiles a row
 
 float encode(float x) {
     float a = abs(x);
@@ -29,6 +33,25 @@ float curve(float x) {
     return x + contrast * x * (1.0 - x) * (2.0 * x - 1.0);
 }
 
+// One LUT entry, read at its texel's centre, so both renderers read the same value.
+float3 entry(float r, float g, float b) {
+    float row = floor((b + 0.5) / lutCols);
+    float col = b - row * lutCols;
+    return float3(lut.eval(float2(col * lutSize + r + 0.5, row * lutSize + g + 0.5)).rgb);
+}
+
+// The look on sRGB-encoded values: trilinear between the eight entries around them.
+float3 look(float3 e) {
+    float3 p = clamp(e, 0.0, 1.0) * (lutSize - 1.0);
+    float3 i = min(floor(p), float3(lutSize - 2.0));
+    float3 f = p - i;
+    float3 c00 = mix(entry(i.r, i.g, i.b), entry(i.r + 1.0, i.g, i.b), f.r);
+    float3 c10 = mix(entry(i.r, i.g + 1.0, i.b), entry(i.r + 1.0, i.g + 1.0, i.b), f.r);
+    float3 c01 = mix(entry(i.r, i.g, i.b + 1.0), entry(i.r + 1.0, i.g, i.b + 1.0), f.r);
+    float3 c11 = mix(entry(i.r, i.g + 1.0, i.b + 1.0), entry(i.r + 1.0, i.g + 1.0, i.b + 1.0), f.r);
+    return mix(mix(c00, c10, f.g), mix(c01, c11, f.g), f.b);
+}
+
 half4 main(float2 p) {
     half4 c = image.eval(p);
     if (c.a <= 0.0) {
@@ -37,12 +60,15 @@ half4 main(float2 p) {
     float3 lin = float3(toLinearSrgb(c.rgb / c.a));
 
     lin *= exp2(exposure);
-    float kr = exp2(0.35 * warmth);
-    float kb = exp2(-0.35 * warmth);
+    float kr = exp2(0.5 * warmth);
+    float kb = exp2(-0.5 * warmth);
     float keep = 0.2126 * kr + 0.7152 + 0.0722 * kb;
     lin *= float3(kr, 1.0, kb) / keep;
 
     float3 e = float3(encode(lin.r), encode(lin.g), encode(lin.b));
+    if (lookAmount > 0.0) {
+        e = mix(e, look(e), lookAmount);
+    }
     e = float3(curve(e.r), curve(e.g), curve(e.b));
     float luma = dot(e, float3(0.2126, 0.7152, 0.0722));
     e = luma + (e - luma) * (1.0 + saturation);

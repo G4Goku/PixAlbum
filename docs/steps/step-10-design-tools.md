@@ -23,12 +23,14 @@ Size: XL (10A: L).
 - **Looks are .cube 3D LUTs**, input taken as sRGB-encoded (the common case):
   - built-in looks are our own, made by a script in the repo (no third-party looks);
   - imported looks are copied into the project bundle (`looks/`), so a project travels with its looks. The import goes through the native file dialog, which tests never drive;
-  - both renderers get the LUT as a float strip image (N² × N) and interpolate it trilinearly in the shader.
+  - both renderers get the LUT as a half-float image of N tiles (blue slices, about square) and interpolate it trilinearly in the shader from eight texel-centre reads, so they agree exactly. Half floats, because the editor's WebGL surface cannot sample 32-bit float images.
 - **MCP stays at seven tools.** `edit` gains an `adjust` op (syntax in `pixalbum://help/ops`).
 
 ## Increments (each ends green)
 1. **Photo adjustments:** the `adjust` model (album-doc, schema as needed), `adjust.sksl`, both renderers, parity fixture and goldens, the editor's Adjust section (live preview, one undo step a gesture, copy and paste style), MCP `adjust`.
-2. **Looks:** .cube parsing and the strip image, built-in looks, project looks (import, list, remove), the look picker with an amount, MCP `look=`.
+2. **Looks**, in two parts (owner, 2026-12-25):
+   - 2a: .cube parsing and the LUT image, six built-in looks of our own, the look picker with an amount, MCP `look=`; warmth about 1.5× stronger;
+   - 2b: project looks (import into the bundle, list, remove), with preflight for a missing look.
 3. **Colour-consistency check:** a preflight warning for a spread whose photos differ strongly in warmth or brightness, with the frame to fix.
 4. **Masks and blend modes:** a gradient fade and original brush-edge masks on photo frames, blend modes on elements; both renderers, parity, export.
 5. **Ornament and overlay packs:** original gold foil, mandala, floral and film-border overlays (made by our own code), placed from the editor's left panel.
@@ -44,7 +46,14 @@ Size: XL (10A: L).
   - Editor: an Adjust section under Photo (four sliders with live preview, one undo step a gesture, Black and white, Reset adjustments); Copy style / Paste style carries adjustments between photo frames; palette "Reset photo adjustments"; a Help line. MCP: `edit` op `adjust p12|s3|s* exposure= contrast= warmth= saturation= bw|color|none` (ops help still under 400 tokens).
   - Tests: the shader against a Rust copy of its maths (10 cases, within 2/255), black and white has no colour, parity golden `spread-15-photo-adjust` (CanvasKit SSIM 1.00000), export golden `export-15-adjust.png`, an Adobe RGB export converted to sRGB matches the sRGB export (SSIM 0.998); op parsing and applying; 5 UI tests.
   - Live on a scratch sample: sliders preview and save, one Ctrl+Z undoes one gesture, black and white, Paste style onto another photo, MCP `adjust` on two spreads followed live by the window, out-of-range refused with the range; the contact sheet and the exported JPEG show the same as the editor. App data restored.
-- [ ] 2 Looks
+- [x] 2a Built-in looks (2026-12-25):
+  - Six looks of our own, made by `cargo run -p album-doc --example make_looks` into `assets/looks/` (17³ .cube files and `looks.json`): Warm film, Soft matte, Golden hour, Cool fade, Rich contrast, Sepia.
+  - `album-doc` `look.rs`: `parse_cube` (sizes 2–64, TITLE, comments, DOMAIN 0–1 only; 1D LUTs and wrong counts refused with the reason), the built-ins parsed once. `Adjust` gains `look` (left out when unset) and `lookAmount` (0–100, default 100); a look at 0 % is neutral.
+  - Shader: exposure, warmth, encode, **look** (mixed by its amount), contrast, saturation, decode, so black and white stays grey after a look. Warmth gain `exp2(0.5 w)`: ±100 is about 1.41 (was 1.27). `album-render`: `Grade` (adjustments + LUT), `Images::look` (built-ins by default, so export and contact sheets need no plumbing); a look that is not known draws without it.
+  - Editor: Look chips (None + six) and an amount slider in the Adjust section, live preview, one undo step; looks load on first use like fonts (`lib/editor/looks.ts`), for the canvas and the strip. MCP: `adjust ... look=<id>|none amount=0-100`; an unknown id is refused with the list; ops help still under 400 tokens.
+  - Tests: every built-in look at 100 %, 50 % and mixed with other adjustments against a Rust trilinear reference (within 2/255); an identity LUT changes nothing; black and white with a look has no colour; parity golden `spread-16-photo-looks` (CanvasKit SSIM 1.00000; `spread-15` regenerated for the warmth, 1.00000); export golden `export-16-looks.png`, Adobe RGB converted to sRGB SSIM 0.998; `parseCube` in TS with the Rust cases; op parsing; 1 more UI test.
+  - Fixed on the way (broken since 10.1, found now): the export run tests counted 14 spreads; the working-space colour test now clips the wide-gamut render to sRGB before comparing, because adjusted photos reach colours past sRGB that Adobe RGB keeps.
+- [ ] 2b Project looks (import .cube)
 - [ ] 3 Colour-consistency check
 - [ ] 4 Masks and blend modes
 - [ ] 5 Ornament and overlay packs
@@ -53,5 +62,6 @@ Size: XL (10A: L).
 - [ ] 8 PDF/X-4
 
 ## Notes
-- Warmth is gentle: ±100 is a red/blue gain of about 1.27 in linear light. −40 on an already orange photo barely shows. Strengthen it if photographers find it weak, before looks build on it (it changes the goldens).
+- Warmth was gentle in 10.1 (±100 a gain of about 1.27); 10.2a made it about 1.41 (owner). Strengthen again only on photographers' word: it changes the goldens.
+- 10.2b: `Images::look` is the hook for project looks (export `SpreadLayers`, the app's contact sheets); the editor needs a `pxa://` route for the bundle's `looks/`.
 - Photo backgrounds are not adjusted yet.

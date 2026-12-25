@@ -8,6 +8,7 @@ import { drawSpread, spreadBox } from "@pixalbum/renderer";
 import type { CanvasKit, Image } from "canvaskit-wasm";
 import { pxaUrl } from "../pxa";
 import { fontSet, loadFonts, pendingFonts, textFiles } from "./fonts";
+import { frameLooks, loadLooks, lookImages, pendingLooks } from "./looks";
 
 /** Frames whose photo has not arrived yet, and frames with no photo (as on the canvas). */
 const PENDING_FILL = "#3A3A3A";
@@ -23,12 +24,14 @@ export class Thumbs {
 
   /**
    * Draws the trim box of spread `index` into `target`, `h` device pixels tall. Returns what
-   * it is still waiting for (photos, fonts): draw again once that settles.
+   * it is still waiting for (photos, fonts, looks): draw again once that settles.
    */
   draw(album: Album, index: number, target: HTMLCanvasElement, h: number): Promise<void> | null {
     const { ck } = this;
     if (this.disposed) return null;
-    const fonts = pendingFonts(ck, textFiles(album.spreads[index]?.elements ?? []));
+    const elements = album.spreads[index]?.elements ?? [];
+    const fonts = pendingFonts(ck, textFiles(elements));
+    const looks = pendingLooks(ck, frameLooks(elements));
     const box = spreadBox(album.preset);
     const scale = h / box.h;
     const w = Math.max(1, Math.round(box.w * scale));
@@ -48,6 +51,7 @@ export class Thumbs {
         pendingFill: PENDING_FILL,
         emptyFill: EMPTY_FILL,
         fonts: fontSet(ck),
+        looks: lookImages(ck),
       });
       const pixels = canvas.readPixels(0, 0, {
         width: w,
@@ -65,8 +69,9 @@ export class Thumbs {
     } finally {
       surface.delete();
     }
-    if (missing.length === 0 && fonts.length === 0) return null;
-    return Promise.all([this.load(missing), loadFonts(ck, fonts)]).then(() => {});
+    if (missing.length === 0 && fonts.length === 0 && looks.length === 0) return null;
+    const waits = [this.load(missing), loadFonts(ck, fonts), loadLooks(ck, looks)];
+    return Promise.all(waits).then(() => {});
   }
 
   /** Loads photos for `draw`; resolves when each has arrived or failed. */

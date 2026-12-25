@@ -335,7 +335,7 @@ fn adjust_changes_a_photo_or_a_spreads_photos() {
     let album = filled(&catalog, &ids);
     let after = applied(&album, &run(&catalog, &album, &["adjust s2 warmth=30 bw"]));
     for f in frames(&after, 1) {
-        let a = f.adjust.unwrap();
+        let a = f.adjust.as_ref().unwrap();
         assert!(a.mono && a.warmth == 30.0, "{a:?}");
     }
     assert!(
@@ -350,6 +350,14 @@ fn adjust_changes_a_photo_or_a_spreads_photos() {
     let mut adjusted = frames(&cleared, 1).into_iter().map(|f| f.adjust.is_some());
     assert_eq!(adjusted.next(), Some(false), "p{one} is back as it was");
     assert!(adjusted.all(|a| a), "the others keep theirs");
+    let looked = applied(
+        &after,
+        &run(&catalog, &after, &["adjust s2 look=sepia amount=40"]),
+    );
+    for f in frames(&looked, 1) {
+        let a = f.adjust.as_ref().unwrap();
+        assert!(a.mono && a.look.as_deref() == Some("sepia") && a.look_amount == 40.0);
+    }
     let (_, e) = failed(&catalog, &album, &["adjust s1 exposure=1"], false);
     assert!(e.contains("no photos to adjust"), "{e}");
 }

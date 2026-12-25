@@ -67,6 +67,11 @@ pub trait Images {
     fn placed_background(&self) -> Option<Placed> {
         None
     }
+
+    /// The LUT of the look `id`: the built-in looks unless told otherwise.
+    fn look(&self, id: &str) -> Option<std::sync::Arc<album_doc::Lut>> {
+        album_doc::builtin_lut(id)
+    }
 }
 
 /// No photos at all.

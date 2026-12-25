@@ -63,9 +63,10 @@ fn an_export_writes_every_spread_once_and_resumes() {
     let folder = dir.path().join("Parity");
     let mut album = album();
     let s = settings(&album);
+    let n = album.spreads.len() as u32;
     let first = export(&album, &s, &folder, &()).unwrap();
-    assert_eq!((first.written, first.reused), (14, 0));
-    let expected: Vec<String> = (1..=14).map(|n| format!("Parity_{n:02}.jpg")).collect();
+    assert_eq!((first.written, first.reused), (n, 0));
+    let expected: Vec<String> = (1..=n).map(|i| format!("Parity_{i:02}.jpg")).collect();
     assert_eq!(names(&first), expected);
     let d = device(&album, s.px_per_mm());
     for (_, f) in &first.files {
@@ -90,27 +91,28 @@ fn an_export_writes_every_spread_once_and_resumes() {
     );
 
     let again = export(&album, &s, &folder, &()).unwrap();
-    assert_eq!((again.written, again.reused), (0, 14), "nothing changed");
+    assert_eq!((again.written, again.reused), (0, n), "nothing changed");
     assert_eq!(again.files, first.files);
 
     album.spreads[2].elements.pop();
     let edited = export(&album, &s, &folder, &()).unwrap();
     assert_eq!(
         (edited.written, edited.reused),
-        (1, 13),
+        (1, n - 1),
         "only the edited spread"
     );
     assert_ne!(edited.files[2].1.blake3, first.files[2].1.blake3);
 
     album.spreads.pop();
+    let last = format!("Parity_{n:02}.jpg");
     let shorter = export(&album, &s, &folder, &()).unwrap();
     assert_eq!(
         shorter.removed,
-        vec!["Parity_14.jpg".to_owned()],
+        vec![last.clone()],
         "the deleted spread's file goes"
     );
-    assert!(!folder.join("Parity_14.jpg").exists());
-    assert_eq!(Manifest::load(&folder).unwrap().spreads.len(), 13);
+    assert!(!folder.join(&last).exists());
+    assert_eq!(Manifest::load(&folder).unwrap().spreads.len() as u32, n - 1);
 }
 
 /// Cancels once `after` spreads are done.
@@ -164,7 +166,10 @@ fn a_cancelled_export_keeps_its_finished_spreads() {
         .count();
     assert_eq!(leftovers, 0, "no half-written files");
     let resumed = run(&job, &()).unwrap();
-    assert_eq!((resumed.written, resumed.reused), (11, 3));
+    assert_eq!(
+        (resumed.written, resumed.reused),
+        (album.spreads.len() as u32 - 3, 3)
+    );
 }
 
 #[test]

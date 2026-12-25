@@ -1,23 +1,23 @@
 //! Drawing a photo into an area with its crop: shared by frames and photo backgrounds.
 
-use album_doc::{Adjust, Crop};
+use album_doc::Crop;
 use skia_safe::{
     Canvas, CubicResampler, FilterMode, Image, MipmapMode, Paint, Rect, SamplingOptions,
     canvas::SrcRectConstraint,
 };
 
 use crate::Placed;
-use crate::adjust::{active, adjusted_paint};
+use crate::adjust::{Grade, adjusted_paint};
 use crate::placement::photo_placement;
 
-/// Draws `image` placed in `area` by `crop`, through `adjust`, at `alpha`. The caller clips to
+/// Draws `image` placed in `area` by `crop`, through `grade`, at `alpha`. The caller clips to
 /// the area.
 pub fn draw_photo(
     canvas: &Canvas,
     image: &Image,
     area: Rect,
     crop: Crop,
-    adjust: Option<&Adjust>,
+    grade: Option<Grade>,
     alpha: f32,
 ) {
     let (iw, ih) = (f64::from(image.width()), f64::from(image.height()));
@@ -35,8 +35,8 @@ pub fn draw_photo(
         p.h as f32,
     );
     let sampling = SamplingOptions::new(FilterMode::Linear, MipmapMode::None);
-    if let Some(a) = active(adjust)
-        && let Some(paint) = adjusted_paint(image, dst, sampling, a, alpha)
+    if let Some(g) = grade
+        && let Some(paint) = adjusted_paint(image, dst, sampling, g, alpha)
     {
         canvas.draw_rect(dst, &paint);
         return;
@@ -54,13 +54,13 @@ pub fn draw_photo(
     );
 }
 
-/// Draws a ready layer with its top-left area corner at `origin` (mm), through `adjust`, at
+/// Draws a ready layer with its top-left area corner at `origin` (mm), through `grade`, at
 /// `alpha`. The caller clips to the area.
 pub fn draw_placed(
     canvas: &Canvas,
     placed: &Placed,
     origin: (f32, f32),
-    adjust: Option<&Adjust>,
+    grade: Option<Grade>,
     alpha: f32,
 ) {
     let dst = placed.dst.with_offset(origin);
@@ -69,8 +69,8 @@ pub fn draw_placed(
     } else {
         SamplingOptions::from(CubicResampler::mitchell())
     };
-    if let Some(a) = active(adjust)
-        && let Some(mut paint) = adjusted_paint(&placed.image, dst, sampling, a, alpha)
+    if let Some(g) = grade
+        && let Some(mut paint) = adjusted_paint(&placed.image, dst, sampling, g, alpha)
     {
         paint.set_anti_alias(!placed.exact);
         canvas.draw_rect(dst, &paint);

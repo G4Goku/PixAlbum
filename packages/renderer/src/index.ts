@@ -1,4 +1,4 @@
-export { adjustUniforms, isNeutral } from "./adjust";
+export { activeLook, adjustUniforms, isNeutral, lookAmount } from "./adjust";
 export { rgb, rgba } from "./color";
 export { type DrawOptions, drawSpread, type ImageSource } from "./draw";
 export {
@@ -17,6 +17,15 @@ export {
   type StyleKey,
 } from "./fonts";
 export { gradientPoints, num, spreadBox, spreadPixels } from "./geometry";
+export {
+  type LookImage,
+  LUT_MAX,
+  LUT_MIN,
+  type Lut,
+  lutColumns,
+  lutImage,
+  parseCube,
+} from "./looks";
 export { type CropLike, type Placement, photoPlacement } from "./placement";
 export { textureShader, textureSource } from "./shaders";
 export {

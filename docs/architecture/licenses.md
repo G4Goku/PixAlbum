@@ -100,6 +100,9 @@ Shown in Help → About (`apps/desktop/src/lib/help.ts` `REQUIRED_CREDITS`, word
 - FreeType (inside Skia): "Portions of this software are copyright © The FreeType Project (www.freetype.org). All rights reserved."
 - IJG (jpeg-encoder's DCT): "This software is based in part on the work of the Independent JPEG Group."
 
+### Looks (bundled, Step 10.2a)
+The six built-in looks in `assets/looks/` (.cube LUTs and `looks.json`) are our own: `crates/album-doc/examples/make_looks.rs` computes them from simple colour functions. No third-party LUTs are bundled. Looks a user imports (10.2b) stay in their project.
+
 ### Fonts (bundled, Step 5)
 All SIL Open Font License 1.1 and shipped unmodified. The files are Google Fonts' static instances; each family's `OFL.txt` (from the google/fonts repository) sits next to its files in `assets/fonts/`, and `assets/fonts/fonts.json` lists the files. 38 files, 6.2 MB. Lora and Playfair Display reserve their names, which only matters for modified versions.
 

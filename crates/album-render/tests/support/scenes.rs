@@ -2,13 +2,16 @@
 //! specification. `goldens.rs` writes it to `fixtures/render/album.json`, renders the goldens
 //! from it, and `packages/renderer` draws the same file with CanvasKit.
 
+#[path = "scenes_adjust.rs"]
+mod scenes_adjust;
+
 use album_doc::{
-    Adjust, Album, Background, Crop, Element, NewAlbum, PhotoFrame, PhotoRef, Rect, Shadow, Shape,
+    Album, Background, Crop, Element, NewAlbum, PhotoFrame, PhotoRef, Rect, Shadow, Shape,
     ShapeKind, Size, Stroke, TextAlign, TextBox, Texture, builtin_presets,
 };
 
 /// Each spread's file-name part, in album order.
-pub const NAMES: [&str; 15] = [
+pub const NAMES: [&str; 16] = [
     "shapes",
     "gradient",
     "frames-crop",
@@ -24,6 +27,7 @@ pub const NAMES: [&str; 15] = [
     "text-devanagari",
     "text-bengali",
     "photo-adjust",
+    "photo-looks",
 ];
 
 fn rect(x: f64, y: f64, w: f64, h: f64) -> Rect {
@@ -286,71 +290,8 @@ pub fn album() -> Album {
                 .collect(),
         );
     }
-    // Photo adjustments: each control alone, then all together on a turned frame (export draws
-    // that one with its cubic resampler).
-    let base = Adjust::default();
-    let looks = [
-        (
-            1,
-            Adjust {
-                exposure: 1.0,
-                ..base
-            },
-        ),
-        (
-            2,
-            Adjust {
-                exposure: -1.0,
-                ..base
-            },
-        ),
-        (
-            1,
-            Adjust {
-                contrast: 60.0,
-                ..base
-            },
-        ),
-        (
-            2,
-            Adjust {
-                warmth: 60.0,
-                ..base
-            },
-        ),
-        (
-            1,
-            Adjust {
-                warmth: -60.0,
-                saturation: 40.0,
-                ..base
-            },
-        ),
-        (2, Adjust { mono: true, ..base }),
-    ];
-    let mut frames = Vec::new();
-    for (i, (photo_id, adjust)) in looks.into_iter().enumerate() {
-        let (col, row) = ((i % 3) as f64, (i / 3) as f64);
-        let mut f = b.frame(
-            rect(6.0 + 50.0 * col, 5.0 + 27.0 * row, 46.0, 23.0),
-            photo_id,
-            fill,
-        );
-        f.adjust = Some(adjust);
-        frames.push(Element::Photo(f));
-    }
-    let mut mixed = b.frame(rect(60.0, 18.0, 40.0, 24.0), 1, fill);
-    mixed.rotation = 8.0;
-    mixed.border = stroke(0.8, "#F7F1EB");
-    mixed.adjust = Some(Adjust {
-        exposure: 0.4,
-        contrast: 30.0,
-        warmth: 25.0,
-        saturation: -20.0,
-        mono: false,
-    });
-    frames.push(Element::Photo(mixed));
-    b.set(14, color("#1E1E1E"), frames);
+    scenes_adjust::photo_adjust(&mut b, 14);
+    scenes_adjust::photo_looks(&mut b, 15);
 
     b.album.check().unwrap();
     b.album

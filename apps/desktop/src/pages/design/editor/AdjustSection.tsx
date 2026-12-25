@@ -1,5 +1,5 @@
 import type { Element_Serialize as Element } from "@pixalbum/bindings";
-import { isNeutral, num } from "@pixalbum/renderer";
+import { isNeutral, lookAmount, num } from "@pixalbum/renderer";
 import { RotateCcw } from "lucide-react";
 import {
   type AdjustKey,
@@ -9,8 +9,10 @@ import {
   exposureText,
   MAX_AMOUNT,
   MAX_EXPOSURE,
+  percentText,
   withAdjust,
 } from "../../../lib/editor/adjust";
+import { LOOKS, lookName } from "../../../lib/editor/looks";
 import { changeSelected, previewSelected, savePreview } from "../../../store/style";
 import { PanelCheck } from "./PanelCheck";
 import { PanelSection } from "./PanelSection";
@@ -24,8 +26,9 @@ const SLIDERS: { key: AdjustKey; label: string; max: number; step: number }[] = 
 ];
 
 /**
- * The selected photos' adjustments: exposure, contrast, warmth, saturation, black and white.
- * They change how the photo prints, never the original. Shows the first photo's values.
+ * The selected photos' adjustments: exposure, contrast, warmth, saturation, black and white, and
+ * a look with its amount. They change how the photo prints, never the original. Shows the first
+ * photo's values.
  */
 export function AdjustSection({ chosen }: { chosen: readonly Element[] }) {
   const photos = chosen.filter(adjustable);
@@ -62,6 +65,41 @@ export function AdjustSection({ chosen }: { chosen: readonly Element[] }) {
           )
         }
       />
+      <fieldset className="mt-3">
+        <legend className="text-mist text-xs">Look</legend>
+        <div className="mt-1 grid grid-cols-2 gap-0.5">
+          {[{ id: "", name: "None" }, ...LOOKS].map(({ id, name }) => (
+            <button
+              key={id || "none"}
+              type="button"
+              disabled={locked}
+              aria-pressed={(a.look ?? "") === id}
+              onClick={() =>
+                void changeSelected(
+                  withAdjust({ look: id || null }),
+                  id ? `Gave the photo the ${name} look` : "Took the look off",
+                )
+              }
+              className="truncate rounded-md px-1 py-1 text-left text-mist text-xs hover:bg-raised hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-raised aria-pressed:text-gold"
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      {a.look && (
+        <PanelSlider
+          label={`${lookName(a.look)} amount`}
+          value={lookAmount(a)}
+          min={0}
+          max={MAX_AMOUNT}
+          step={1}
+          disabled={locked}
+          format={percentText}
+          onPreview={(v) => previewSelected(withAdjust({ lookAmount: v }))}
+          onCommit={() => void savePreview("Changed the look's amount")}
+        />
+      )}
       <button
         type="button"
         disabled={locked || plain}

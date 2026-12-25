@@ -21,7 +21,7 @@ hero s3 p12 - laid out again with p12 in the largest frame
 layout s3 next|prev|best|<layout id> - ids: view spreads=3 mode=layouts
 crop p12 1.6 0.4 0.3 - zoom 1-4, then centre across/down 0-1 (optional); crop p12 auto
 frames s3 border 0.5 #C9A227 radius 2 shadow soft|strong|none - or border none, plain; s* = all spreads
-adjust p12 exposure=0.5 contrast=10 warmth=20 saturation=-10 bw - or s3, s*; color undoes bw; adjust p12 none
+adjust p12 exposure=0.5 contrast=10 warmth=20 saturation=-10 bw look=golden-hour amount=70 - or s3, s*; color undoes bw; look=none; adjust p12 none. Looks: warm-film soft-matte golden-hour cool-fade rich-contrast sepia
 text s3 \"Our day\" - its first text box (a title on a spread without photos); \"\" removes text
 text s3 2 \"With love\" font=\"Great Vibes\" size=36 color=#C9A227 align=center - 2nd box, with a look
 text s3 add \"Est. 2026\" at=top|bottom|left|right|middle - a new box in the free space there; on=photos sets it over the photo there

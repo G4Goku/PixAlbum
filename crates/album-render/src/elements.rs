@@ -5,6 +5,7 @@ use album_doc::{Element, PhotoFrame, Rect as MmRect, Shadow, Shape, ShapeKind};
 use skia_safe::{BlurStyle, Canvas, ClipOp, MaskFilter, Paint, PaintStyle, RRect, Rect};
 
 use crate::Images;
+use crate::adjust::Grade;
 use crate::color::color4f;
 use crate::photo::{draw_photo, draw_placed};
 use crate::text::{Fonts, UNITS_PER_MM};
@@ -100,22 +101,20 @@ fn silhouette(canvas: &Canvas, element: &Element, w: f32, h: f32, paint: &Paint,
 
 fn frame(canvas: &Canvas, f: &PhotoFrame, w: f32, h: f32, images: &dyn Images) {
     let radius = f.radius_mm as f32;
+    let adjust = f.adjust.as_ref();
+    let lut = adjust
+        .and_then(|a| a.active_look())
+        .and_then(|id| images.look(id));
+    let grade = Grade::of(adjust, lut.as_deref());
     if let Some(placed) = images.placed(f.id) {
         canvas.save();
         canvas.clip_rrect(rounded(0.0, 0.0, w, h, radius), ClipOp::Intersect, true);
-        draw_placed(canvas, &placed, (0.0, 0.0), f.adjust.as_ref(), 1.0);
+        draw_placed(canvas, &placed, (0.0, 0.0), grade, 1.0);
         canvas.restore();
     } else if let Some(image) = f.photo.as_ref().and_then(|p| images.image(p.id)) {
         canvas.save();
         canvas.clip_rrect(rounded(0.0, 0.0, w, h, radius), ClipOp::Intersect, true);
-        draw_photo(
-            canvas,
-            &image,
-            Rect::from_wh(w, h),
-            f.crop,
-            f.adjust.as_ref(),
-            1.0,
-        );
+        draw_photo(canvas, &image, Rect::from_wh(w, h), f.crop, grade, 1.0);
         canvas.restore();
     }
     if let Some(border) = f.border.as_ref().filter(|b| b.width_mm > 0.0) {
