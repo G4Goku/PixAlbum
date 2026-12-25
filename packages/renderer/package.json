@@ -1,7 +1,7 @@
 {
   "name": "@pixalbum/renderer",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Draws album spreads with CanvasKit (Skia in WebAssembly) for the editor. Mirrors crates/album-render; the parity goldens in fixtures/render hold both to one specification.",
   "exports": {

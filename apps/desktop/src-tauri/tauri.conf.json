@@ -1,7 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "PixAlbum",
-  "version": "0.1.0",
   "identifier": "com.pixalbum.desktop",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -55,7 +54,7 @@
     "resources": {
       "../../../assets/fonts/": "fonts/"
     },
-    "targets": "all",
+    "targets": ["nsis"],
     "publisher": "PixAlbum",
     "category": "Photography",
     "shortDescription": "Design print-ready event albums",

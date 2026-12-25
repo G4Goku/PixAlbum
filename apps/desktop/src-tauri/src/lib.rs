@@ -144,7 +144,9 @@ pub fn run() {
             let log_dir = app.path().app_log_dir()?;
             let guard = album_core::logging::init(&log_dir, "pixalbum")?;
             app.manage(guard);
-            tracing::info!(version = %app.package_info().version, "PixAlbum starting");
+            let version = app.package_info().version.to_string();
+            album_core::crash::install_panic_hook(&log_dir, &version);
+            tracing::info!(version = %version, "PixAlbum starting");
             app.manage(app_state(app.handle())?);
             app.manage(McpServer::new(
                 app.path().app_config_dir()?.join("mcp.json"),

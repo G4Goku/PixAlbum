@@ -38,9 +38,10 @@ async fn status_with_and_without_a_project() {
     let text = tools(&host)
         .status(Parameters(StatusArgs::default()))
         .await
-        .unwrap();
+        .unwrap()
+        .replace(super::VERSION, "x.y.z");
     insta::assert_snapshot!(text, @r"
-    PixAlbum 0.1.0 · project Wedding
+    PixAlbum x.y.z · project Wedding
     photos 5 · picks 1 · rejects 1 · rated 2 · labelled 1 · without preview 5
     job previews running 2/5: Making previews
     ");
@@ -49,10 +50,11 @@ async fn status_with_and_without_a_project() {
     let none = tools(&FakeHost::empty())
         .status(Parameters(StatusArgs { wait_s: Some(5) }))
         .await
-        .unwrap();
+        .unwrap()
+        .replace(super::VERSION, "x.y.z");
     assert_eq!(
         none,
-        "PixAlbum 0.1.0\nNo project open: open one in PixAlbum."
+        "PixAlbum x.y.z\nNo project open: open one in PixAlbum."
     );
 }
 

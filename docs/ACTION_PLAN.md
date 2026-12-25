@@ -161,6 +161,7 @@ Size: XL.
 Size: L.
 
 ## Step 12 — Release
+Details: [steps/step-12-release.md](steps/step-12-release.md).
 **Local release (MVP):**
 - [ ] Windows installer built here (`pnpm build`, unsigned), installed over the current copy with the owner's OK; app data and projects kept
 - [ ] A short in-app help page and a sample project; crash-safe logging checked

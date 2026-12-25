@@ -1,0 +1,38 @@
+# Step 12 — Local release (MVP)
+
+Goal: an installed PixAlbum the owner uses for real work: design an album by hand, with Auto Build and with Claude Code, and export it for print. Windows only, unsigned, installed over the current copy.
+Done when: the owner designs and exports a real album with the installed app. Size: M.
+
+## Decisions
+- **MVP scope** (owner, 2026-12-24): local only. No code signing, auto-update, licensing, accounts or macOS build; those come after the MVP.
+- **Version 0.2.0** for the MVP release (0.1.0 is the copy installed on 2026-12-23, before Steps 6.6–9). One version in the workspace `Cargo.toml`, `tauri.conf.json` and the JS packages.
+- **NSIS only** (`bundle.targets: ["nsis"]`): a per-user install in `%LOCALAPPDATA%\PixAlbum`, as now. The MSI is dropped: it adds a WiX download and a second installer nobody uses.
+- **Install over the current copy only with the owner's OK**, at that moment, with the installed app closed. App data (`%APPDATA%\com.pixalbum.desktop`: recent projects, presets, settings, saved layouts, `mcp.json`), the previews cache and the projects stay; the installer touches only its own folder. Claude Code's registration keeps working (same port and token).
+- **Sample project** (owner, 2026-12-25): made on demand, nothing bundled or downloaded. "Open sample project" writes ~40 generated colour-art photos (EXIF times over a day, a camera, XMP keywords, stars and labels) into `<PixAlbum folder>/Sample project/`, makes the project there, imports them and Auto Builds one album. The photos are abstract art, not people. The originals rule still holds: the sample writes only into its own new folder.
+- **Crash-safe logging:** the daily log files exist (14 kept). A panic hook adds the panic's message, place and backtrace to the log before the default handler runs, so a crash in the release build (no console) leaves a trace. "Open logs" is already in Settings and the palette.
+- **Help** is a dialog like Settings, not a fifth page: F1, the sidebar and the palette open it. It holds getting started, keyboard shortcuts (from the palette's command list, so they never drift), Claude Code, where files live, and About with the credits `licenses.md` requires (FreeType, IJG, the OFL fonts, Skia and the rest by licence).
+- **No new dependencies.** The sample art uses `image` (already used).
+
+## Increments
+0. Docs: this file, the ACTION_PLAN link.
+1. Release basics: version 0.2.0; NSIS only; the panic hook (with a test that a panic reaches the log file); `pnpm build`; the release exe started directly (not installed) for a smoke check: splash, main window, fonts found in the bundle, MCP listening. Installer size and build time noted.
+2. Help and About: the Help dialog (F1, sidebar, palette), shortcuts from the command list, the credits. Tests: every palette command with a shortcut is listed; the credit lines are there.
+3. Sample project: generated art in `album-imaging` (`sample.rs`, seeded, tested for size, EXIF and XMP), the app command (generate, make the project, import, Auto Build, open), a button on the Library's start screen and a palette command. Tests: the shoot's files and metadata; the command on a temp folder.
+4. Performance and accessibility pass on the MVP screens in the release build:
+   - times: start to window, project open, grid scroll (`scrollBench`), canvas drag (`canvasBench`), Auto Build, a 30-spread export;
+   - keyboard through each screen, visible focus, labels on icon-only buttons, contrast of dim text, reduced motion;
+   - fix what is found, each fix small.
+5. Install and walkthrough: with the owner's OK, the installer over the current copy; in the installed app on the sample project: import → cull → Auto Build → edit by hand and over MCP → export to a scratch folder. Then the owner designs and exports a real album. Docs, STATUS, commit.
+
+## Tasks
+- [x] 0 Docs: this file, ACTION_PLAN link.
+- [x] 1 Release basics
+  - Result: version 0.2.0 (workspace `Cargo.toml`; `tauri.conf.json` takes the crate's version; the JS packages follow); NSIS only. `album_core::crash::install_panic_hook` appends each panic (UTC time, version, thread, place, message, up to 60 backtrace lines) to `crash.log` in the log folder at once, before the default hook, and logs it; past 1 MB the file becomes `crash.old.log`. Tested in its own process (a panic on a named thread, a second one appended, rotation). `pnpm build`: cargo 8 min 3 s (LTO, one codegen unit), `PixAlbum_0.2.0_x64-setup.exe` 17.9 MiB (the exe is 44.6 MiB with Skia; the fonts are 6.2 MB). The release exe, started directly: splash, then the Library with "PixAlbum 0.2.0" and no debug label, `fonts/` beside the exe, "PixAlbum starting version=0.2.0" and the MCP server listening in the log, `status` over MCP answers 0.2.0; app data and previews unchanged.
+- [ ] 2 Help and About
+- [ ] 3 Sample project
+- [ ] 4 Performance and accessibility pass
+- [ ] 5 Install and walkthrough
+
+## Notes
+- The 0.1.0 install has no `fonts/` folder (fonts became a bundle resource in Step 6.6), so its export and contact sheets fall back; 0.2.0 fixes that.
+- Release builds of `album-render` need `SKIA_BINARIES_URL` (step-05 Notes).
