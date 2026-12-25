@@ -1,0 +1,97 @@
+# Step 8 — Smart selection
+
+Goal: find the best photos and explain why, fully offline. Split in two (owner, 2026-12-25):
+- **8A, now:** pure Rust, no AI models and no runtime, so the installer stays the same size. Technical scores, near-duplicates and bursts with a best shot, a keep score with plain reasons, the Cull page, filters, MCP and Auto Build.
+- **8B, later:** faces, eyes, smiles, aesthetics and people. These need models, **downloaded on first use**: the app asks first, checks SHA-256, and keeps them in app data.
+
+Done when (8A):
+- on the degradation set, technical rejects reach precision ≥ 0.9 and recall ≥ 0.8;
+- bursts are grouped with the sharpest shot as best;
+- analysis runs at ≥ 50 photos/s from previews on this machine;
+- the Cull page, filters and MCP work, and Auto Build prefers better photos.
+
+Size: L.
+
+## Decisions
+- **Source: the cached 2048 px preview, not the original.** One fast JPEG decode, no second decode of the original. The analysis runs in the background after the previews job. It can be cancelled and resumes after a restart (each row stores a `version`).
+- **Metrics** (`album_imaging::analysis`, pure Rust with `image`):
+  - **Sharpness:** second differences of luminance in four directions, at full size and at quarter size, over the 3 richest of 4 × 4 tiles, with the noise's share taken out.
+    - `sharp` is the mean fine energy.
+    - `acuity` is the weakest direction's ratio of fine energy to coarse energy. This makes it scale-free, so a calm scene is not taken for a soft one, and a smear in one direction (camera shake) shows.
+    - The 8-bit rounding noise (variance 1/12) is the floor. Without it, very soft photos score sharper again.
+  - **Exposure:** mean luminance, the 5th and 95th percentiles, and the fractions clipped (≥ 250, ≤ 5).
+  - **Noise:** Immerkær's estimate on the flattest 40 % of the photo.
+  - **A 64-bit difference hash** (9 × 8 cell means).
+- **Judged against the shoot** (`album_imaging::judge`):
+  - **soft:** acuity < max(0.06, 0.35 × the shoot's median);
+  - **dark:** the 95th percentile < 0.48, mean < 0.12, or > 40 % crushed;
+  - **bright:** > 5 % clipped, a washed-out range (top ≥ 0.98 and shadows > 0.2), or mean > 0.77;
+  - **noisy:** noise > max(5, 2 × the median);
+  - **near-duplicate:** a hash within 12 bits of a photo close in time. 8.2 groups by time.
+  - **Keep score (0–100):** 60 % sharpness against the shoot, 25 % exposure, 15 % noise. Soft, dark and bright photos are capped at 45, and the best of a group is the highest score.
+- **Suggestions only.** Nothing is picked or rejected by itself. "Reject the N suggested" and "Pick the best N" are buttons, each one undo step in the marks history.
+- **Filter words:**
+  - `score>=70`;
+  - `issue:soft|dark|bright|noisy`, and `issue` for any issue;
+  - `dup` (an extra shot in a group) and `dup:best`;
+  - `analysed`.
+- **MCP stays at seven tools:**
+  - `photos` gains the fields `score`, `issues` and `dup`, and `sort=-score`;
+  - `status` shows the analysis progress;
+  - "auto-pick N" is `photos sort=-score limit=N`, then `mark`;
+  - `analyze` is folded into these. `people` and `story` wait for 8B.
+- **Test set:**
+  - **Generated:** textured scenes with known faults (`degrade`, testkit feature): Gaussian blur, motion blur, exposure in EV, Gaussian noise, shifted and re-framed copies.
+  - **Real photos:** `cull_bench -- <folder>` applies the same faults in memory to a folder's JPEGs and writes nothing. Running it on the owner's photos waits for their OK at the time.
+- **No new dependencies.** It doesn't touch export or rendering, so no goldens are needed.
+
+## Increments
+1. **Metrics:** `analysis`, `judge`, `degrade` and `examples/cull_bench`.
+2. **Analysis job and catalog:**
+   - migration `0002_analysis.sql`, with one row a photo (metrics, hash, score, issues, group, best, version);
+   - `album-library/src/analysis.rs`, a background job after previews (`JobKind::Analysis`, "Checking photos"; generations, batches, cancel);
+   - a shoot pass: groups by time and hash, scores and issues;
+   - app wiring and `AnalysisReadyEvent`.
+3. **Filters, columns, MCP:**
+   - the filter words;
+   - `PhotoColumns` gains `score`, `issues` and `group`;
+   - MCP `photos` gets the fields and the sort, and `status` a line;
+   - the budget tests stay under their ceilings.
+4. **Cull page:**
+   - buckets with counts (all, suggested rejects by reason, extra burst shots, best of each group, not yet checked) over the Library's grid, loupe and compare;
+   - reasons on the tiles and in the info panel;
+   - "Reject the N suggested" and "Pick the best N";
+   - palette and Help entries.
+5. **Auto Build uses the scores:**
+   - extra burst shots and the lowest scores are left out first;
+   - each chapter's hero is its best-scored photo;
+   - bench before and after, a live check, docs.
+
+## Tasks
+- [x] 1 Metrics
+  - **Result:** `album_imaging::analysis` (`measure`, `measure_jpeg`, `hash_distance`), `judge` (`Shoot`, `judge`, `reasons`), `degrade` (testkit) and `examples/cull_bench`. 37 tests pass in the crate:
+    - sharpness falls with blur, motion blur included;
+    - exposure moves luma and clipping;
+    - noise is measured in step (≈ 0.6 σ);
+    - near copies stay within 10 bits, other scenes beyond 16;
+    - the same input gives the same result.
+  - **`cull_bench`:** 40 generated bases × 13 versions (clean, slight blur, ± a little light, light noise, shifted, re-framed; soft 1.5 and 3 px, shake 9 px, −2.5 EV, +2 EV, noise 12), each encoded as a JPEG at quality 85 and decoded at 2048 px:
+
+    | Issue | Precision | Recall |
+    |---|---|---|
+    | soft | 0.98 | 0.99 |
+    | dark | 0.98 | 1.00 |
+    | bright | 0.97 | 0.82 |
+    | noisy | 1.00 | 1.00 |
+
+    - Near-duplicates: 280/280 copies matched, 0/780 different scenes.
+    - Best of each burst is a sharp shot: 40/40.
+    - Speed, decode included: 21 photos/s on one thread, 108 on 12.
+  - **With 80 bases, bright recall is 0.79.** The misses are dim bases brightened by 2 EV that end up looking normal (mean ~0.6, top ~0.9, nothing clipped). The label is the doubtful part, not the measure.
+- [ ] 2 Analysis job and catalog
+- [ ] 3 Filters, columns, MCP
+- [ ] 4 Cull page
+- [ ] 5 Auto Build uses the scores
+
+## Notes
+- **Bench:** `cargo run --release -p album-imaging --features testkit --example cull_bench -- [folder] [--bases N] [--figures] [--misses]`. `--figures` prints each version's spread of metrics, and `--misses` prints the missed bright and shake shots.

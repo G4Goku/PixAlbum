@@ -33,3 +33,7 @@ required-features = ["testkit"]
 [[example]]
 name = "make_bench_shoot"
 required-features = ["testkit"]
+
+[[example]]
+name = "cull_bench"
+required-features = ["testkit"]
