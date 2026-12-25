@@ -2,8 +2,19 @@ import type { ReactNode } from "react";
 import type { PageInfo } from "../lib/pages";
 import { PageHeader } from "./PageHeader";
 
-/** A workflow page before it has content: what happens here, and the one action that starts it. */
-export function EmptyPage({ page, context }: { page: PageInfo; context?: ReactNode }) {
+/**
+ * A workflow page before it has content: what happens here, and the one action that starts it,
+ * disabled until there is something to do (`onAction`).
+ */
+export function EmptyPage({
+  page,
+  context,
+  onAction,
+}: {
+  page: PageInfo;
+  context?: ReactNode;
+  onAction?: () => void;
+}) {
   const Icon = page.icon;
 
   return (
@@ -18,8 +29,9 @@ export function EmptyPage({ page, context }: { page: PageInfo; context?: ReactNo
           <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2">
             <button
               type="button"
-              disabled
-              className="rounded-lg bg-gold px-4 py-2 font-medium text-canvas text-sm disabled:cursor-not-allowed disabled:opacity-45"
+              disabled={!onAction}
+              onClick={onAction}
+              className="rounded-lg bg-gold px-4 py-2 font-medium text-canvas text-sm enabled:hover:bg-sunbeam disabled:cursor-not-allowed disabled:opacity-45"
             >
               {page.action}
             </button>

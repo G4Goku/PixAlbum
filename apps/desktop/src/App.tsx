@@ -225,7 +225,11 @@ export function App() {
         ) : page === "export" ? (
           <ExportPage />
         ) : (
-          <EmptyPage page={pageById(page)} />
+          // Cull is the Library's job until automatic culling arrives.
+          <EmptyPage
+            page={pageById(page)}
+            onAction={page === "cull" ? () => goTo("library") : undefined}
+          />
         )}
       </main>
       <StatusBar info={info} project={project} notice={notice} />
