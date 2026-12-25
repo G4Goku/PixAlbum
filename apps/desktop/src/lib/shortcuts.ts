@@ -9,10 +9,16 @@ export function shortcutKeys(shortcut: string): string[] {
   return shortcut.split("+").map((k) => (k === "Mod" ? (isMac ? "⌘" : "Ctrl") : k));
 }
 
-/** App-wide keys: Mod+K palette, Mod+, settings, Mod+N/O projects, Mod+1…4 workflow pages. */
+/** App-wide keys: Mod+K palette, Mod+, settings, Mod+N/O projects, Mod+1…4 workflow pages, F1 help. */
 export function useShortcuts(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "F1" && !(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey)) {
+        // Also while typing: F1 types nothing. The browser's own F1 does nothing useful here.
+        e.preventDefault();
+        useUi.getState().setHelpOpen(true);
+        return;
+      }
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
       const ui = useUi.getState();
       const key = e.key.toLowerCase();

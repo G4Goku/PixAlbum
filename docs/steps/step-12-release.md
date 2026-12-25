@@ -28,7 +28,9 @@ Done when: the owner designs and exports a real album with the installed app. Si
 - [x] 0 Docs: this file, ACTION_PLAN link.
 - [x] 1 Release basics
   - Result: version 0.2.0 (workspace `Cargo.toml`; `tauri.conf.json` takes the crate's version; the JS packages follow); NSIS only. `album_core::crash::install_panic_hook` appends each panic (UTC time, version, thread, place, message, up to 60 backtrace lines) to `crash.log` in the log folder at once, before the default hook, and logs it; past 1 MB the file becomes `crash.old.log`. Tested in its own process (a panic on a named thread, a second one appended, rotation). `pnpm build`: cargo 8 min 3 s (LTO, one codegen unit), `PixAlbum_0.2.0_x64-setup.exe` 17.9 MiB (the exe is 44.6 MiB with Skia; the fonts are 6.2 MB). The release exe, started directly: splash, then the Library with "PixAlbum 0.2.0" and no debug label, `fonts/` beside the exe, "PixAlbum starting version=0.2.0" and the MCP server listening in the log, `status` over MCP answers 0.2.0; app data and previews unchanged.
-- [ ] 2 Help and About
+- [x] 2 Help and About
+  - Result: `HelpDialog` (F1 everywhere, a sidebar button, palette "Help and shortcuts"): getting started, Claude Code, keyboard shortcuts by screen (`lib/help.ts` `SHORTCUT_SECTIONS`, drawn with `Kbd` in `HelpShortcuts`), your files with "Open logs", About with the version, the FreeType and IJG lines, the OFL families and the main licences. The text area takes the focus on open, so PageDown and the arrows scroll it. Tests: the palette's app shortcuts and every editor tool are listed, no key twice in a section, the credits match licenses.md. Checked in the dev app without a project.
+  - For 12.4: clicking plain text in a dialog focuses the `<dialog>` and draws the gold focus ring round it.
 - [ ] 3 Sample project
 - [ ] 4 Performance and accessibility pass
 - [ ] 5 Install and walkthrough

@@ -1,4 +1,4 @@
-import { Search, Settings } from "lucide-react";
+import { CircleHelp, Search, Settings } from "lucide-react";
 import { PAGES } from "../lib/pages";
 import { useUi } from "../store/ui";
 import { Kbd } from "./Kbd";
@@ -10,6 +10,7 @@ export function Sidebar() {
   const goTo = useUi((s) => s.goTo);
   const setPaletteOpen = useUi((s) => s.setPaletteOpen);
   const setSettingsOpen = useUi((s) => s.setSettingsOpen);
+  const setHelpOpen = useUi((s) => s.setHelpOpen);
 
   return (
     <nav
@@ -64,6 +65,15 @@ export function Sidebar() {
           <Search className="size-4 text-dim" aria-hidden="true" />
           <span className="flex-1 text-left">Search</span>
           <Kbd shortcut="Mod+K" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setHelpOpen(true)}
+          className="flex items-center gap-3 rounded-lg px-3 py-2 text-mist text-sm hover:bg-raised/50"
+        >
+          <CircleHelp className="size-4 text-dim" aria-hidden="true" />
+          <span className="flex-1 text-left">Help</span>
+          <Kbd shortcut="F1" />
         </button>
         <button
           type="button"

@@ -2,6 +2,7 @@ import type { AppInfo } from "@pixalbum/bindings";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CommandPalette } from "./components/CommandPalette";
 import { EmptyPage } from "./components/EmptyPage";
+import { HelpDialog } from "./components/HelpDialog";
 import { NewProjectDialog } from "./components/NewProjectDialog";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { Sidebar } from "./components/Sidebar";
@@ -179,6 +180,7 @@ export function App() {
     const appCommands = buildPaletteCommands({
       goTo,
       openSettings: () => setSettingsOpen(true),
+      openHelp: () => useUi.getState().setHelpOpen(true),
       openLogFolder: openLogs,
       newProject: toLibrary(() => projects.setNewDialogOpen(true)),
       openProject: toLibrary(() => void projects.pickAndOpen()),
@@ -227,6 +229,7 @@ export function App() {
       <StatusBar info={info} project={project} notice={notice} />
       <CommandPalette commands={commands} />
       <SettingsDialog info={info} onOpenLogs={openLogs} />
+      <HelpDialog info={info} onOpenLogs={openLogs} />
       <NewProjectDialog />
     </div>
   );

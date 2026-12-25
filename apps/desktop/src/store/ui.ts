@@ -12,6 +12,7 @@ interface UiState {
   page: PageId;
   paletteOpen: boolean;
   settingsOpen: boolean;
+  helpOpen: boolean;
   libraryDialog: LibraryDialog | null;
   density: Density;
   /** The "Include subfolders" box next to the import button. */
@@ -19,6 +20,7 @@ interface UiState {
   goTo: (page: PageId) => void;
   setPaletteOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
+  setHelpOpen: (open: boolean) => void;
   setLibraryDialog: (dialog: LibraryDialog | null) => void;
   setDensity: (density: Density) => void;
   setImportSubfolders: (on: boolean) => void;
@@ -30,12 +32,14 @@ export const useUi = create<UiState>()(
       page: "library",
       paletteOpen: false,
       settingsOpen: false,
+      helpOpen: false,
       libraryDialog: null,
       density: "comfortable",
       importSubfolders: true,
       goTo: (page) => set({ page, paletteOpen: false }),
       setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
       setSettingsOpen: (settingsOpen) => set({ settingsOpen, paletteOpen: false }),
+      setHelpOpen: (helpOpen) => set({ helpOpen, paletteOpen: false }),
       setLibraryDialog: (libraryDialog) => set({ libraryDialog, paletteOpen: false }),
       setDensity: (density) => set({ density }),
       setImportSubfolders: (importSubfolders) => set({ importSubfolders }),

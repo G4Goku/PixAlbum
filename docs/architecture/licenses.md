@@ -96,6 +96,7 @@ Skia itself is BSD-3-Clause. Its builds include third-party libraries, all permi
 Check the binaries' licence files again when either version changes.
 
 ### Credits to show (About box and the licence notice)
+Shown in Help → About (`apps/desktop/src/lib/help.ts` `REQUIRED_CREDITS`, word for word; `help.test.ts` checks them against the lines below), with the OFL font families and the main licences.
 - FreeType (inside Skia): "Portions of this software are copyright © The FreeType Project (www.freetype.org). All rights reserved."
 - IJG (jpeg-encoder's DCT): "This software is based in part on the work of the Independent JPEG Group."
 

@@ -22,6 +22,7 @@ export interface PaletteCommand {
 export interface PaletteActions {
   goTo: (page: PageId) => void;
   openSettings: () => void;
+  openHelp: () => void;
   openLogFolder: () => void;
   newProject: () => void;
   openProject: () => void;
@@ -104,6 +105,14 @@ export function buildPaletteCommands(actions: PaletteActions): PaletteCommand[] 
       shortcut: "Mod+,",
       keywords: ["preferences", "density"],
       run: actions.openSettings,
+    },
+    {
+      id: "app.help",
+      group: "App",
+      label: "Help and shortcuts",
+      shortcut: "F1",
+      keywords: ["keys", "keyboard", "about", "credits", "licences"],
+      run: actions.openHelp,
     },
     {
       id: "app.logs",
