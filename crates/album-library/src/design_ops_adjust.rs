@@ -1,7 +1,7 @@
 //! The `adjust` op: exposure, contrast, warmth, saturation, black and white and looks on photos.
 //! "adjust p12 exposure=0.5 warmth=20", "adjust s3 bw look=warm-film amount=60", "adjust s* none".
 
-use album_doc::{Adjust, MAX_AMOUNT, MAX_EXPOSURE, builtin_looks};
+use album_doc::{Adjust, MAX_AMOUNT, MAX_EXPOSURE, check_look_id};
 
 use super::look::Spreads;
 use super::{DesignOp, bad, photo, spread};
@@ -60,20 +60,15 @@ impl AdjustSet {
 const SYNTAX: &str = "adjust p12 exposure=0.5 contrast=10 warmth=20 saturation=-10 bw (or color, \
      none) look=warm-film (or none) amount=60";
 
-/// A built-in look's id, or none to take the look off.
+/// A look's id (checked against the project's looks when the op runs), or none to take the
+/// look off.
 fn look(value: &str) -> Result<Option<String>> {
     if value == "none" {
         return Ok(None);
     }
-    let looks = builtin_looks();
-    if looks.iter().any(|l| l.id == value) {
-        return Ok(Some(value.to_owned()));
-    }
-    let ids: Vec<&str> = looks.iter().map(|l| l.id.as_str()).collect();
-    Err(bad(format!(
-        "No look {value:?}. The looks: {}, or none.",
-        ids.join(", ")
-    )))
+    check_look_id(value)
+        .map_err(|_| bad(format!("No look {value:?}: looks are ids like warm-film.")))?;
+    Ok(Some(value.to_owned()))
 }
 
 pub(super) fn adjust_op(words: &[&str]) -> Result<DesignOp> {

@@ -166,6 +166,9 @@ describe("issues", () => {
     expect(issueWhat(issue({ problem: { kind: "repeated", uses: 2, first: 0 } }))).toBe(
       "The photo is printed 2 times; it is first on spread 1.",
     );
+    expect(issueWhat(issue({ problem: { kind: "missingLook", id: "night" } }))).toBe(
+      'The photo\'s look "night" is not in this project, so it prints without it. Import it again or pick another look.',
+    );
   });
 });
 

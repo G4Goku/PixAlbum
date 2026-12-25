@@ -12,8 +12,8 @@ use album_doc::{Album, Background, Element};
 use album_library::{CachedImage, cache_path};
 use album_mcp::{Sheet, SheetOf, photo_id};
 use album_render::{
-    Fonts, Image, Images, Tags, decode, encode_jpeg, photo_layout, photo_sheet, spread_layout,
-    spread_sheet, spread_tags,
+    Fonts, Image, Images, Tags, WithLooks, decode, encode_jpeg, photo_layout, photo_sheet,
+    spread_layout, spread_sheet, spread_tags,
 };
 use tauri::{AppHandle, Manager};
 
@@ -63,7 +63,12 @@ pub fn sheet(app: &AppHandle, of: &SheetOf, width: u32) -> Result<Sheet, String>
                     })
                     .sum()
             });
-            let drawn = spread_sheet(album, shown, &layout, &images, &fonts, tags);
+            let looks = crate::commands::looks::looks_of(&state);
+            let with = WithLooks {
+                images: &images,
+                looks: &looks,
+            };
+            let drawn = spread_sheet(album, shown, &layout, &with, &fonts, tags);
             (drawn, layout, images.missing, soft)
         }
         SheetOf::Photos(photos) => {

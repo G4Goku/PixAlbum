@@ -246,6 +246,7 @@ fn main() {
         folder: &out,
         sources: &sources,
         fonts_dir: Some(&fonts),
+        looks: &album_doc::Looks::builtin(),
         limits,
     };
     println!(

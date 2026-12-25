@@ -47,6 +47,24 @@ async fn status_with_and_without_a_project() {
     job previews running 2/5: Making previews
     ");
     assert!(tokens(&text) <= 150);
+    let root = host
+        .project
+        .as_ref()
+        .unwrap()
+        .catalog
+        .parent()
+        .unwrap()
+        .to_owned();
+    std::fs::create_dir_all(root.join("looks")).unwrap();
+    let cube = format!("LUT_3D_SIZE 2\n{}", "0.5 0.5 0.5\n".repeat(8));
+    for id in ["night", "film-400"] {
+        std::fs::write(root.join(format!("looks/{id}.cube")), &cube).unwrap();
+    }
+    let text = tools(&host)
+        .status(Parameters(StatusArgs::default()))
+        .await
+        .unwrap();
+    assert!(text.ends_with("\nproject looks: film-400 night"), "{text}");
 
     let none = tools(&FakeHost::empty())
         .status(Parameters(StatusArgs { wait_s: Some(5) }))

@@ -74,6 +74,30 @@ pub trait Images {
     }
 }
 
+/// `images`, with looks from `looks` (a project's own as well as the built-ins).
+pub struct WithLooks<'a> {
+    pub images: &'a dyn Images,
+    pub looks: &'a album_doc::Looks,
+}
+
+impl Images for WithLooks<'_> {
+    fn image(&self, photo: u32) -> Option<Image> {
+        self.images.image(photo)
+    }
+
+    fn placed(&self, frame: u32) -> Option<Placed> {
+        self.images.placed(frame)
+    }
+
+    fn placed_background(&self) -> Option<Placed> {
+        self.images.placed_background()
+    }
+
+    fn look(&self, id: &str) -> Option<std::sync::Arc<album_doc::Lut>> {
+        self.looks.get(id)
+    }
+}
+
 /// No photos at all.
 pub struct NoImages;
 

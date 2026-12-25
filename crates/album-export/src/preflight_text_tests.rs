@@ -124,7 +124,7 @@ fn only_the_spreads_exported_are_checked() {
         spread(3, vec![frame(30, 3)]),
     ]);
     a.preset.min_spreads = Some(5);
-    let all = preflight(&a, 300, &facts());
+    let all = preflight(&a, 300, &facts(), &album_doc::Looks::builtin());
     assert_eq!(all.len(), 3);
     let wheres = |spreads: &[u32]| -> Vec<Option<u32>> {
         selected(all.clone(), &a, spreads)

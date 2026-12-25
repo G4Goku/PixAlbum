@@ -213,3 +213,27 @@ fn the_notes_count_extra_burst_shots_left_out() {
         "\nleft out: 0 no room, 0 too small to print, 3 extra burst shots"
     );
 }
+
+#[test]
+fn a_project_look_is_taken_and_an_unknown_one_lists_them_all() {
+    let host = FakeHost::wedding();
+    built(&host);
+    let root = host
+        .project
+        .as_ref()
+        .unwrap()
+        .catalog
+        .parent()
+        .unwrap()
+        .to_owned();
+    std::fs::create_dir_all(root.join("looks")).unwrap();
+    let cube = format!(
+        "TITLE \"Night\"\nLUT_3D_SIZE 2\n{}",
+        "0.5 0.5 0.5\n".repeat(8)
+    );
+    std::fs::write(root.join("looks/night.cube"), cube).unwrap();
+    let out = edit_ops(&host, &["adjust s2 look=night amount=60"], false).unwrap();
+    assert!(out.starts_with("Adjusted the photos of spread 2"), "{out}");
+    let e = edit_ops(&host, &["adjust s2 look=teal"], false).unwrap_err();
+    assert!(e.contains("sepia, night, or none."), "{e}");
+}

@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use album_doc::Album;
+use album_doc::{Album, Element, Looks, builtin_lut};
 use serde::{Deserialize, Serialize};
 
 use crate::Error;
@@ -88,7 +88,7 @@ pub fn still_there(folder: &Path, f: &FileEntry) -> bool {
 /// What a spread's files depend on: the pipeline, the spread itself (photos by fingerprint),
 /// the preset, the album's name and the spread's place (both in file names), and every
 /// setting but the spread selection and the zip.
-pub fn spread_key(album: &Album, index: usize, settings: &ExportSettings) -> String {
+pub fn spread_key(album: &Album, index: usize, settings: &ExportSettings, looks: &Looks) -> String {
     let file_settings = ExportSettings {
         spreads: Vec::new(),
         zip: false,
@@ -108,10 +108,37 @@ pub fn spread_key(album: &Album, index: usize, settings: &ExportSettings) -> Str
         "preset": album.preset,
         "settings": file_settings,
         "labProfile": lab_profile,
+        "looks": project_looks(album, index, looks),
     });
     blake3::hash(what.to_string().as_bytes())
         .to_hex()
         .to_string()
+}
+
+/// The project looks spread `index` uses, each with a hash of its colours (or null when it
+/// cannot be read): a file imported again under the same id draws the spread again.
+fn project_looks(album: &Album, index: usize, looks: &Looks) -> BTreeMap<String, Option<String>> {
+    let mut out = BTreeMap::new();
+    let frames = album
+        .spreads
+        .get(index)
+        .into_iter()
+        .flat_map(|s| &s.elements);
+    for e in frames {
+        let Element::Photo(f) = e else { continue };
+        let Some(id) = f.adjust.as_ref().and_then(|a| a.active_look()) else {
+            continue;
+        };
+        if builtin_lut(id).is_some() || out.contains_key(id) {
+            continue;
+        }
+        let hash = looks.get(id).map(|lut| {
+            let bytes: Vec<u8> = lut.rgb.iter().flat_map(|v| v.to_le_bytes()).collect();
+            blake3::hash(&bytes).to_hex().to_string()
+        });
+        out.insert(id.to_owned(), hash);
+    }
+    out
 }
 
 /// Checksums a written file.
@@ -139,9 +166,9 @@ mod tests {
     fn keys_change_with_what_the_files_show() {
         let a = album();
         let s = ExportSettings::for_album(&a);
-        let key = spread_key(&a, 2, &s);
-        assert_eq!(key, spread_key(&a, 2, &s));
-        assert_ne!(key, spread_key(&a, 3, &s));
+        let key = spread_key(&a, 2, &s, &Looks::builtin());
+        assert_eq!(key, spread_key(&a, 2, &s, &Looks::builtin()));
+        assert_ne!(key, spread_key(&a, 3, &s, &Looks::builtin()));
         let picked = ExportSettings {
             spreads: vec![1],
             zip: true,
@@ -149,7 +176,7 @@ mod tests {
         };
         assert_eq!(
             key,
-            spread_key(&a, 2, &picked),
+            spread_key(&a, 2, &picked, &Looks::builtin()),
             "selection and zip do not change a spread"
         );
         assert_ne!(
@@ -160,19 +187,44 @@ mod tests {
                 &ExportSettings {
                     dpi: 240,
                     ..s.clone()
-                }
+                },
+                &Looks::builtin()
             )
         );
         let mut renamed = a.clone();
         renamed.name = "Other".into();
-        assert_ne!(key, spread_key(&renamed, 2, &s));
+        assert_ne!(key, spread_key(&renamed, 2, &s, &Looks::builtin()));
         let mut edited = a.clone();
         edited.spreads[2].elements.pop();
-        assert_ne!(key, spread_key(&edited, 2, &s));
+        assert_ne!(key, spread_key(&edited, 2, &s, &Looks::builtin()));
         assert_eq!(
-            spread_key(&edited, 3, &s),
-            spread_key(&a, 3, &s),
+            spread_key(&edited, 3, &s, &Looks::builtin()),
+            spread_key(&a, 3, &s, &Looks::builtin()),
             "other spreads keep theirs"
+        );
+    }
+
+    #[test]
+    fn a_project_look_imported_again_changes_the_key() {
+        let cube = |v: f32| format!("LUT_3D_SIZE 2\n{}", format!("{v} {v} {v}\n").repeat(8));
+        let (one, two) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        std::fs::write(one.path().join("night.cube"), cube(0.2)).unwrap();
+        std::fs::write(two.path().join("night.cube"), cube(0.4)).unwrap();
+        let (one, two) = (Looks::load(one.path()), Looks::load(two.path()));
+        let mut a = album();
+        let s = ExportSettings::for_album(&a);
+        let Element::Photo(f) = &mut a.spreads[15].elements[0] else {
+            panic!("a photo frame")
+        };
+        f.adjust.as_mut().unwrap().look = Some("night".into());
+        let key = spread_key(&a, 15, &s, &one);
+        assert_eq!(key, spread_key(&a, 15, &s, &one));
+        assert_ne!(key, spread_key(&a, 15, &s, &two), "other colours");
+        assert_ne!(key, spread_key(&a, 15, &s, &Looks::builtin()), "gone");
+        assert_eq!(
+            spread_key(&a, 14, &s, &one),
+            spread_key(&a, 14, &s, &two),
+            "spreads without it keep theirs"
         );
     }
 

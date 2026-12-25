@@ -198,6 +198,8 @@ export function issueWhat(issue: Issue): string {
         : `The photo prints at ${Math.round(p.ppi)} PPI, below ${p.dpi} DPI.`;
     case "emptyFrame":
       return "The frame has no photo.";
+    case "missingLook":
+      return `The photo's look "${p.id}" is not in this project, so it prints without it. Import it again or pick another look.`;
     case "outsideSafeArea":
       return "Text reaches past the safe area, where trimming can cut it.";
     case "inGutter":

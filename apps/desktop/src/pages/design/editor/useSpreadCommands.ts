@@ -27,6 +27,7 @@ import {
 } from "../../../store/elements";
 import { groupSelected, toggleFlag, ungroupSelected, useLayers } from "../../../store/layers";
 import { saveLayout, useLayouts } from "../../../store/layouts";
+import { useLooks } from "../../../store/looks";
 import { changeSelected } from "../../../store/style";
 
 const ACTIONS = {
@@ -44,6 +45,7 @@ const ACTIONS = {
   copyStyle: () => void copyStyle(),
   pasteStyle: () => void pasteStyle(),
   resetAdjust: () => void changeSelected(withAdjust(null), "Reset the adjustments"),
+  importLook: () => void useLooks.getState().importLook(),
   front: () => void restackSelected("front"),
   back: () => void restackSelected("back"),
   showTab: (tab: "photos" | "layers") => useLayers.getState().setTab(tab),

@@ -217,6 +217,10 @@ impl Host for AppHost {
         self.0.state::<AppState>().layouts().list()
     }
 
+    fn looks(&self) -> album_doc::Looks {
+        crate::commands::looks::looks_of(&self.0.state::<AppState>())
+    }
+
     fn create(&self, spec: NewAlbum) -> Result<String, String> {
         design::create(&self.0, &self.0.state::<AppState>(), spec)
     }

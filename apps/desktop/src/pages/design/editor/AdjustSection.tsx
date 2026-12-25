@@ -1,6 +1,6 @@
 import type { Element_Serialize as Element } from "@pixalbum/bindings";
 import { isNeutral, lookAmount, num } from "@pixalbum/renderer";
-import { RotateCcw } from "lucide-react";
+import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import {
   type AdjustKey,
   adjustable,
@@ -13,6 +13,7 @@ import {
   withAdjust,
 } from "../../../lib/editor/adjust";
 import { LOOKS, lookName } from "../../../lib/editor/looks";
+import { useLooks } from "../../../store/looks";
 import { changeSelected, previewSelected, savePreview } from "../../../store/style";
 import { PanelCheck } from "./PanelCheck";
 import { PanelSection } from "./PanelSection";
@@ -31,12 +32,34 @@ const SLIDERS: { key: AdjustKey; label: string; max: number; step: number }[] = 
  * photo's values.
  */
 export function AdjustSection({ chosen }: { chosen: readonly Element[] }) {
+  const own = useLooks((s) => s.project);
+  const busy = useLooks((s) => s.busy);
   const photos = chosen.filter(adjustable);
   const first = photos[0];
   if (!first) return null;
   const locked = photos.every((e) => e.locked);
   const a = adjustOf(first);
   const plain = photos.every((e) => isNeutral(e.adjust));
+  const ownLook = own.find((l) => l.id === a.look);
+  const name = ownLook?.name ?? (a.look ? lookName(a.look) : "");
+  const pick = (id: string, title: string) =>
+    void changeSelected(
+      withAdjust({ look: id || null }),
+      id ? `Gave the photo the ${title} look` : "Took the look off",
+    );
+  const chip = (id: string, title: string) => (
+    <button
+      key={id || "none"}
+      type="button"
+      disabled={locked}
+      aria-pressed={(a.look ?? "") === id}
+      onClick={() => pick(id, title)}
+      title={title}
+      className="truncate rounded-md px-1 py-1 text-left text-mist text-xs hover:bg-raised hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-raised aria-pressed:text-gold"
+    >
+      {title}
+    </button>
+  );
 
   return (
     <PanelSection title="Adjust">
@@ -68,28 +91,42 @@ export function AdjustSection({ chosen }: { chosen: readonly Element[] }) {
       <fieldset className="mt-3">
         <legend className="text-mist text-xs">Look</legend>
         <div className="mt-1 grid grid-cols-2 gap-0.5">
-          {[{ id: "", name: "None" }, ...LOOKS].map(({ id, name }) => (
+          {[{ id: "", name: "None" }, ...LOOKS].map((l) => chip(l.id, l.name))}
+        </div>
+        {own.length > 0 && (
+          <>
+            <div className="mt-2 text-mist text-xs">This project</div>
+            <div className="mt-1 grid grid-cols-2 gap-0.5">
+              {own.map((l) => chip(l.id, l.name))}
+            </div>
+          </>
+        )}
+        <div className="mt-1.5 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void useLooks.getState().importLook()}
+            className="flex items-center gap-1 rounded-md text-mist text-xs hover:text-ink disabled:opacity-40"
+          >
+            <Plus className="size-3.5" aria-hidden="true" />
+            Import a look…
+          </button>
+          {ownLook && (
             <button
-              key={id || "none"}
               type="button"
-              disabled={locked}
-              aria-pressed={(a.look ?? "") === id}
-              onClick={() =>
-                void changeSelected(
-                  withAdjust({ look: id || null }),
-                  id ? `Gave the photo the ${name} look` : "Took the look off",
-                )
-              }
-              className="truncate rounded-md px-1 py-1 text-left text-mist text-xs hover:bg-raised hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-raised aria-pressed:text-gold"
+              disabled={busy}
+              onClick={() => void useLooks.getState().removeLook(ownLook.id)}
+              className="flex items-center gap-1 rounded-md text-mist text-xs hover:text-ink disabled:opacity-40"
             >
-              {name}
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              Remove from project
             </button>
-          ))}
+          )}
         </div>
       </fieldset>
       {a.look && (
         <PanelSlider
-          label={`${lookName(a.look)} amount`}
+          label={`${name} amount`}
           value={lookAmount(a)}
           min={0}
           max={MAX_AMOUNT}

@@ -18,7 +18,7 @@ use album_jobs::{Jobs, Pool, default_threads};
 use album_library::{Analysis, Previews, SavedLayouts, SidecarWriter};
 use commands::{
     album_versions, albums, app as app_cmd, build, cameras, export, files, jobs, layouts, library,
-    marks, mcp as mcp_cmd, photos, project, reflow, sample,
+    looks, marks, mcp as mcp_cmd, photos, project, reflow, sample,
 };
 use events::{
     AlbumChangedEvent, AlbumSavedEvent, AnalysisChangedEvent, FilesCheckedEvent, JobProgressEvent,
@@ -85,6 +85,9 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             albums::album_redo,
             albums::album_delete,
             reflow::album_reflow,
+            looks::looks_list,
+            looks::look_import,
+            looks::look_remove,
             album_versions::album_versions,
             album_versions::album_version_save,
             album_versions::album_version_restore,

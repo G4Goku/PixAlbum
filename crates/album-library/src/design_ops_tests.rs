@@ -338,10 +338,11 @@ fn adjust_reads_looks_and_their_amount() {
         None,
         "no look and nothing else: neutral"
     );
-    let e = err("adjust p3 look=teal");
+    let e = err("adjust p3 look=te_al");
+    assert!(e.contains("looks are ids like warm-film"), "{e}");
     assert!(
-        e.contains("No look \"teal\"") && e.contains("warm-film, soft-matte"),
-        "{e}"
+        matches!(ok("adjust p3 look=my-grade"), DesignOp::Adjust { .. }),
+        "checked when run"
     );
     assert!(err("adjust p3 amount=150").contains("from 0 to 100"));
     assert!(err("adjust p3 amount=-5").contains("from 0 to 100"));

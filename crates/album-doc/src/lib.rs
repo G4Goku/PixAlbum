@@ -13,6 +13,7 @@ mod error;
 mod fonts;
 mod history;
 mod look;
+mod looks;
 mod migrate;
 mod model;
 mod preset;
@@ -36,6 +37,7 @@ pub use error::{DocError, Result};
 pub use fonts::{FontCatalog, FontFamily, FontStyle, fonts};
 pub use history::{HISTORY_LIMIT, History, Step};
 pub use look::{LUT_SIZES, LookInfo, Lut, builtin_looks, builtin_lut, check_look_id, parse_cube};
+pub use looks::{LOOKS_DIR, LookEntry, Looks, cube_title, slug_id};
 pub use migrate::{album_from_json, album_from_value, album_to_json};
 pub use model::{
     Album, Background, Crop, DEFAULT_BACKGROUND, Element, MAX_SPREADS, NewAlbum, PhotoFrame,

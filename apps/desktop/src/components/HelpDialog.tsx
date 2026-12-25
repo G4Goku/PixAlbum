@@ -34,8 +34,9 @@ export function HelpDialog({ info, onOpenLogs }: { info: AppInfo | null; onOpenL
             <li>
               <b className="font-medium text-ink">Design:</b> New album, then start empty or let
               Auto Build lay out the picks in chapters. Double-click a spread to edit it; a selected
-              photo's Adjust panel changes its exposure and colour, never the original. For a
-              parents' or mini book, copy an album at another size from its card.
+              photo's Adjust panel changes its exposure and colour or gives it a look (import your
+              own .cube looks there), never the original. For a parents' or mini book, copy an album
+              at another size from its card.
             </li>
             <li>
               <b className="font-medium text-ink">Export:</b> check the album for print problems,

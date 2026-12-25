@@ -114,6 +114,12 @@ export const commands = {
 	albumDelete: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("album_delete", { id }, options),
 	/** Copies album `id` at `preset`, named `name` (or "<name>, <size>"), and opens the copy. */
 	albumReflow: (id: string, preset: Preset_Deserialize, name: string | null, options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_reflow", { id, preset, name }, options),
+	/** Every look: the built-ins, then the project's by name. */
+	looksList: (options?: InvokeOptions) => __TAURI_INVOKE<LookEntry[]>("looks_list", undefined, options),
+	/** Copies the `.cube` file at `path` (chosen in the file dialog) into the project. */
+	lookImport: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<LookEntry>("look_import", { path }, options),
+	/** Removes project look `id`, unless photos use it (the open album with its latest edits). */
+	lookRemove: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("look_remove", { id }, options),
 	/** Saved versions of the open album, newest first. */
 	albumVersions: (options?: InvokeOptions) => __TAURI_INVOKE<VersionInfo[]>("album_versions", undefined, options),
 	/** Saves the open album as a named version; returns the versions, newest first. */
@@ -846,6 +852,14 @@ export type LibraryChangedEvent = {
 	photoCount: number,
 };
 
+/**  A look as the editor lists it. */
+export type LookEntry = {
+	id: string,
+	name: string,
+	/**  Built in, or imported into this project. */
+	builtin: boolean,
+};
+
 export type MarkNote = MarkNote_Serialize | MarkNote_Deserialize;
 
 export type MarkNote_Deserialize = {
@@ -1242,6 +1256,11 @@ export type Problem_Deserialize =
 { kind: "inGutter" } | 
 /**  The photo is used more than once; `first` is the spread index of its first use. */
 { kind: "repeated"; uses: number; first: number } | 
+/**
+ *  The photo's look is neither built in nor in the project (or cannot be read): it prints
+ *  without it.
+ */
+{ kind: "missingLook"; id: string } | 
 /**  The album has fewer or more spreads than the print allows. */
 { kind: "spreadCount"; count: number; min?: number | null; max?: number | null };
 
@@ -1258,6 +1277,11 @@ export type Problem_Serialize =
 { kind: "inGutter" } | 
 /**  The photo is used more than once; `first` is the spread index of its first use. */
 { kind: "repeated"; uses: number; first: number } | 
+/**
+ *  The photo's look is neither built in nor in the project (or cannot be read): it prints
+ *  without it.
+ */
+{ kind: "missingLook"; id: string } | 
 /**  The album has fewer or more spreads than the print allows. */
 { kind: "spreadCount"; count: number; min: number | null; max: number | null };
 

@@ -98,6 +98,14 @@ impl Work<'_> {
 
 impl Work<'_> {
     pub(super) fn adjust(&mut self, target: AdjustTarget, set: &AdjustSet) -> Result<String> {
+        if let Some(Some(id)) = &set.look
+            && !self.looks.has(id)
+        {
+            return Err(invalid(format!(
+                "No look {id:?}. The looks: {}, or none.",
+                self.looks.ids().join(", ")
+            )));
+        }
         let spreads = match target {
             AdjustTarget::Photo(photo) => return self.adjust_photo(photo, set),
             AdjustTarget::Spreads(spreads) => spreads,

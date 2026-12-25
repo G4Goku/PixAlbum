@@ -48,7 +48,15 @@ fn ops(lines: &[&str]) -> Vec<DesignOp> {
 }
 
 pub(super) fn run(catalog: &Catalog, album: &Album, lines: &[&str]) -> Designed {
-    design_edits(catalog, album, &[], &ops(lines), true).unwrap_or_else(|f| {
+    design_edits(
+        catalog,
+        album,
+        &[],
+        &album_doc::Looks::builtin(),
+        &ops(lines),
+        true,
+    )
+    .unwrap_or_else(|f| {
         panic!("op {}: {}", f.index, f.error);
     })
 }
@@ -59,7 +67,15 @@ pub(super) fn failed(
     lines: &[&str],
     confirm: bool,
 ) -> (usize, String) {
-    let f = design_edits(catalog, album, &[], &ops(lines), confirm).unwrap_err();
+    let f = design_edits(
+        catalog,
+        album,
+        &[],
+        &album_doc::Looks::builtin(),
+        &ops(lines),
+        confirm,
+    )
+    .unwrap_err();
     (f.index, f.error.to_string())
 }
 

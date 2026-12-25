@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use album_catalog::{Catalog, MarkSet};
-use album_doc::{Album, Edit, NewAlbum, Preset};
+use album_doc::{Album, Edit, Looks, NewAlbum, Preset};
 use album_jobs::JobProgress;
 use album_library::LayoutSpec;
 
@@ -144,6 +144,11 @@ pub trait Host: Send + Sync + 'static {
 
     /// The user's saved layouts, as the Layouts panel lists them.
     fn saved_layouts(&self) -> Vec<LayoutSpec>;
+
+    /// The looks photos can take: the built-ins and the open project's own.
+    fn looks(&self) -> Looks {
+        Looks::builtin()
+    }
 
     /// Makes an album and opens it in the app; returns its id.
     fn create(&self, spec: NewAlbum) -> Result<String, String>;

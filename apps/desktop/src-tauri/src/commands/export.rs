@@ -100,7 +100,7 @@ pub(crate) fn issues(
 ) -> Result<(Vec<Issue>, CatalogSources), Error> {
     settings.check().map_err(invalid)?;
     let (facts, sources) = photos_of(state, album)?;
-    let all = preflight(album, settings.dpi, &facts);
+    let all = preflight(album, settings.dpi, &facts, &super::looks::looks_of(state));
     Ok((selected(all, album, &settings.spreads), sources))
 }
 
@@ -136,6 +136,7 @@ pub(crate) fn start(
         save_settings(&root, &album.id, &settings).map_err(invalid)?;
     }
     let fonts = fonts_dir(app)?;
+    let looks = album_library::project_looks(&root);
     let selected = album
         .spreads
         .iter()
@@ -158,7 +159,7 @@ pub(crate) fn start(
     thread::Builder::new()
         .name("pixalbum-export".into())
         .spawn(move || {
-            let export = Export { album: &album, settings: &settings, folder: &folder, sources: &sources, fonts_dir: Some(&fonts), limits: Limits::default() };
+            let export = Export { album: &album, settings: &settings, folder: &folder, sources: &sources, fonts_dir: Some(&fonts), looks: &looks, limits: Limits::default() };
             let result = run(&export, &JobProgress(&job)).and_then(|outcome| {
                 write_report(&folder, &album, &settings, &outcome, &warnings, &Made { app: &made_by, at_ms: now_ms() })?;
                 Ok(outcome)

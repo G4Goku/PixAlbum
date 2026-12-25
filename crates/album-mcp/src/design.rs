@@ -159,8 +159,9 @@ pub(crate) fn edit(host: &dyn Host, args: EditArgs) -> Result<String, String> {
     let confirm = args.confirm == Some(true);
     let mut failed = None;
     let mut touched = Vec::new();
+    let looks = host.looks();
     let result = host.change(&id, &mut |album, catalog, saved| match design_edits(
-        catalog, album, saved, &ops, confirm,
+        catalog, album, saved, &looks, &ops, confirm,
     ) {
         Ok(designed) => {
             touched = designed.spreads.clone();

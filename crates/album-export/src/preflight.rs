@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
-use album_doc::{Album, Background, Element, Rect};
+use album_doc::{Album, Background, Element, Looks, Rect};
 use serde::Serialize;
 use specta::Type;
 
@@ -43,6 +43,9 @@ pub enum Problem {
     InGutter,
     /// The photo is used more than once; `first` is the spread index of its first use.
     Repeated { uses: u32, first: u32 },
+    /// The photo's look is neither built in nor in the project (or cannot be read): it prints
+    /// without it.
+    MissingLook { id: String },
     /// The album has fewer or more spreads than the print allows.
     SpreadCount {
         count: u32,
@@ -85,6 +88,10 @@ impl Issue {
                 )
             }
             Problem::EmptyFrame => write!(out, "empty frame"),
+            Problem::MissingLook { id } => write!(
+                out,
+                "{photo}'s look \"{id}\" is not in this project; it prints without it"
+            ),
             Problem::OutsideSafeArea => write!(out, "text reaches past the safe area"),
             Problem::InGutter => write!(out, "text is in the gutter"),
             Problem::Repeated { uses, first } => {
@@ -118,6 +125,7 @@ impl Problem {
             Problem::Missing => "missing".into(),
             Problem::LowResolution { ppi, dpi } => format!("{} ppi < {dpi} dpi", ppi.round()),
             Problem::EmptyFrame => "empty frame".into(),
+            Problem::MissingLook { id } => format!("look {id} missing"),
             Problem::OutsideSafeArea => "text past safe area".into(),
             Problem::InGutter => "text in gutter".into(),
             Problem::Repeated { uses, first } => {
@@ -160,7 +168,12 @@ const EPS: f64 = 1e-6;
 
 /// Checks the album for an export at `dpi`. Issues come in album order: album-wide first, then
 /// each spread's background and elements, front to back as they are stored.
-pub fn preflight(album: &Album, dpi: u32, facts: &HashMap<u32, PhotoFacts>) -> Vec<Issue> {
+pub fn preflight(
+    album: &Album,
+    dpi: u32,
+    facts: &HashMap<u32, PhotoFacts>,
+    looks: &Looks,
+) -> Vec<Issue> {
     let mut issues = Vec::new();
     let preset = &album.preset;
     let count = album.spreads.len() as u32;
@@ -241,7 +254,14 @@ pub fn preflight(album: &Album, dpi: u32, facts: &HashMap<u32, PhotoFacts>) -> V
         for e in &spread.elements {
             match e {
                 Element::Photo(f) if !f.hidden => match &f.photo {
-                    Some(p) => photo_checks(Some(f.id), p.id, f.rect, f.crop, &mut issues),
+                    Some(p) => {
+                        photo_checks(Some(f.id), p.id, f.rect, f.crop, &mut issues);
+                        let look = f.adjust.as_ref().and_then(|a| a.active_look());
+                        if let Some(id) = look.filter(|id| looks.get(id).is_none()) {
+                            let problem = Problem::MissingLook { id: id.to_owned() };
+                            issues.push(issue(Level::Warning, Some(f.id), Some(p.id), problem));
+                        }
+                    }
                     None => {
                         issues.push(issue(Level::Warning, Some(f.id), None, Problem::EmptyFrame))
                     }

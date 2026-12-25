@@ -109,6 +109,7 @@ fn main() {
             folder: &folder,
             sources: &Originals(work.clone()),
             fonts_dir: Some(&fonts),
+            looks: &album_doc::Looks::builtin(),
             limits: Limits::default(),
         };
         let outcome = run(&export, &()).expect("export");

@@ -111,7 +111,17 @@ impl Tools {
             };
             let catalog = open(&project.catalog)?;
             let counts = library_counts(catalog.conn()).map_err(|e| e.to_string())?;
-            Ok(text::status(VERSION, Some((&project.name, &counts)), &jobs))
+            let mut out = text::status(VERSION, Some((&project.name, &counts)), &jobs);
+            let own: Vec<String> = host
+                .looks()
+                .project_entries()
+                .into_iter()
+                .map(|l| l.id)
+                .collect();
+            if !own.is_empty() {
+                out.push_str(&format!("\nproject looks: {}", own.join(" ")));
+            }
+            Ok(out)
         })
         .await
     }

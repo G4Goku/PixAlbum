@@ -10,6 +10,7 @@ pub mod files;
 pub mod jobs;
 pub mod layouts;
 pub mod library;
+pub mod looks;
 pub mod marks;
 pub mod mcp;
 pub mod photos;

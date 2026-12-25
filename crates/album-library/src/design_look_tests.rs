@@ -187,8 +187,14 @@ fn text_add_finds_free_space_and_keeps_clear_of_photos() {
     let tokens = tokens_for(&album.style, &album.preset);
     for side in ["top", "bottom", "left", "right", "middle"] {
         let op = format!("text s2 add \"Est. 2026\" at={side}");
-        let Ok(designed) = design_edits(&catalog, &album, &[], &[parse_op(&op).unwrap()], false)
-        else {
+        let Ok(designed) = design_edits(
+            &catalog,
+            &album,
+            &[],
+            &album_doc::Looks::builtin(),
+            &[parse_op(&op).unwrap()],
+            false,
+        ) else {
             continue; // no room on that side of this layout
         };
         let after = applied(&album, &designed);
@@ -360,4 +366,9 @@ fn adjust_changes_a_photo_or_a_spreads_photos() {
     }
     let (_, e) = failed(&catalog, &album, &["adjust s1 exposure=1"], false);
     assert!(e.contains("no photos to adjust"), "{e}");
+    let (_, e) = failed(&catalog, &after, &["adjust s2 look=teal"], false);
+    assert!(
+        e.contains("No look \"teal\". The looks: warm-film,") && e.ends_with("sepia, or none."),
+        "{e}"
+    );
 }

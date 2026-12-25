@@ -8,6 +8,14 @@ export type CachedImage = "t" | "p" | "e";
  * `PreviewsReadyEvent` names the photo.
  */
 export function pxaUrl(image: CachedImage, photoId: number, userAgent = navigator.userAgent) {
-  const base = /Windows/i.test(userAgent) ? "http://pxa.localhost" : "pxa://localhost";
-  return `${base}/${image}/${photoId}`;
+  return `${pxaBase(userAgent)}/${image}/${photoId}`;
+}
+
+/** URL of the text of one of the open project's own looks (`looks/<id>.cube`). */
+export function lookUrl(id: string, userAgent = navigator.userAgent) {
+  return `${pxaBase(userAgent)}/look/${encodeURIComponent(id)}`;
+}
+
+function pxaBase(userAgent: string): string {
+  return /Windows/i.test(userAgent) ? "http://pxa.localhost" : "pxa://localhost";
 }

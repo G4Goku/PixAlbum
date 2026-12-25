@@ -4,7 +4,7 @@
 //! frame; spreads that gain or lose photos are laid out again with their best layout.
 
 use album_catalog::Catalog;
-use album_doc::{Album, Background, Edit, Element, PhotoFrame, apply as apply_edit};
+use album_doc::{Album, Background, Edit, Element, Looks, PhotoFrame, apply as apply_edit};
 use album_layout::LayoutSpec;
 
 use crate::design_ops::{DesignOp, LayoutPick};
@@ -30,17 +30,20 @@ pub struct OpFailed {
 }
 
 /// Works out the edits for `ops` on `album`. Nothing is changed: the caller applies the edits.
-/// `confirm` allows deleting spreads.
+/// `looks` are the looks photos can take (built in and the project's); `confirm` allows
+/// deleting spreads.
 pub fn design_edits(
     catalog: &Catalog,
     album: &Album,
     saved: &[LayoutSpec],
+    looks: &Looks,
     ops: &[DesignOp],
     confirm: bool,
 ) -> std::result::Result<Designed, OpFailed> {
     let mut work = Work {
         catalog,
         saved,
+        looks,
         album: album.clone(),
         edits: Vec::new(),
         touched: Vec::new(),
@@ -73,6 +76,7 @@ pub fn design_edits(
 struct Work<'a> {
     catalog: &'a Catalog,
     saved: &'a [LayoutSpec],
+    looks: &'a Looks,
     album: Album,
     edits: Vec<Edit>,
     touched: Vec<u32>,

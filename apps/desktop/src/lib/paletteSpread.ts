@@ -37,6 +37,8 @@ export interface SpreadActions {
   copyStyle: () => void;
   pasteStyle: () => void;
   resetAdjust: () => void;
+  /** Asks for a .cube file and adds it to the project's looks. */
+  importLook: () => void;
   front: () => void;
   back: () => void;
   showTab: (tab: "photos" | "layers") => void;
@@ -89,6 +91,9 @@ export function buildSpreadCommands(s: SpreadState, a: SpreadActions): PaletteCo
         ]),
       );
     }
+    commands.push(
+      cmd("importLook", "Import a look", a.importLook, undefined, ["cube", "lut", "grade"]),
+    );
     if (s.canGroup) commands.push(cmd("group", "Group selection", a.group, "Mod+G"));
     if (s.grouped) commands.push(cmd("ungroup", "Ungroup", a.ungroup, "Mod+Shift+G"));
     commands.push(

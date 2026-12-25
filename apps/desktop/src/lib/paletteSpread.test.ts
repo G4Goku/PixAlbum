@@ -33,6 +33,7 @@ function actions(): SpreadActions {
     copyStyle: fn(),
     pasteStyle: fn(),
     resetAdjust: fn(),
+    importLook: fn(),
     front: fn(),
     back: fn(),
     showTab: vi.fn(),
@@ -87,6 +88,8 @@ describe("spread palette commands", () => {
     const cmds = buildSpreadCommands(state({ selected: 1, canResetAdjust: true }), a);
     cmds.find((c) => c.label === "Reset photo adjustments")?.run();
     expect(a.resetAdjust).toHaveBeenCalled();
+    cmds.find((c) => c.label === "Import a look")?.run();
+    expect(a.importLook).toHaveBeenCalled();
   });
 
   it("switches the right panel, and saves a layout when the spread has photo frames", () => {

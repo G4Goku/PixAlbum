@@ -3,6 +3,7 @@
 //! While a thumbnail or preview is still being made, a smaller image stands in for it, marked
 //! uncacheable so the UI gets the real one when it asks again. Only cache files are served.
 //! A thumbnail or preview that was made but has since been deleted from the cache is made again.
+//! `/look/<id>` serves the text of one of the project's own looks (`looks/<id>.cube`).
 
 use std::fs;
 
@@ -29,6 +30,38 @@ fn wanted(kind: &str) -> Option<&'static [CachedImage]> {
     }
 }
 
+/// `/look/night` → `"night"`, for a look id only (so no other file can be named).
+fn look_path(path: &str) -> Option<&str> {
+    let id = path.trim_start_matches('/').strip_prefix("look/")?;
+    album_doc::check_look_id(id).is_ok().then_some(id)
+}
+
+/// The text of the open project's look `id`.
+fn look(app: &AppHandle, id: &str) -> Response<Vec<u8>> {
+    let state = app.state::<AppState>();
+    let path = state.project().as_ref().map(|p| {
+        p.root()
+            .join(album_doc::LOOKS_DIR)
+            .join(format!("{id}.cube"))
+    });
+    match path.and_then(|p| fs::read(p).ok()) {
+        Some(bytes) => {
+            let mut response = Response::new(bytes);
+            let headers = response.headers_mut();
+            headers.insert(
+                header::CONTENT_TYPE,
+                header::HeaderValue::from_static("text/plain; charset=utf-8"),
+            );
+            headers.insert(
+                header::CACHE_CONTROL,
+                header::HeaderValue::from_static("no-store"),
+            );
+            response
+        }
+        None => status(StatusCode::NOT_FOUND),
+    }
+}
+
 /// `/t/42` → `("t", 42)`.
 fn parse(path: &str) -> Option<(&str, i64)> {
     let mut parts = path.trim_start_matches('/').split('/');
@@ -40,6 +73,17 @@ fn parse(path: &str) -> Option<(&str, i64)> {
 }
 
 pub fn respond(app: &AppHandle, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
+    if request
+        .uri()
+        .path()
+        .trim_start_matches('/')
+        .starts_with("look/")
+    {
+        return match look_path(request.uri().path()) {
+            Some(id) => look(app, id),
+            None => status(StatusCode::BAD_REQUEST),
+        };
+    }
     let Some((kind, id)) = parse(request.uri().path()) else {
         return status(StatusCode::BAD_REQUEST);
     };
@@ -142,5 +186,21 @@ mod tests {
         assert!(should_exist("t", 2) && !should_exist("t", 1));
         assert!(should_exist("p", 3) && !should_exist("p", 2));
         assert!(!should_exist("e", 3));
+    }
+
+    #[test]
+    fn look_paths_name_look_ids_only() {
+        assert_eq!(look_path("/look/night"), Some("night"));
+        assert_eq!(look_path("/look/film-400"), Some("film-400"));
+        for bad in [
+            "/look/../catalog",
+            "/look/a/b",
+            "/look/Night",
+            "/look/",
+            "/look",
+            "/t/4",
+        ] {
+            assert_eq!(look_path(bad), None, "{bad}");
+        }
     }
 }

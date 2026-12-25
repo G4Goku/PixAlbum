@@ -91,14 +91,14 @@ fn a_clean_album_has_no_issues() {
         1,
         vec![frame(10, 1), text(11, rect(10.0, 45.0, 50.0, 8.0))],
     )]);
-    assert_eq!(preflight(&a, 300, &facts()), vec![]);
+    assert_eq!(preflight(&a, 300, &facts(), &Looks::builtin()), vec![]);
 }
 
 #[test]
 fn missing_originals_are_errors() {
     let mut s = spread(1, vec![frame(10, 4), frame(11, 9)]);
     s.background = background(4);
-    let issues = preflight(&album(vec![s]), 300, &facts());
+    let issues = preflight(&album(vec![s]), 300, &facts(), &Looks::builtin());
     let missing: Vec<_> = issues
         .iter()
         .filter(|i| i.problem == Problem::Missing)
@@ -133,7 +133,7 @@ fn low_resolution_warns_below_two_thirds_and_stops_below_half() {
             Element::Photo(zoomed),
         ],
     )]);
-    let low: Vec<_> = preflight(&a, 300, &facts())
+    let low: Vec<_> = preflight(&a, 300, &facts(), &Looks::builtin())
         .into_iter()
         .filter_map(|i| match i.problem {
             Problem::LowResolution { ppi, dpi } => {
@@ -152,7 +152,7 @@ fn low_resolution_warns_below_two_thirds_and_stops_below_half() {
     );
     // At 190 DPI every one of them is fine.
     assert!(
-        preflight(&a, 190, &facts())
+        preflight(&a, 190, &facts(), &Looks::builtin())
             .iter()
             .all(|i| !matches!(i.problem, Problem::LowResolution { .. }))
     );
@@ -163,7 +163,8 @@ fn low_resolution_warns_below_two_thirds_and_stops_below_half() {
         preflight(
             &album(vec![spread(1, vec![Element::Photo(exact)])]),
             300,
-            &facts()
+            &facts(),
+            &Looks::builtin()
         ),
         vec![]
     );
@@ -181,7 +182,7 @@ fn empty_frames_warn_unless_hidden() {
         ],
     )]);
     assert_eq!(
-        problems(&preflight(&a, 300, &facts())),
+        problems(&preflight(&a, 300, &facts(), &Looks::builtin())),
         vec![(Level::Warning, Some(0), Some(10), Problem::EmptyFrame)]
     );
 }
@@ -206,7 +207,10 @@ fn text_past_the_safe_area_warns() {
         ],
     )]);
     assert_eq!(
-        elements_with(preflight(&a, 300, &facts()), Problem::OutsideSafeArea),
+        elements_with(
+            preflight(&a, 300, &facts(), &Looks::builtin()),
+            Problem::OutsideSafeArea
+        ),
         vec![11, 12, 13]
     );
 }
@@ -220,7 +224,10 @@ fn text_in_the_gutter_warns_on_two_page_spreads() {
     ];
     let a = album(vec![spread(1, elements.clone())]);
     assert_eq!(
-        elements_with(preflight(&a, 300, &facts()), Problem::InGutter),
+        elements_with(
+            preflight(&a, 300, &facts(), &Looks::builtin()),
+            Problem::InGutter
+        ),
         vec![11, 12]
     );
     // Single pages have no fold; a zero gutter checks nothing.
@@ -231,7 +238,10 @@ fn text_in_the_gutter_warns_on_two_page_spreads() {
     none.preset.gutter_mm = 0.0;
     for a in [single, none] {
         assert_eq!(
-            elements_with(preflight(&a, 300, &facts()), Problem::InGutter),
+            elements_with(
+                preflight(&a, 300, &facts(), &Looks::builtin()),
+                Problem::InGutter
+            ),
             Vec::<u32>::new()
         );
     }
@@ -246,7 +256,7 @@ fn photos_printed_more_than_once_warn_at_each_later_use() {
     hidden.hidden = true;
     s2.elements.push(Element::Photo(hidden));
     let a = album(vec![spread(1, vec![frame(10, 1), frame(11, 2)]), s2]);
-    let repeated: Vec<_> = preflight(&a, 300, &facts())
+    let repeated: Vec<_> = preflight(&a, 300, &facts(), &Looks::builtin())
         .into_iter()
         .filter(|i| matches!(i.problem, Problem::Repeated { .. }))
         .map(|i| (i.spread, i.element, i.problem))
@@ -274,14 +284,14 @@ fn spread_count_outside_the_presets_limits_warns_first() {
         spread(2, vec![]),
     ]);
     assert!(
-        preflight(&a, 300, &facts())
+        preflight(&a, 300, &facts(), &Looks::builtin())
             .iter()
             .all(|i| !matches!(i.problem, Problem::SpreadCount { .. })),
         "no limits set"
     );
     a.preset.min_spreads = Some(3);
     a.preset.max_spreads = Some(10);
-    let issues = preflight(&a, 300, &facts());
+    let issues = preflight(&a, 300, &facts(), &Looks::builtin());
     assert_eq!(
         issues[0].problem,
         Problem::SpreadCount {
@@ -294,14 +304,14 @@ fn spread_count_outside_the_presets_limits_warns_first() {
     assert_eq!(issues[1].problem, Problem::EmptyFrame);
     a.preset.min_spreads = Some(2);
     assert!(
-        preflight(&a, 300, &facts())
+        preflight(&a, 300, &facts(), &Looks::builtin())
             .iter()
             .all(|i| !matches!(i.problem, Problem::SpreadCount { .. }))
     );
     a.preset.max_spreads = Some(1);
     a.preset.min_spreads = None;
     assert_eq!(
-        preflight(&a, 300, &facts())[0].problem,
+        preflight(&a, 300, &facts(), &Looks::builtin())[0].problem,
         Problem::SpreadCount {
             count: 2,
             min: None,
@@ -327,3 +337,47 @@ fn rotated_bounds() {
 
 #[path = "preflight_text_tests.rs"]
 mod text_tests;
+
+#[test]
+fn a_look_the_project_does_not_have_warns() {
+    let looked = |id: u32, look: &str| {
+        let Element::Photo(mut f) = frame(id, 1) else {
+            unreachable!()
+        };
+        f.adjust = Some(album_doc::Adjust {
+            look: Some(look.into()),
+            ..album_doc::Adjust::default()
+        });
+        Element::Photo(f)
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let cube = format!("LUT_3D_SIZE 2\n{}", "0.5 0.5 0.5\n".repeat(8));
+    std::fs::write(dir.path().join("night.cube"), cube).unwrap();
+    let a = album(vec![spread(
+        1,
+        vec![looked(10, "sepia"), looked(11, "night"), looked(12, "gone")],
+    )]);
+    let missing = |looks: &Looks| {
+        preflight(&a, 300, &facts(), looks)
+            .into_iter()
+            .filter(|i| matches!(i.problem, Problem::MissingLook { .. }))
+            .collect::<Vec<_>>()
+    };
+    let with_project = missing(&Looks::load(dir.path()));
+    assert_eq!(with_project.len(), 1);
+    let issue = &with_project[0];
+    assert_eq!(
+        (issue.level, issue.element, issue.photo),
+        (Level::Warning, Some(12), Some(1))
+    );
+    assert_eq!(
+        issue.message(),
+        "Spread 1: photo 1's look \"gone\" is not in this project; it prints without it"
+    );
+    assert_eq!(issue.problem.brief(), "look gone missing");
+    assert_eq!(
+        missing(&Looks::builtin()).len(),
+        2,
+        "night is the project's own"
+    );
+}

@@ -305,6 +305,13 @@ impl Host for FakeHost {
         Vec::new()
     }
 
+    fn looks(&self) -> album_doc::Looks {
+        match self.project.as_ref().and_then(|p| p.catalog.parent()) {
+            Some(root) => album_library::project_looks(root),
+            None => album_doc::Looks::builtin(),
+        }
+    }
+
     fn create(&self, spec: NewAlbum) -> Result<String, String> {
         let mut designs = self.designs.lock().unwrap();
         let id = format!("b{}", designs.len() + 1);

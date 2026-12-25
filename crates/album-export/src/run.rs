@@ -8,8 +8,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::Instant;
 
-use album_doc::Album;
-use album_render::Fonts;
+use album_doc::{Album, Looks};
+use album_render::{Fonts, WithLooks};
 
 use crate::Error;
 use crate::budget::{Budget, estimate, lock};
@@ -52,6 +52,8 @@ pub struct Export<'a> {
     pub sources: &'a dyn Sources,
     /// The bundled fonts (`assets/fonts`); None leaves text out.
     pub fonts_dir: Option<&'a Path>,
+    /// The looks frames can name: the built-ins and the project's own.
+    pub looks: &'a Looks,
     pub limits: Limits,
 }
 
@@ -124,7 +126,7 @@ pub fn run(export: &Export, progress: &dyn Progress) -> Result<Outcome, Error> {
 
     let keys: Vec<String> = selected
         .iter()
-        .map(|&i| spread_key(album, i, settings))
+        .map(|&i| spread_key(album, i, settings, export.looks))
         .collect();
     let mut todo = Vec::new();
     let mut reused = 0;
@@ -334,11 +336,15 @@ impl Job<'_> {
             self.depth,
             self.conversions,
         )?;
+        let images = WithLooks {
+            images: &layers,
+            looks: self.export.looks,
+        };
         let picture = render_picture(
             album,
             index,
             px_per_mm,
-            &layers,
+            &images,
             fonts,
             self.target,
             self.export.limits.band_bytes,

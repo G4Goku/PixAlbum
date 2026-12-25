@@ -13,6 +13,7 @@ mod error;
 mod files;
 mod import;
 mod layouts;
+mod looks;
 mod marking;
 mod previews;
 mod reflow;
@@ -43,6 +44,7 @@ pub use layouts::{
     MAX_BLANK, MAX_SUGGESTIONS, SuggestedFrame, Suggestion, apply as apply_layout, layout_shape,
     spread_layout, suggest as suggest_layouts,
 };
+pub use looks::{MAX_LOOK_BYTES, import_look, look_uses, project_looks, remove_look};
 pub use marking::{MarkHistory, Marked, UNDO_LIMIT};
 pub use previews::{Previews, ReadySink};
 pub use reflow::{ReflowSummary, copy_name, reflow_album};
