@@ -17,6 +17,7 @@ use album_export::report::{Made, write_report};
 use album_export::run::{Export, Limits, Progress, run};
 use album_export::settings::{ExportSettings, load_settings, save_settings};
 use album_export::source::{Source, Sources, upright_size};
+use album_export::tone::{consistency, frame_tones};
 use album_jobs::{JobHandle, JobKind};
 use serde::Serialize;
 use specta::Type;
@@ -100,8 +101,43 @@ pub(crate) fn issues(
 ) -> Result<(Vec<Issue>, CatalogSources), Error> {
     settings.check().map_err(invalid)?;
     let (facts, sources) = photos_of(state, album)?;
-    let all = preflight(album, settings.dpi, &facts, &super::looks::looks_of(state));
+    let looks = super::looks::looks_of(state);
+    let mut all = preflight(album, settings.dpi, &facts, &looks);
+    all.extend(tone_issues(state, album, &settings.spreads, &looks));
+    // Stable, so each spread's own issues keep their order; album-wide ones stay first.
+    all.sort_by_key(|i| i.spread.map_or(0, |s| s + 1));
     Ok((selected(all, album, &settings.spreads), sources))
+}
+
+/// Photos clearly out of tone with the rest of their spread, measured as they print from the
+/// cached thumbnails (`spreads` holds spread ids; empty means all).
+fn tone_issues(
+    state: &AppState,
+    album: &Album,
+    spreads: &[u32],
+    looks: &album_doc::Looks,
+) -> Vec<Issue> {
+    let indices: Vec<usize> = album
+        .spreads
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| spreads.is_empty() || spreads.contains(&s.id))
+        .map(|(i, _)| i)
+        .collect();
+    let thumbs = crate::sheet::thumbnails(state, album, &indices);
+    let images = album_render::WithLooks {
+        images: &thumbs,
+        looks,
+    };
+    let started = std::time::Instant::now();
+    let tones = frame_tones(album, spreads, &images);
+    let found = consistency(album, &tones);
+    tracing::info!(
+        frames = tones.len(),
+        ms = started.elapsed().as_millis() as u64,
+        "tone check"
+    );
+    found
 }
 
 /// Starts the export job, after saving the settings when `save` is set (Claude's exports leave

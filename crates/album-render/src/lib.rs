@@ -4,6 +4,7 @@
 //! sheets of spreads or photos for Claude Code.
 
 mod adjust;
+mod alone;
 mod background;
 mod color;
 mod elements;
@@ -20,6 +21,7 @@ use skia_safe::{Canvas, Color, Data, Rect, surfaces};
 
 pub use skia_safe::Image;
 
+pub use alone::render_frame_alone;
 pub use background::gradient_points;
 pub use placement::{Placement, photo_placement};
 pub use shaders::source as texture_source;

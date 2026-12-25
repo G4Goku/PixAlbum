@@ -10,6 +10,7 @@ use serde::Serialize;
 use specta::Type;
 
 use crate::layer::effective_ppi;
+use crate::tone::ToneShift;
 
 /// What the catalog knows about a photo.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -46,6 +47,9 @@ pub enum Problem {
     /// The photo's look is neither built in nor in the project (or cannot be read): it prints
     /// without it.
     MissingLook { id: String },
+    /// The photo, as it prints, is clearly warmer, cooler, brighter or darker than the others on
+    /// the spread: `by` is how far (b* or L*) from their median.
+    Tone { shift: ToneShift, by: f64 },
     /// The album has fewer or more spreads than the print allows.
     SpreadCount {
         count: u32,
@@ -92,6 +96,11 @@ impl Issue {
                 out,
                 "{photo}'s look \"{id}\" is not in this project; it prints without it"
             ),
+            Problem::Tone { shift, .. } => write!(
+                out,
+                "{photo} is much {} than the other photos on the spread",
+                shift.word()
+            ),
             Problem::OutsideSafeArea => write!(out, "text reaches past the safe area"),
             Problem::InGutter => write!(out, "text is in the gutter"),
             Problem::Repeated { uses, first } => {
@@ -126,6 +135,7 @@ impl Problem {
             Problem::LowResolution { ppi, dpi } => format!("{} ppi < {dpi} dpi", ppi.round()),
             Problem::EmptyFrame => "empty frame".into(),
             Problem::MissingLook { id } => format!("look {id} missing"),
+            Problem::Tone { shift, .. } => format!("{} than the spread", shift.word()),
             Problem::OutsideSafeArea => "text past safe area".into(),
             Problem::InGutter => "text in gutter".into(),
             Problem::Repeated { uses, first } => {

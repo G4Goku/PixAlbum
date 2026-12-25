@@ -5,6 +5,7 @@ import type {
   Preset_Serialize as Preset,
   ProfileChoice,
   Split,
+  ToneShift,
 } from "@pixalbum/bindings";
 
 // Export settings as the Export page shows them. File names mirror `album-export`'s naming.rs
@@ -186,6 +187,16 @@ export function issueWhere(issue: Issue): string {
   return issue.element === null && issue.photo !== null ? `${where} background` : where;
 }
 
+/** A photo out of tone with its spread: which way, and what to do about it. */
+const TONE_FIX: Record<ToneShift, string> = {
+  warmer: "The photo is much warmer than the others on the spread. Cool it in Adjust, or move it.",
+  cooler: "The photo is much cooler than the others on the spread. Warm it in Adjust, or move it.",
+  brighter:
+    "The photo is much brighter than the others on the spread. Darken it in Adjust, or move it.",
+  darker:
+    "The photo is much darker than the others on the spread. Brighten it in Adjust, or move it.",
+};
+
 /** What is wrong, in a sentence. */
 export function issueWhat(issue: Issue): string {
   const p = issue.problem;
@@ -200,6 +211,8 @@ export function issueWhat(issue: Issue): string {
       return "The frame has no photo.";
     case "missingLook":
       return `The photo's look "${p.id}" is not in this project, so it prints without it. Import it again or pick another look.`;
+    case "tone":
+      return TONE_FIX[p.shift];
     case "outsideSafeArea":
       return "Text reaches past the safe area, where trimming can cut it.";
     case "inGutter":

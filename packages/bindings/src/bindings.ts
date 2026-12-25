@@ -1261,6 +1261,11 @@ export type Problem_Deserialize =
  *  without it.
  */
 { kind: "missingLook"; id: string } | 
+/**
+ *  The photo, as it prints, is clearly warmer, cooler, brighter or darker than the others on
+ *  the spread: `by` is how far (b* or L*) from their median.
+ */
+{ kind: "tone"; shift: ToneShift; by: number | null } | 
 /**  The album has fewer or more spreads than the print allows. */
 { kind: "spreadCount"; count: number; min?: number | null; max?: number | null };
 
@@ -1282,6 +1287,11 @@ export type Problem_Serialize =
  *  without it.
  */
 { kind: "missingLook"; id: string } | 
+/**
+ *  The photo, as it prints, is clearly warmer, cooler, brighter or darker than the others on
+ *  the spread: `by` is how far (b* or L*) from their median.
+ */
+{ kind: "tone"; shift: ToneShift; by: number | null } | 
 /**  The album has fewer or more spreads than the print allows. */
 { kind: "spreadCount"; count: number; min: number | null; max: number | null };
 
@@ -1513,6 +1523,9 @@ export type TimeShift = {
 	/**  Its photos, all of which move. */
 	photos: number,
 };
+
+/**  How a photo differs from the rest of its spread. */
+export type ToneShift = "warmer" | "cooler" | "brighter" | "darker";
 
 export type Unit = "in" | "mm" | "cm";
 

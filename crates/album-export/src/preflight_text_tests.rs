@@ -84,6 +84,33 @@ fn issues_serialise_for_the_app() {
         serde_json::to_value(&empty).unwrap()["problem"],
         serde_json::json!({"kind": "emptyFrame"})
     );
+    let tone = Problem::Tone {
+        shift: ToneShift::Cooler,
+        by: 18.5,
+    };
+    assert_eq!(
+        serde_json::to_value(&tone).unwrap(),
+        serde_json::json!({"kind": "tone", "shift": "cooler", "by": 18.5})
+    );
+}
+
+#[test]
+fn a_photo_out_of_tone_says_which_way() {
+    let issue = Issue {
+        level: Level::Warning,
+        spread: Some(3),
+        element: Some(5),
+        photo: Some(14),
+        problem: Problem::Tone {
+            shift: ToneShift::Darker,
+            by: 30.0,
+        },
+    };
+    assert_eq!(
+        issue.message(),
+        "Spread 4: photo 14 is much darker than the other photos on the spread"
+    );
+    assert_eq!(issue.problem.brief(), "darker than the spread");
 }
 
 #[test]

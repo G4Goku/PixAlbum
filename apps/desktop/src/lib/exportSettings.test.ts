@@ -169,6 +169,12 @@ describe("issues", () => {
     expect(issueWhat(issue({ problem: { kind: "missingLook", id: "night" } }))).toBe(
       'The photo\'s look "night" is not in this project, so it prints without it. Import it again or pick another look.',
     );
+    expect(issueWhat(issue({ problem: { kind: "tone", shift: "cooler", by: 18 } }))).toBe(
+      "The photo is much cooler than the others on the spread. Warm it in Adjust, or move it.",
+    );
+    expect(issueWhat(issue({ problem: { kind: "tone", shift: "darker", by: 30 } }))).toContain(
+      "Brighten it in Adjust",
+    );
   });
 });
 

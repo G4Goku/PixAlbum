@@ -99,7 +99,7 @@ fn silhouette(canvas: &Canvas, element: &Element, w: f32, h: f32, paint: &Paint,
     }
 }
 
-fn frame(canvas: &Canvas, f: &PhotoFrame, w: f32, h: f32, images: &dyn Images) {
+pub(crate) fn frame(canvas: &Canvas, f: &PhotoFrame, w: f32, h: f32, images: &dyn Images) {
     let radius = f.radius_mm as f32;
     let adjust = f.adjust.as_ref();
     let lut = adjust

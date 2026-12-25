@@ -18,6 +18,7 @@ pub mod run;
 pub mod settings;
 pub mod source;
 pub mod spread;
+pub mod tone;
 pub mod zip;
 
 pub use profiles::ColorProfile;

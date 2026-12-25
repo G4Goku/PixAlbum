@@ -117,6 +117,14 @@ fn photo_sizes(state: &AppState, wanted: &HashMap<u32, (String, f64)>) -> HashMa
         .collect()
 }
 
+/// The photos on these spreads from their cached thumbnails: enough to measure each frame's
+/// colour for the export's consistency check.
+pub(crate) fn thumbnails(state: &AppState, album: &Album, spreads: &[usize]) -> impl Images {
+    let mut wanted = drawn_sizes(album, spreads, 0.0);
+    fill_fingerprints(state, &mut wanted);
+    Cached::read(state.cache_dir(), &wanted)
+}
+
 /// Each photo on the spreads: its fingerprint and the most pixels it is drawn across.
 fn drawn_sizes(album: &Album, spreads: &[usize], ppm: f64) -> HashMap<u32, (String, f64)> {
     let mut wanted: HashMap<u32, (String, f64)> = HashMap::new();
