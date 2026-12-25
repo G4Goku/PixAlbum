@@ -1,5 +1,7 @@
+import { isNeutral } from "@pixalbum/renderer";
 import { useMemo } from "react";
 import { perfNote } from "../../../lib/app";
+import { adjustable, withAdjust } from "../../../lib/editor/adjust";
 import type { DrawTool } from "../../../lib/editor/create";
 import { grouped } from "../../../lib/editor/layers";
 import { layoutFrames } from "../../../lib/layouts";
@@ -25,6 +27,7 @@ import {
 } from "../../../store/elements";
 import { groupSelected, toggleFlag, ungroupSelected, useLayers } from "../../../store/layers";
 import { saveLayout, useLayouts } from "../../../store/layouts";
+import { changeSelected } from "../../../store/style";
 
 const ACTIONS = {
   tool: (tool: DrawTool) => useElements.getState().setTool(tool),
@@ -40,6 +43,7 @@ const ACTIONS = {
   hide: () => void toggleFlag("hidden"),
   copyStyle: () => void copyStyle(),
   pasteStyle: () => void pasteStyle(),
+  resetAdjust: () => void changeSelected(withAdjust(null), "Reset the adjustments"),
   front: () => void restackSelected("front"),
   back: () => void restackSelected("back"),
   showTab: (tab: "photos" | "layers") => useLayers.getState().setTab(tab),
@@ -71,6 +75,7 @@ export function useSpreadCommands(onDesign: boolean): PaletteCommand[] {
         allHidden: chosen.length > 0 && chosen.every((e) => e.hidden),
         canPaste: copied,
         canPasteStyle: look && chosen.some((e) => !e.locked),
+        canResetAdjust: chosen.some((e) => adjustable(e) && !e.locked && !isNeutral(e.adjust)),
         tab,
         right,
         canSaveLayout: layoutFrames(spread.elements).length > 0,

@@ -2,6 +2,7 @@
 //! style catalogs, edits with undo, and storage in the project bundle (atomic writes, saved
 //! undo history, versions) across format versions.
 
+mod adjust;
 mod atomic;
 mod catalog;
 mod edit;
@@ -23,6 +24,7 @@ mod testing;
 mod user_presets;
 mod versions;
 
+pub use adjust::{Adjust, MAX_AMOUNT, MAX_EXPOSURE};
 pub use atomic::write_atomic;
 pub use catalog::{
     AlbumCatalog, EventType, OTHER_EVENT, StyleFamily, catalog, event_name, events, styles,

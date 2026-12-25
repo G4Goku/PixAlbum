@@ -36,7 +36,7 @@
       "elements": [
         {
           "kind": "shape",
-          "id": 15,
+          "id": 16,
           "rect": {
             "x": 8.0,
             "y": 8.0,
@@ -59,7 +59,7 @@
         },
         {
           "kind": "shape",
-          "id": 16,
+          "id": 17,
           "rect": {
             "x": 70.0,
             "y": 10.0,
@@ -79,7 +79,7 @@
         },
         {
           "kind": "shape",
-          "id": 17,
+          "id": 18,
           "rect": {
             "x": 110.0,
             "y": 6.0,
@@ -102,7 +102,7 @@
         },
         {
           "kind": "shape",
-          "id": 18,
+          "id": 19,
           "rect": {
             "x": 118.0,
             "y": 20.0,
@@ -122,7 +122,7 @@
         },
         {
           "kind": "shape",
-          "id": 19,
+          "id": 20,
           "rect": {
             "x": 10.0,
             "y": 50.0,
@@ -156,7 +156,7 @@
       "elements": [
         {
           "kind": "shape",
-          "id": 20,
+          "id": 21,
           "rect": {
             "x": 20.0,
             "y": 10.0,
@@ -176,7 +176,7 @@
         },
         {
           "kind": "shape",
-          "id": 21,
+          "id": 22,
           "rect": {
             "x": 95.0,
             "y": 12.0,
@@ -211,7 +211,7 @@
       "elements": [
         {
           "kind": "photo",
-          "id": 22,
+          "id": 23,
           "rect": {
             "x": 4.0,
             "y": 6.0,
@@ -238,7 +238,7 @@
         },
         {
           "kind": "photo",
-          "id": 23,
+          "id": 24,
           "rect": {
             "x": 40.0,
             "y": 6.0,
@@ -265,7 +265,7 @@
         },
         {
           "kind": "photo",
-          "id": 24,
+          "id": 25,
           "rect": {
             "x": 84.0,
             "y": 6.0,
@@ -292,7 +292,7 @@
         },
         {
           "kind": "photo",
-          "id": 25,
+          "id": 26,
           "rect": {
             "x": 122.0,
             "y": 10.0,
@@ -328,7 +328,7 @@
       "elements": [
         {
           "kind": "photo",
-          "id": 26,
+          "id": 27,
           "rect": {
             "x": 12.0,
             "y": 8.0,
@@ -364,7 +364,7 @@
         },
         {
           "kind": "photo",
-          "id": 27,
+          "id": 28,
           "rect": {
             "x": 76.0,
             "y": 8.0,
@@ -394,7 +394,7 @@
         },
         {
           "kind": "photo",
-          "id": 28,
+          "id": 29,
           "rect": {
             "x": 118.0,
             "y": 14.0,
@@ -439,7 +439,7 @@
       "elements": [
         {
           "kind": "photo",
-          "id": 29,
+          "id": 30,
           "rect": {
             "x": 100.0,
             "y": 12.0,
@@ -478,7 +478,7 @@
       "elements": [
         {
           "kind": "photo",
-          "id": 30,
+          "id": 31,
           "rect": {
             "x": 100.0,
             "y": 12.0,
@@ -517,7 +517,7 @@
       "elements": [
         {
           "kind": "photo",
-          "id": 31,
+          "id": 32,
           "rect": {
             "x": 100.0,
             "y": 12.0,
@@ -556,7 +556,7 @@
       "elements": [
         {
           "kind": "photo",
-          "id": 32,
+          "id": 33,
           "rect": {
             "x": 100.0,
             "y": 12.0,
@@ -602,7 +602,7 @@
       "elements": [
         {
           "kind": "shape",
-          "id": 33,
+          "id": 34,
           "rect": {
             "x": 0.0,
             "y": 40.0,
@@ -631,7 +631,7 @@
       "elements": [
         {
           "kind": "text",
-          "id": 34,
+          "id": 35,
           "rect": {
             "x": 8.0,
             "y": 5.0,
@@ -656,7 +656,7 @@
         },
         {
           "kind": "text",
-          "id": 35,
+          "id": 36,
           "rect": {
             "x": 6.0,
             "y": 19.0,
@@ -681,7 +681,7 @@
         },
         {
           "kind": "text",
-          "id": 36,
+          "id": 37,
           "rect": {
             "x": 8.0,
             "y": 34.0,
@@ -706,7 +706,7 @@
         },
         {
           "kind": "text",
-          "id": 37,
+          "id": 38,
           "rect": {
             "x": 88.0,
             "y": 6.0,
@@ -731,7 +731,7 @@
         },
         {
           "kind": "text",
-          "id": 38,
+          "id": 39,
           "rect": {
             "x": 88.0,
             "y": 15.0,
@@ -756,7 +756,7 @@
         },
         {
           "kind": "text",
-          "id": 39,
+          "id": 40,
           "rect": {
             "x": 92.0,
             "y": 28.0,
@@ -787,7 +787,7 @@
         },
         {
           "kind": "text",
-          "id": 40,
+          "id": 41,
           "rect": {
             "x": 88.0,
             "y": 48.0,
@@ -821,7 +821,7 @@
       "elements": [
         {
           "kind": "text",
-          "id": 41,
+          "id": 42,
           "rect": {
             "x": 6.0,
             "y": 5.0,
@@ -846,7 +846,7 @@
         },
         {
           "kind": "text",
-          "id": 42,
+          "id": 43,
           "rect": {
             "x": 8.0,
             "y": 24.0,
@@ -871,7 +871,7 @@
         },
         {
           "kind": "text",
-          "id": 43,
+          "id": 44,
           "rect": {
             "x": 86.0,
             "y": 14.0,
@@ -896,7 +896,7 @@
         },
         {
           "kind": "text",
-          "id": 44,
+          "id": 45,
           "rect": {
             "x": 92.0,
             "y": 34.0,
@@ -930,7 +930,7 @@
       "elements": [
         {
           "kind": "text",
-          "id": 45,
+          "id": 46,
           "rect": {
             "x": 6.0,
             "y": 5.0,
@@ -955,7 +955,7 @@
         },
         {
           "kind": "text",
-          "id": 46,
+          "id": 47,
           "rect": {
             "x": 8.0,
             "y": 24.0,
@@ -980,7 +980,7 @@
         },
         {
           "kind": "text",
-          "id": 47,
+          "id": 48,
           "rect": {
             "x": 86.0,
             "y": 14.0,
@@ -1005,7 +1005,7 @@
         },
         {
           "kind": "text",
-          "id": 48,
+          "id": 49,
           "rect": {
             "x": 92.0,
             "y": 34.0,
@@ -1039,7 +1039,7 @@
       "elements": [
         {
           "kind": "text",
-          "id": 49,
+          "id": 50,
           "rect": {
             "x": 6.0,
             "y": 5.0,
@@ -1064,7 +1064,7 @@
         },
         {
           "kind": "text",
-          "id": 50,
+          "id": 51,
           "rect": {
             "x": 8.0,
             "y": 24.0,
@@ -1089,7 +1089,7 @@
         },
         {
           "kind": "text",
-          "id": 51,
+          "id": 52,
           "rect": {
             "x": 86.0,
             "y": 14.0,
@@ -1114,7 +1114,7 @@
         },
         {
           "kind": "text",
-          "id": 52,
+          "id": 53,
           "rect": {
             "x": 92.0,
             "y": 34.0,
@@ -1148,7 +1148,7 @@
       "elements": [
         {
           "kind": "text",
-          "id": 53,
+          "id": 54,
           "rect": {
             "x": 6.0,
             "y": 5.0,
@@ -1173,7 +1173,7 @@
         },
         {
           "kind": "text",
-          "id": 54,
+          "id": 55,
           "rect": {
             "x": 8.0,
             "y": 24.0,
@@ -1198,7 +1198,7 @@
         },
         {
           "kind": "text",
-          "id": 55,
+          "id": 56,
           "rect": {
             "x": 86.0,
             "y": 14.0,
@@ -1223,7 +1223,7 @@
         },
         {
           "kind": "text",
-          "id": 56,
+          "id": 57,
           "rect": {
             "x": 92.0,
             "y": 34.0,
@@ -1247,9 +1247,259 @@
           "group": null
         }
       ]
+    },
+    {
+      "id": 15,
+      "background": {
+        "kind": "color",
+        "color": "#1E1E1E"
+      },
+      "elements": [
+        {
+          "kind": "photo",
+          "id": 58,
+          "rect": {
+            "x": 6.0,
+            "y": 5.0,
+            "w": 46.0,
+            "h": 23.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "adjust": {
+            "exposure": 1.0,
+            "contrast": 0.0,
+            "warmth": 0.0,
+            "saturation": 0.0,
+            "mono": false
+          }
+        },
+        {
+          "kind": "photo",
+          "id": 59,
+          "rect": {
+            "x": 56.0,
+            "y": 5.0,
+            "w": 46.0,
+            "h": 23.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 2,
+            "fp": "parity-photo-2"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "adjust": {
+            "exposure": -1.0,
+            "contrast": 0.0,
+            "warmth": 0.0,
+            "saturation": 0.0,
+            "mono": false
+          }
+        },
+        {
+          "kind": "photo",
+          "id": 60,
+          "rect": {
+            "x": 106.0,
+            "y": 5.0,
+            "w": 46.0,
+            "h": 23.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "adjust": {
+            "exposure": 0.0,
+            "contrast": 60.0,
+            "warmth": 0.0,
+            "saturation": 0.0,
+            "mono": false
+          }
+        },
+        {
+          "kind": "photo",
+          "id": 61,
+          "rect": {
+            "x": 6.0,
+            "y": 32.0,
+            "w": 46.0,
+            "h": 23.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 2,
+            "fp": "parity-photo-2"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "adjust": {
+            "exposure": 0.0,
+            "contrast": 0.0,
+            "warmth": 60.0,
+            "saturation": 0.0,
+            "mono": false
+          }
+        },
+        {
+          "kind": "photo",
+          "id": 62,
+          "rect": {
+            "x": 56.0,
+            "y": 32.0,
+            "w": 46.0,
+            "h": 23.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "adjust": {
+            "exposure": 0.0,
+            "contrast": 0.0,
+            "warmth": -60.0,
+            "saturation": 40.0,
+            "mono": false
+          }
+        },
+        {
+          "kind": "photo",
+          "id": 63,
+          "rect": {
+            "x": 106.0,
+            "y": 32.0,
+            "w": 46.0,
+            "h": 23.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 2,
+            "fp": "parity-photo-2"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "adjust": {
+            "exposure": 0.0,
+            "contrast": 0.0,
+            "warmth": 0.0,
+            "saturation": 0.0,
+            "mono": true
+          }
+        },
+        {
+          "kind": "photo",
+          "id": 64,
+          "rect": {
+            "x": 60.0,
+            "y": 18.0,
+            "w": 40.0,
+            "h": 24.0
+          },
+          "rotation": 8.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": {
+            "widthMm": 0.8,
+            "color": "#F7F1EB"
+          },
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "adjust": {
+            "exposure": 0.4,
+            "contrast": 30.0,
+            "warmth": 25.0,
+            "saturation": -20.0,
+            "mono": false
+          }
+        }
+      ]
     }
   ],
-  "nextId": 57,
+  "nextId": 65,
   "revision": 0,
   "createdMs": 1798000000000.0,
   "modifiedMs": 1798000000000.0

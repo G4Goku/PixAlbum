@@ -8,6 +8,7 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::adjust::Adjust;
 use crate::error::{DocError, Result};
 
 /// Largest coordinate or size, in mm (a 1,500 mm page with room to drag things off it).
@@ -60,6 +61,9 @@ pub struct PhotoFrame {
     /// Elements with the same group move and select together.
     #[serde(default)]
     pub group: Option<u32>,
+    /// Exposure, contrast, colour: left out of the file when there are none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adjust: Option<Adjust>,
 }
 
 /// A catalog photo: its id in this project and its fingerprint, so it can be found again if the
@@ -217,6 +221,7 @@ impl PhotoFrame {
             locked: false,
             hidden: false,
             group: None,
+            adjust: None,
         }
     }
 }
@@ -317,6 +322,9 @@ impl Element {
                 within("Crop centre", e.crop.cy, 0.0, 1.0)?;
                 within("Zoom", e.crop.zoom, 0.1, 20.0)?;
                 check_stroke(e.border.as_ref())?;
+                if let Some(a) = &e.adjust {
+                    a.check()?;
+                }
                 if let Some(p) = &e.photo
                     && p.fp.len() > 128
                 {

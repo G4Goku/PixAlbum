@@ -103,12 +103,19 @@ fn frame(canvas: &Canvas, f: &PhotoFrame, w: f32, h: f32, images: &dyn Images) {
     if let Some(placed) = images.placed(f.id) {
         canvas.save();
         canvas.clip_rrect(rounded(0.0, 0.0, w, h, radius), ClipOp::Intersect, true);
-        draw_placed(canvas, &placed, (0.0, 0.0), 1.0);
+        draw_placed(canvas, &placed, (0.0, 0.0), f.adjust.as_ref(), 1.0);
         canvas.restore();
     } else if let Some(image) = f.photo.as_ref().and_then(|p| images.image(p.id)) {
         canvas.save();
         canvas.clip_rrect(rounded(0.0, 0.0, w, h, radius), ClipOp::Intersect, true);
-        draw_photo(canvas, &image, Rect::from_wh(w, h), f.crop, 1.0);
+        draw_photo(
+            canvas,
+            &image,
+            Rect::from_wh(w, h),
+            f.crop,
+            f.adjust.as_ref(),
+            1.0,
+        );
         canvas.restore();
     }
     if let Some(border) = f.border.as_ref().filter(|b| b.width_mm > 0.0) {

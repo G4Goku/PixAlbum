@@ -47,12 +47,18 @@ pub fn draw(
             if let Some(placed) = images.placed_background() {
                 canvas.save();
                 canvas.clip_rect(area, ClipOp::Intersect, true);
-                draw_placed(canvas, &placed, (area.left, area.top), *opacity as f32);
+                draw_placed(
+                    canvas,
+                    &placed,
+                    (area.left, area.top),
+                    None,
+                    *opacity as f32,
+                );
                 canvas.restore();
             } else if let Some(image) = images.image(photo.id) {
                 canvas.save();
                 canvas.clip_rect(area, ClipOp::Intersect, true);
-                draw_photo(canvas, &image, area, *crop, *opacity as f32);
+                draw_photo(canvas, &image, area, *crop, None, *opacity as f32);
                 canvas.restore();
             }
             return Ok(());

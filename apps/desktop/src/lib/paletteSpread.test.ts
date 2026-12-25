@@ -9,6 +9,7 @@ const state = (over: Partial<SpreadState> = {}): SpreadState => ({
   allHidden: false,
   canPaste: false,
   canPasteStyle: false,
+  canResetAdjust: false,
   tab: "photos",
   right: "arrange",
   canSaveLayout: false,
@@ -31,6 +32,7 @@ function actions(): SpreadActions {
     hide: fn(),
     copyStyle: fn(),
     pasteStyle: fn(),
+    resetAdjust: fn(),
     front: fn(),
     back: fn(),
     showTab: vi.fn(),
@@ -77,6 +79,14 @@ describe("spread palette commands", () => {
     expect(locked).toEqual(
       expect.arrayContaining(["Ungroup", "Unlock selection", "Show selection", "Paste style"]),
     );
+  });
+
+  it("resets photo adjustments only when a selected photo has some", () => {
+    expect(labels(state({ selected: 1 }))).not.toContain("Reset photo adjustments");
+    const a = actions();
+    const cmds = buildSpreadCommands(state({ selected: 1, canResetAdjust: true }), a);
+    cmds.find((c) => c.label === "Reset photo adjustments")?.run();
+    expect(a.resetAdjust).toHaveBeenCalled();
   });
 
   it("switches the right panel, and saves a layout when the spread has photo frames", () => {

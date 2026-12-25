@@ -1,0 +1,53 @@
+// Photo adjustments, drawn the same by the editor (CanvasKit) and export (skia-safe). The maths
+// runs in sRGB whatever the surface's colour space: exposure and warmth in linear light, the
+// rest on sRGB-encoded values. Values outside 0..1 (wide gamut) pass the curve unchanged.
+// `album-render/tests/adjust.rs` holds a Rust copy of these steps; keep them in step.
+
+uniform shader image;
+uniform float exposure;   // stops
+uniform float contrast;   // -1..1
+uniform float warmth;     // -1..1
+uniform float saturation; // -1..1; black and white is -1
+
+float encode(float x) {
+    float a = abs(x);
+    float e = a <= 0.0031308 ? 12.92 * a : 1.055 * pow(a, 1.0 / 2.4) - 0.055;
+    return sign(x) * e;
+}
+
+float decode(float x) {
+    float a = abs(x);
+    float d = a <= 0.04045 ? a / 12.92 : pow((a + 0.055) / 1.055, 2.4);
+    return sign(x) * d;
+}
+
+// An S-curve that keeps black and white where they are and never turns back.
+float curve(float x) {
+    if (x <= 0.0 || x >= 1.0) {
+        return x;
+    }
+    return x + contrast * x * (1.0 - x) * (2.0 * x - 1.0);
+}
+
+half4 main(float2 p) {
+    half4 c = image.eval(p);
+    if (c.a <= 0.0) {
+        return c;
+    }
+    float3 lin = float3(toLinearSrgb(c.rgb / c.a));
+
+    lin *= exp2(exposure);
+    float kr = exp2(0.35 * warmth);
+    float kb = exp2(-0.35 * warmth);
+    float keep = 0.2126 * kr + 0.7152 + 0.0722 * kb;
+    lin *= float3(kr, 1.0, kb) / keep;
+
+    float3 e = float3(encode(lin.r), encode(lin.g), encode(lin.b));
+    e = float3(curve(e.r), curve(e.g), curve(e.b));
+    float luma = dot(e, float3(0.2126, 0.7152, 0.0722));
+    e = luma + (e - luma) * (1.0 + saturation);
+
+    lin = float3(decode(e.r), decode(e.g), decode(e.b));
+    half3 rgb = fromLinearSrgb(half3(lin));
+    return half4(rgb * c.a, c.a);
+}

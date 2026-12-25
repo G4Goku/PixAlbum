@@ -12,6 +12,7 @@ import type {
   Shadow,
 } from "@pixalbum/bindings";
 import type { Canvas, CanvasKit, Image, Paint } from "canvaskit-wasm";
+import { adjustShaders, isNeutral } from "./adjust";
 import { rgba } from "./color";
 import type { FontSet } from "./fonts";
 import { gradientPoints, num, spreadBox } from "./geometry";
@@ -144,7 +145,10 @@ function drawBackground(
   canvas.drawRect(rect, paint);
 }
 
-/** Draws `image` placed in `area` by `crop`, at `alpha`. The caller clips to the area. */
+/**
+ * Draws `image` placed in `area` by `crop`, through `adjust`, at `alpha`. The caller clips to
+ * the area.
+ */
 function drawPhoto(
   s: Scratch,
   canvas: Canvas,
@@ -152,6 +156,7 @@ function drawPhoto(
   area: { l: number; t: number; r: number; b: number },
   crop: Crop,
   alpha: number,
+  adjust?: PhotoElement["adjust"],
 ): void {
   const { ck } = s;
   const iw = image.width();
@@ -159,6 +164,14 @@ function drawPhoto(
   const p = photoPlacement(iw, ih, area.r - area.l, area.b - area.t, crop);
   const paint = s.paint();
   paint.setAlphaf(alpha);
+  if (adjust && !isNeutral(adjust)) {
+    const rect = { x: area.l + p.x, y: area.t + p.y, w: p.w, h: p.h };
+    const [photo, shader] = adjustShaders(ck, image, rect, adjust);
+    s.keep(photo);
+    paint.setShader(s.keep(shader));
+    canvas.drawRect(ck.XYWHRect(rect.x, rect.y, rect.w, rect.h), paint);
+    return;
+  }
   canvas.drawImageRectOptions(
     image,
     ck.XYWHRect(0, 0, iw, ih),
@@ -267,7 +280,7 @@ function drawFrame(
     if (image) {
       canvas.save();
       canvas.clipRRect(rounded(ck, 0, 0, w, h, radius), ck.ClipOp.Intersect, true);
-      drawPhoto(s, canvas, image, { l: 0, t: 0, r: w, b: h }, frame.crop, 1);
+      drawPhoto(s, canvas, image, { l: 0, t: 0, r: w, b: h }, frame.crop, 1, frame.adjust);
       canvas.restore();
     } else if (options.pendingFill) {
       canvas.drawRRect(rounded(ck, 0, 0, w, h, radius), s.paint(options.pendingFill));

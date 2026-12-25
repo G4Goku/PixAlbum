@@ -154,6 +154,8 @@ Result (9.5): the brief live in Claude Code in 15 calls and 9.0k tokens of PixAl
 Done when: the scripted brief finishes in ≤ 15 tool calls and < 30k tokens, and you see every change live and can undo it. Size: M.
 
 ## Step 10 — Pro design tools (after the MVP)
+Split (owner, 2026-12-25) into **10A**, local without models (adjustments and looks, colour check, masks and blend modes, overlays, cover and spine, soft-proof, PDF/X-4), and **10B** later (layered PSD/PSB, Edit in Photoshop, PDF/X-1a, cutouts, upscale). Details: [steps/step-10-design-tools.md](steps/step-10-design-tools.md).
+
 - [ ] Cover and spine designer (spine width = page count × paper thickness)
 - [ ] Masks, blend modes, ornament/overlay packs (gold foil, mandala, floral, film borders)
 - [ ] Photo adjustments + LUT looks (.cube); colour-consistency check per spread

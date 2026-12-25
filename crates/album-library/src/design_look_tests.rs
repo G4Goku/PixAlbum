@@ -328,3 +328,28 @@ fn a_creative_batch_is_all_or_nothing_and_one_undo_step() {
         "one undo gives the album back"
     );
 }
+
+#[test]
+fn adjust_changes_a_photo_or_a_spreads_photos() {
+    let (catalog, ids) = catalog();
+    let album = filled(&catalog, &ids);
+    let after = applied(&album, &run(&catalog, &album, &["adjust s2 warmth=30 bw"]));
+    for f in frames(&after, 1) {
+        let a = f.adjust.unwrap();
+        assert!(a.mono && a.warmth == 30.0, "{a:?}");
+    }
+    assert!(
+        frames(&after, 2).iter().all(|f| f.adjust.is_none()),
+        "spread 3 is as it was"
+    );
+    let one = frames(&after, 1)[0].photo.as_ref().unwrap().id;
+    let cleared = applied(
+        &after,
+        &run(&catalog, &after, &[&format!("adjust p{one} none")]),
+    );
+    let mut adjusted = frames(&cleared, 1).into_iter().map(|f| f.adjust.is_some());
+    assert_eq!(adjusted.next(), Some(false), "p{one} is back as it was");
+    assert!(adjusted.all(|a| a), "the others keep theirs");
+    let (_, e) = failed(&catalog, &album, &["adjust s1 exposure=1"], false);
+    assert!(e.contains("no photos to adjust"), "{e}");
+}

@@ -12,6 +12,8 @@ export interface SpreadState {
   allHidden: boolean;
   canPaste: boolean;
   canPasteStyle: boolean;
+  /** Some selected, unlocked photo has adjustments. */
+  canResetAdjust: boolean;
   /** What the panel left of the canvas lists. */
   tab: "photos" | "layers";
   /** What the panel right of the canvas shows. */
@@ -34,6 +36,7 @@ export interface SpreadActions {
   hide: () => void;
   copyStyle: () => void;
   pasteStyle: () => void;
+  resetAdjust: () => void;
   front: () => void;
   back: () => void;
   showTab: (tab: "photos" | "layers") => void;
@@ -76,6 +79,15 @@ export function buildSpreadCommands(s: SpreadState, a: SpreadActions): PaletteCo
     );
     if (s.canPasteStyle) {
       commands.push(cmd("pasteStyle", "Paste style", a.pasteStyle, "Mod+Alt+V", ["format"]));
+    }
+    if (s.canResetAdjust) {
+      commands.push(
+        cmd("resetAdjust", "Reset photo adjustments", a.resetAdjust, undefined, [
+          "exposure",
+          "colour",
+          "black and white",
+        ]),
+      );
     }
     if (s.canGroup) commands.push(cmd("group", "Group selection", a.group, "Mod+G"));
     if (s.grouped) commands.push(cmd("ungroup", "Ungroup", a.ungroup, "Mod+Shift+G"));

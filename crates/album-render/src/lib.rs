@@ -3,6 +3,7 @@
 //! editor; the parity goldens in `fixtures/render/` hold both to it. `sheet` draws contact
 //! sheets of spreads or photos for Claude Code.
 
+mod adjust;
 mod background;
 mod color;
 mod elements;

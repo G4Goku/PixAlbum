@@ -1,11 +1,12 @@
-//! The look ops: a photo's crop, and the photo frames' border, corners and shadow.
+//! The look ops: a photo's crop, the photo frames' border, corners and shadow, and the photos'
+//! adjustments.
 
 use album_doc::{Crop, Edit, Element};
 use album_layout::placement;
 
 use super::photos::fill;
 use super::{Work, invalid, name};
-use crate::design_ops::{CropSet, FrameLook, Spreads};
+use crate::design_ops::{AdjustSet, AdjustTarget, CropSet, FrameLook, Spreads};
 use crate::error::Result;
 
 impl Work<'_> {
@@ -92,6 +93,64 @@ impl Work<'_> {
             (Spreads::One(n), true) => Ok(format!("Changed the frames of spread {n}")),
             (Spreads::All, true) => Ok("Changed the frames of every spread".into()),
         }
+    }
+}
+
+impl Work<'_> {
+    pub(super) fn adjust(&mut self, target: AdjustTarget, set: &AdjustSet) -> Result<String> {
+        let spreads = match target {
+            AdjustTarget::Photo(photo) => return self.adjust_photo(photo, set),
+            AdjustTarget::Spreads(spreads) => spreads,
+        };
+        let targets = match spreads {
+            Spreads::One(n) => vec![self.spread_at(n)?],
+            Spreads::All => (0..self.album.spreads.len()).collect(),
+        };
+        let mut any = false;
+        for s in targets {
+            let sp = &self.album.spreads[s];
+            let elements: Vec<Element> = sp
+                .elements
+                .iter()
+                .filter_map(|e| match e {
+                    Element::Photo(f) if !f.locked && f.photo.is_some() => {
+                        let mut f = f.clone();
+                        f.adjust = set.apply(f.adjust);
+                        Some(Element::Photo(f))
+                    }
+                    _ => None,
+                })
+                .collect();
+            if elements.is_empty() {
+                continue;
+            }
+            any = true;
+            let spread = sp.id;
+            self.push(Edit::UpdateElements { spread, elements })?;
+        }
+        match (spreads, any) {
+            (Spreads::One(n), false) => {
+                Err(invalid(format!("Spread {n} has no photos to adjust.")))
+            }
+            (Spreads::All, false) => Err(invalid("The album has no photos to adjust.")),
+            (Spreads::One(n), true) => Ok(format!("Adjusted the photos of spread {n}")),
+            (Spreads::All, true) => Ok("Adjusted every photo".into()),
+        }
+    }
+
+    fn adjust_photo(&mut self, photo: u32, set: &AdjustSet) -> Result<String> {
+        let (s, e) = self.frame_of(photo)?;
+        let mut changed = self.frame(s, e)?.clone();
+        if changed.locked {
+            return Err(invalid(format!("{} is in a locked frame.", name(photo))));
+        }
+        changed.adjust = set.apply(changed.adjust);
+        let spread = self.album.spreads[s].id;
+        self.push(Edit::UpdateElements {
+            spread,
+            elements: vec![Element::Photo(changed)],
+        })?;
+        Ok(format!("Adjusted {}", name(photo)))
     }
 }
 

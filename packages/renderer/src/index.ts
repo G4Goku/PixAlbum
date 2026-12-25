@@ -1,3 +1,4 @@
+export { adjustUniforms, isNeutral } from "./adjust";
 export { rgb, rgba } from "./color";
 export { type DrawOptions, drawSpread, type ImageSource } from "./draw";
 export {

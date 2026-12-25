@@ -247,3 +247,71 @@ fn help_stays_short() {
     // Served whole with any op Claude cannot read: about 4 characters a token.
     assert!(OPS_HELP.len() / 4 <= 400, "{} tokens", OPS_HELP.len() / 4);
 }
+
+#[test]
+fn adjust_reads_targets_values_and_words() {
+    let DesignOp::Adjust { target, set } = ok("adjust p12 exposure=+0.5 warmth=-20 bw") else {
+        panic!("an adjust op")
+    };
+    assert_eq!(target, AdjustTarget::Photo(12));
+    assert_eq!(
+        set,
+        AdjustSet {
+            exposure: Some(0.5),
+            warmth: Some(-20.0),
+            mono: Some(true),
+            ..AdjustSet::default()
+        }
+    );
+    assert!(matches!(
+        ok("adjust s3 color"),
+        DesignOp::Adjust {
+            target: AdjustTarget::Spreads(Spreads::One(3)),
+            set: AdjustSet {
+                mono: Some(false),
+                ..
+            }
+        }
+    ));
+    assert!(matches!(
+        ok("adjust s* none"),
+        DesignOp::Adjust {
+            target: AdjustTarget::Spreads(Spreads::All),
+            set: AdjustSet { reset: true, .. }
+        }
+    ));
+    assert!(err("adjust p12 exposure=3").contains("from -2 to 2"));
+    assert!(err("adjust p12 contrast=lots").contains("from -100 to 100"));
+    assert!(err("adjust p12 glow=10").contains("No adjustment glow"));
+    assert!(err("adjust p12").contains("what to change"));
+    assert!(err("adjust").contains("which photos"));
+}
+
+#[test]
+fn adjust_set_comes_back_to_none_when_neutral() {
+    let warm = AdjustSet {
+        warmth: Some(30.0),
+        ..AdjustSet::default()
+    }
+    .apply(None)
+    .unwrap();
+    assert_eq!(warm.warmth, 30.0);
+    let mono = AdjustSet {
+        mono: Some(true),
+        ..AdjustSet::default()
+    }
+    .apply(Some(warm))
+    .unwrap();
+    assert!(mono.mono && mono.warmth == 30.0, "other values stay");
+    let back = AdjustSet {
+        warmth: Some(0.0),
+        mono: Some(false),
+        ..AdjustSet::default()
+    };
+    assert_eq!(back.apply(Some(mono)), None);
+    let reset = AdjustSet {
+        reset: true,
+        ..AdjustSet::default()
+    };
+    assert_eq!(reset.apply(Some(mono)), None);
+}

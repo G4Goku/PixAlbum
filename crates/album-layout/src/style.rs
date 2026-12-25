@@ -177,6 +177,7 @@ mod tests {
                     locked: false,
                     hidden: false,
                     group: None,
+                    adjust: None,
                 });
                 frame
                     .check()

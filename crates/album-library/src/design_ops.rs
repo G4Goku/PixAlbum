@@ -5,6 +5,7 @@
 use album_doc::Texture;
 
 use crate::error::{LibraryError, Result};
+pub use adjust::{AdjustSet, AdjustTarget};
 pub use look::{CropSet, FrameLook, Spreads, TextLook, TextTarget};
 
 /// The op syntax, as Claude reads it.
@@ -20,6 +21,7 @@ hero s3 p12 - laid out again with p12 in the largest frame
 layout s3 next|prev|best|<layout id> - ids: view spreads=3 mode=layouts
 crop p12 1.6 0.4 0.3 - zoom 1-4, then centre across/down 0-1 (optional); crop p12 auto
 frames s3 border 0.5 #C9A227 radius 2 shadow soft|strong|none - or border none, plain; s* = all spreads
+adjust p12 exposure=0.5 contrast=10 warmth=20 saturation=-10 bw - or s3, s*; color undoes bw; adjust p12 none
 text s3 \"Our day\" - its first text box (a title on a spread without photos); \"\" removes text
 text s3 2 \"With love\" font=\"Great Vibes\" size=36 color=#C9A227 align=center - 2nd box, with a look
 text s3 add \"Est. 2026\" at=top|bottom|left|right|middle - a new box in the free space there; on=photos sets it over the photo there
@@ -59,6 +61,11 @@ pub enum DesignOp {
     Frames {
         spreads: Spreads,
         look: FrameLook,
+    },
+    /// Exposure, contrast, colour on one photo or a spread's photos.
+    Adjust {
+        target: AdjustTarget,
+        set: AdjustSet,
     },
     Layout {
         spread: u32,
@@ -121,6 +128,7 @@ pub fn parse_op(text: &str) -> Result<DesignOp> {
     match verb.as_str() {
         "crop" => return look::crop_op(&words),
         "frames" => return look::frames_op(&words),
+        "adjust" => return adjust::adjust_op(&words),
         _ => {}
     }
     let op = match (verb.as_str(), words.as_slice()) {
@@ -231,6 +239,9 @@ fn bad(message: impl Into<String>) -> LibraryError {
 
 #[path = "design_ops_look.rs"]
 mod look;
+
+#[path = "design_ops_adjust.rs"]
+mod adjust;
 
 #[cfg(test)]
 #[path = "design_ops_tests.rs"]

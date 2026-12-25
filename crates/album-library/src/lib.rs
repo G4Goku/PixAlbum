@@ -33,7 +33,8 @@ pub use auto_build::{
 pub use cache::{CachedImage, cache_path};
 pub use design::{Designed, OpFailed, design_edits};
 pub use design_ops::{
-    CropSet, DesignOp, FrameLook, LayoutPick, OPS_HELP, Spreads, TextLook, TextTarget, parse_op,
+    AdjustSet, AdjustTarget, CropSet, DesignOp, FrameLook, LayoutPick, OPS_HELP, Spreads, TextLook,
+    TextTarget, parse_op,
 };
 pub use error::{LibraryError, Result};
 pub use files::{FileCheck, RelinkSummary, check_files, relink};

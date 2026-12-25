@@ -1,9 +1,11 @@
 /**
  * How an element looks, apart from where it is and what it shows: what Copy style takes and
- * Paste style gives. A frame's border and a shape's outline stand in for each other.
+ * Paste style gives. A frame's border and a shape's outline stand in for each other; a photo's
+ * adjustments go to other photo frames only.
  */
 
 import type {
+  Adjust_Serialize as Adjust,
   Element_Serialize as Element,
   Shadow,
   Stroke,
@@ -25,6 +27,8 @@ export interface Look {
   /** Shapes. */
   fill?: string | null;
   text?: TextLook;
+  /** Photo frames: exposure, contrast, colour. */
+  adjust?: Adjust | null;
 }
 
 /** Frames and rectangles have corners to round. */
@@ -35,7 +39,10 @@ export function hasCorners(e: Element): boolean {
 export function lookOf(e: Element): Look {
   const look: Look = { opacity: e.opacity, shadow: e.shadow ? { ...e.shadow } : null };
   if (hasCorners(e)) look.radiusMm = (e as { radiusMm: number | null }).radiusMm;
-  if (e.kind === "photo") look.line = e.border ? { ...e.border } : null;
+  if (e.kind === "photo") {
+    look.line = e.border ? { ...e.border } : null;
+    look.adjust = e.adjust ? { ...e.adjust } : null;
+  }
   if (e.kind === "shape") {
     look.line = e.stroke ? { ...e.stroke } : null;
     if (e.shape !== "line") look.fill = e.fill;
@@ -62,5 +69,9 @@ export function withLook(e: Element, look: Look): Element {
     next.fill = look.fill;
   }
   if (look.text && next.kind === "text") Object.assign(next, look.text);
+  if (look.adjust !== undefined && next.kind === "photo") {
+    if (look.adjust) next.adjust = { ...look.adjust };
+    else delete next.adjust;
+  }
   return next as Element;
 }

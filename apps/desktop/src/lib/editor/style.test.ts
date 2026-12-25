@@ -55,6 +55,17 @@ describe("copy and paste style", () => {
     expect(onFrame).toMatchObject({ shadow, radiusMm: 0 });
   });
 
+  it("gives a photo's adjustments to photo frames only", () => {
+    const warm = { exposure: 0.5, contrast: 0, warmth: 30, saturation: 0, mono: false };
+    const look = lookOf(frame(5, r(0, 0, 9, 9), { adjust: warm }));
+    const other = withLook(frame(6, r(0, 0, 9, 9)), look);
+    expect(other).toMatchObject({ adjust: warm });
+    expect(other.kind === "photo" && other.adjust).not.toBe(warm);
+    expect(withLook(shape(7, r(0, 0, 9, 9), "rectangle"), look)).not.toHaveProperty("adjust");
+    const cleared = withLook(frame(8, r(0, 0, 9, 9), { adjust: warm }), lookOf(styled));
+    expect(cleared).not.toHaveProperty("adjust");
+  });
+
   it("copies values, not references", () => {
     const look = lookOf(styled);
     const out = withLook(frame(10, r(0, 0, 1, 1)), look);

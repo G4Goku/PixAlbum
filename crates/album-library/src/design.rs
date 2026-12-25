@@ -140,6 +140,7 @@ impl Work<'_> {
             DesignOp::Hero { spread, photo } => self.hero(*spread, *photo),
             DesignOp::Crop { photo, crop } => self.crop(*photo, crop),
             DesignOp::Frames { spreads, look } => self.frames(*spreads, look),
+            DesignOp::Adjust { target, set } => self.adjust(*target, set),
             DesignOp::Text {
                 spread,
                 target,

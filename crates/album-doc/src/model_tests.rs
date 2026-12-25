@@ -96,4 +96,38 @@ fn missing_optional_fields_take_defaults() {
     assert_eq!(frame.crop, Crop::default());
     assert_eq!(frame.opacity, 1.0);
     assert_eq!(frame.photo, None);
+    assert_eq!(frame.adjust, None);
+}
+
+#[test]
+fn adjustments_are_written_only_when_set() {
+    let rect = Rect {
+        x: 0.0,
+        y: 0.0,
+        w: 10.0,
+        h: 10.0,
+    };
+    let mut frame = PhotoFrame::new(3, rect);
+    let plain = serde_json::to_value(Element::Photo(frame.clone())).unwrap();
+    assert!(plain.get("adjust").is_none(), "no adjustments, no key");
+
+    frame.adjust = Some(crate::Adjust {
+        exposure: 0.5,
+        mono: true,
+        ..crate::Adjust::default()
+    });
+    let value = serde_json::to_value(Element::Photo(frame.clone())).unwrap();
+    assert_eq!(
+        value["adjust"],
+        json!({ "exposure": 0.5, "contrast": 0.0, "warmth": 0.0, "saturation": 0.0, "mono": true })
+    );
+    let back: Element = serde_json::from_value(value).unwrap();
+    assert_eq!(back, Element::Photo(frame.clone()));
+    back.check().unwrap();
+
+    frame.adjust = Some(crate::Adjust {
+        warmth: 140.0,
+        ..crate::Adjust::default()
+    });
+    assert!(Element::Photo(frame).check().is_err());
 }

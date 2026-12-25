@@ -18,6 +18,7 @@ import { lengthText } from "../../../lib/album";
 import { type AlignHow, pageBoxes, subject } from "../../../lib/editor/align";
 import { spreadGuides } from "../../../lib/editor/guides";
 import { alignSelected, distributeSelected, useElements } from "../../../store/elements";
+import { AdjustSection } from "./AdjustSection";
 import { BackgroundSection } from "./BackgroundSection";
 import { OrderSection } from "./OrderSection";
 import { PanelSection } from "./PanelSection";
@@ -75,6 +76,7 @@ export function ArrangePanel({
       <p className="text-ink text-sm">{summary}</p>
       {chosen.length === 0 && spread && <BackgroundSection spread={spread} swatches={swatches} />}
       <PhotoSection chosen={chosen} />
+      <AdjustSection chosen={chosen} />
       <TextSection chosen={chosen} swatches={swatches} />
       <StyleSection chosen={chosen} swatches={swatches} unit={preset.unit} />
       <ShadowSection chosen={chosen} swatches={swatches} unit={preset.unit} />

@@ -204,6 +204,37 @@ export const tauriEvents = {
 };
 
 /* Types */
+/**  How a frame's photo is adjusted. All zero and colour is the photo as it is. */
+export type Adjust = Adjust_Serialize | Adjust_Deserialize;
+
+/**  How a frame's photo is adjusted. All zero and colour is the photo as it is. */
+export type Adjust_Deserialize = {
+	/**  Stops (EV), −2 to +2. */
+	exposure?: number | null,
+	/**  −100 (flat) to +100 (punchy). */
+	contrast?: number | null,
+	/**  −100 (cool) to +100 (warm). */
+	warmth?: number | null,
+	/**  −100 (grey) to +100 (vivid). */
+	saturation?: number | null,
+	/**  Black and white. */
+	mono?: boolean,
+};
+
+/**  How a frame's photo is adjusted. All zero and colour is the photo as it is. */
+export type Adjust_Serialize = {
+	/**  Stops (EV), −2 to +2. */
+	exposure: number | null,
+	/**  −100 (flat) to +100 (punchy). */
+	contrast: number | null,
+	/**  −100 (cool) to +100 (warm). */
+	warmth: number | null,
+	/**  −100 (grey) to +100 (vivid). */
+	saturation: number | null,
+	/**  Black and white. */
+	mono: boolean,
+};
+
 export type Album = Album_Serialize | Album_Deserialize;
 
 /**  Both lists, for the New album wizard. */
@@ -1017,6 +1048,8 @@ export type PhotoFrame_Deserialize = {
 	hidden?: boolean,
 	/**  Elements with the same group move and select together. */
 	group?: number | null,
+	/**  Exposure, contrast, colour: left out of the file when there are none. */
+	adjust?: Adjust_Deserialize | null,
 };
 
 export type PhotoFrame_Serialize = {
@@ -1036,6 +1069,8 @@ export type PhotoFrame_Serialize = {
 	hidden: boolean,
 	/**  Elements with the same group move and select together. */
 	group: number | null,
+	/**  Exposure, contrast, colour: left out of the file when there are none. */
+	adjust?: Adjust_Serialize,
 };
 
 /**  What the loupe's info panel shows about one photo. */
