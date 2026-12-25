@@ -1,5 +1,6 @@
-//! Masks on photo frames (a shape, a gradient fade) and blend modes on every element. Both are
-//! left out of the file when unset, so documents without them read and write as before.
+//! Masks on photo frames (a shape, a gradient fade, a brush edge) and blend modes on every
+//! element. Both are left out of the file when unset, so documents without them read and write
+//! as before.
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -7,7 +8,7 @@ use specta::Type;
 use crate::element::within;
 use crate::error::Result;
 
-/// How a photo frame is cut: its shape and an optional fade.
+/// How a photo frame is cut: its shape, an optional fade and an optional brush edge.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct FrameMask {
@@ -15,20 +16,38 @@ pub struct FrameMask {
     pub shape: MaskShape,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fade: Option<Fade>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brush: Option<Brush>,
 }
 
 impl FrameMask {
     /// No cut at all: the same as no mask.
     pub fn is_plain(&self) -> bool {
-        self.shape.is_rect() && self.fade.is_none()
+        self.shape.is_rect() && self.fade.is_none() && self.brush.is_none()
+    }
+
+    /// A fade or a brush edge: the frame draws no border and casts no shadow.
+    pub fn is_soft(&self) -> bool {
+        self.fade.is_some() || self.brush.is_some()
     }
 
     pub(crate) fn check(&self) -> Result<()> {
         if let Some(f) = &self.fade {
             within("Fade size", f.size, Fade::MIN, 1.0)?;
         }
+        if let Some(b) = &self.brush {
+            within("Brush size", b.size, Fade::MIN, 1.0)?;
+        }
         Ok(())
     }
+}
+
+/// A dry-brush edge: ragged, with streaks along the edge and small gaps near it, eating into
+/// the frame over `size` times half its shorter side. The pattern follows the element id.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Brush {
+    pub size: f64,
 }
 
 /// The outline a photo frame is cut to.

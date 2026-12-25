@@ -7,8 +7,9 @@ use skia_safe::{BlurStyle, Canvas, ColorSpace, MaskFilter, Paint, PaintStyle, Re
 
 use crate::Images;
 use crate::adjust::Grade;
+use crate::brush::{draw_brush, soft_bounds};
 use crate::color::color4f;
-use crate::mask::{blend_mode, clip_outline, draw_fade, draw_outline, fade_of, fades, rounded};
+use crate::mask::{blend_mode, clip_outline, draw_fade, draw_outline, rounded, soft_edged};
 use crate::photo::{draw_photo, draw_placed};
 use crate::text::{Fonts, UNITS_PER_MM};
 
@@ -61,8 +62,8 @@ pub fn draw(canvas: &Canvas, element: &Element, images: &dyn Images, fonts: &Fon
         paint.set_blend_mode(blend_mode(blend));
         canvas.save_layer(&SaveLayerRec::default().paint(&paint));
     }
-    // A fading frame casts no shadow: a hard shadow under a soft edge looks wrong.
-    if let Some(s) = shadow.filter(|_| !fades(element)) {
+    // A frame with a fade or brush edge casts no shadow: a hard shadow under a soft edge looks wrong.
+    if let Some(s) = shadow.filter(|_| !soft_edged(element)) {
         canvas.save();
         // The offset is on the page, so shadows of rotated elements all fall the same way.
         canvas.translate(((cx + s.dx_mm as f32), (cy + s.dy_mm as f32)));
@@ -139,9 +140,12 @@ pub(crate) fn frame(canvas: &Canvas, f: &PhotoFrame, w: f32, h: f32, images: &dy
         .and_then(|id| images.look(id));
     let grade = Grade::of(adjust, lut.as_deref());
     let mask = f.mask.as_ref();
-    let fade = fade_of(mask);
-    if fade.is_some() {
-        canvas.save_layer(&SaveLayerRec::default());
+    let soft = mask.is_some_and(|m| m.is_soft());
+    if soft {
+        // Bounded to the frame (and its anti-aliased edge): a canvas-sized layer per frame
+        // costs more than the brush itself at print size.
+        let bounds = soft_bounds(w, h);
+        canvas.save_layer(&SaveLayerRec::default().bounds(&bounds));
     }
     if let Some(placed) = images.placed(f.id) {
         canvas.save();
@@ -154,7 +158,8 @@ pub(crate) fn frame(canvas: &Canvas, f: &PhotoFrame, w: f32, h: f32, images: &dy
         draw_photo(canvas, &image, Rect::from_wh(w, h), f.crop, grade, 1.0);
         canvas.restore();
     }
-    if let Some(border) = f.border.as_ref().filter(|b| b.width_mm > 0.0) {
+    // A soft edge draws no border: a hard line round a fade or a brush edge looks wrong.
+    if let Some(border) = f.border.as_ref().filter(|b| b.width_mm > 0.0 && !soft) {
         // Inside the edge: the stroke's centre line is half its width in.
         let bw = border.width_mm as f32;
         let inset = bw / 2.0;
@@ -170,8 +175,13 @@ pub(crate) fn frame(canvas: &Canvas, f: &PhotoFrame, w: f32, h: f32, images: &dy
             &paint,
         );
     }
-    if let Some(fade) = fade {
-        draw_fade(canvas, &fade, w, h);
+    if let Some(m) = mask.filter(|_| soft) {
+        if let Some(fade) = &m.fade {
+            draw_fade(canvas, fade, w, h);
+        }
+        if let Some(brush) = &m.brush {
+            draw_brush(canvas, brush, m.shape, w, h, radius, f.id);
+        }
         canvas.restore();
     }
 }

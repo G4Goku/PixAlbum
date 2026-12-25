@@ -1,4 +1,4 @@
-use album_doc::{Blend, Fade, FadeEdge, MaskShape, TextAlign};
+use album_doc::{Blend, Brush, Fade, FadeEdge, MaskShape, TextAlign};
 use album_layout::Side;
 
 use super::*;
@@ -224,9 +224,22 @@ fn reads_photos_hero_crop_and_frames() {
             shadow: Some(None),
             shape: Some(MaskShape::Rect),
             fade: Some(None),
+            brush: Some(None),
             blend: Some(Blend::Normal),
         }
     );
+    let DesignOp::Frames { look, .. } = ok("frames p3 brush 35 shape oval") else {
+        panic!("not frames");
+    };
+    assert_eq!(look.brush, Some(Some(Brush { size: 0.35 })));
+    assert_eq!(look.shape, Some(MaskShape::Oval));
+    let DesignOp::Frames { look, .. } = ok("frames s* brush none") else {
+        panic!("not frames");
+    };
+    assert_eq!(look.brush, Some(None));
+    assert!(err("frames p3 brush").contains("brush none"));
+    assert!(err("frames p3 brush wide").contains("brush none"));
+    assert!(err("frames p3 brush 120").contains("5 to 100"));
     let DesignOp::Frames { target, look } =
         ok("frames p12 shape Oval fade edges 30 blend soft-light")
     else {

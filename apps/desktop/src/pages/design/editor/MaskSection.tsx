@@ -1,12 +1,16 @@
 import type { Element_Serialize as Element } from "@pixalbum/bindings";
 import { num } from "@pixalbum/renderer";
 import {
+  brushOf,
   EDGES,
   fadeOf,
   isFrame,
   MIN_FADE,
   SHAPES,
   shapeOf,
+  softEdged,
+  withBrush,
+  withBrushSize,
   withFadeEdge,
   withFadeSize,
   withMask,
@@ -19,8 +23,8 @@ export const CHIP =
   "truncate rounded-md px-1 py-1 text-left text-mist text-xs hover:bg-raised hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-raised aria-pressed:text-gold";
 
 /**
- * The selected photo frames' mask: their shape (rectangle, oval, circle or arch) and a fade into
- * the page from one side or all edges. Shows the first frame's values.
+ * The selected photo frames' mask: their shape (rectangle, oval, circle or arch), a fade into
+ * the page from one side or all edges, and a dry-brush edge. Shows the first frame's values.
  */
 export function MaskSection({ chosen }: { chosen: readonly Element[] }) {
   const frames = chosen.filter(isFrame);
@@ -29,7 +33,8 @@ export function MaskSection({ chosen }: { chosen: readonly Element[] }) {
   const locked = frames.every((e) => e.locked);
   const shape = shapeOf(first);
   const fade = fadeOf(first);
-  const shadowed = frames.some((e) => e.shadow && fadeOf(e));
+  const brush = brushOf(first);
+  const hidden = frames.some((e) => softEdged(e) && (e.shadow || num(e.border?.widthMm) > 0));
 
   return (
     <PanelSection title="Shape">
@@ -84,7 +89,46 @@ export function MaskSection({ chosen }: { chosen: readonly Element[] }) {
           onCommit={() => void savePreview("Changed the fade size")}
         />
       )}
-      {shadowed && <p className="mt-2 text-dim text-xs">No shadow while the photo fades.</p>}
+      <fieldset className="mt-3">
+        <legend className="text-mist text-xs">Edge</legend>
+        <div className="mt-1 grid grid-cols-3 gap-0.5">
+          {[false, true].map((on) => (
+            <button
+              key={String(on)}
+              type="button"
+              disabled={locked}
+              aria-pressed={!!brush === on}
+              onClick={() =>
+                void changeSelected(
+                  withBrush(on),
+                  on ? "Gave the photo a brush edge" : "Took the brush edge off",
+                )
+              }
+              className={CHIP}
+            >
+              {on ? "Brush" : "None"}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      {brush && (
+        <PanelSlider
+          label="Brush size"
+          value={Math.round(num(brush.size) * 100)}
+          min={MIN_FADE * 100}
+          max={100}
+          step={1}
+          disabled={locked}
+          format={(v) => `${v}%`}
+          onPreview={(v) => previewSelected(withBrushSize(v / 100))}
+          onCommit={() => void savePreview("Changed the brush edge's size")}
+        />
+      )}
+      {hidden && (
+        <p className="mt-2 text-dim text-xs">
+          No border or shadow while the photo fades or has a brush edge.
+        </p>
+      )}
     </PanelSection>
   );
 }

@@ -13,11 +13,12 @@ import type {
 } from "@pixalbum/bindings";
 import type { Canvas, CanvasKit, Image, Paint } from "canvaskit-wasm";
 import { activeLook, adjustShaders, isNeutral } from "./adjust";
+import { drawBrush, softBounds } from "./brush";
 import { rgba } from "./color";
 import type { FontSet } from "./fonts";
 import { gradientPoints, num, spreadBox } from "./geometry";
 import type { LookImage } from "./looks";
-import { blendMode, clipOutline, drawFade, drawOutline, fades, rounded } from "./mask";
+import { blendMode, clipOutline, drawFade, drawOutline, rounded, softEdged } from "./mask";
 import { photoPlacement } from "./placement";
 import { textureShader } from "./shaders";
 import { drawText } from "./text";
@@ -211,8 +212,8 @@ function drawElement(
     if (blend !== "normal") layer.setBlendMode(blendMode(s.ck, blend));
     canvas.saveLayer(layer);
   }
-  // A fading frame casts no shadow: a hard shadow under a soft edge looks wrong.
-  if (element.shadow && !fades(element)) {
+  // A frame with a fade or a brush edge casts no shadow: a hard shadow under it looks wrong.
+  if (element.shadow && !softEdged(element)) {
     drawShadow(s, canvas, element, element.shadow, { cx, cy, w, h, rotation }, options);
   }
   canvas.save();
@@ -278,8 +279,9 @@ function drawFrame(
 ): void {
   const radius = num(frame.radiusMm);
   const mask = frame.mask;
-  const fade = mask?.fade;
-  if (fade) canvas.saveLayer(s.paint());
+  const soft = softEdged(frame);
+  // Bounded to the frame and its anti-aliased edge, as album-render does.
+  if (soft) canvas.saveLayer(s.paint(), s.ck.LTRBRect(...softBounds(w, h)));
   const box: [number, number, number, number] = [0, 0, w, h];
   if (frame.photo) {
     const image = images(frame.photo.id);
@@ -299,7 +301,8 @@ function drawFrame(
   }
   const border = frame.border;
   const bw = num(border?.widthMm);
-  if (border && bw > 0) {
+  // A soft edge draws no border: a hard line round a fade or a brush edge looks wrong.
+  if (border && bw > 0 && !soft) {
     // Inside the edge: the stroke's centre line is half its width in.
     const inset = bw / 2;
     drawOutline(
@@ -311,8 +314,9 @@ function drawFrame(
       s.stroke(border.color, bw),
     );
   }
-  if (fade) {
-    drawFade(s, canvas, fade, w, h);
+  if (soft) {
+    if (mask?.fade) drawFade(s, canvas, mask.fade, w, h);
+    if (mask?.brush) drawBrush(s, canvas, mask.brush, mask.shape ?? "rect", w, h, radius, frame.id);
     canvas.restore();
   }
 }

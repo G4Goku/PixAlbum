@@ -10,6 +10,7 @@ fn masked(f: &mut PhotoFrame, shape: MaskShape, fade: Option<(FadeEdge, f64)>) {
     f.mask = Some(FrameMask {
         shape,
         fade: fade.map(|(edge, size)| Fade { edge, size }),
+        brush: None,
     });
 }
 

@@ -1,0 +1,107 @@
+// Dry-brush edge for photo frames: an alpha mask both renderers draw with DstIn over the
+// frame's layer (packages/renderer brush.ts, crates/album-render brush.rs). `noise.sksl` is
+// prepended. Coordinates are millimetres from the frame's top-left corner.
+// The edge eats into the frame over `width`: ragged along the edge, with bristle streaks
+// running parallel to it and small dry gaps near it. `seed` (the element id) moves the pattern.
+uniform float2 size;
+uniform float shape;   // 0 rect, 1 oval, 2 circle, 3 arch (album-doc MaskShape)
+uniform float radius;  // rect corners
+uniform float width;   // the band, > 0
+uniform float seed;
+
+// Distance inside the frame's outline (negative outside), as mask.rs outline_path draws it.
+float inside(float2 p) {
+    float2 hs = size * 0.5;
+    float2 c = p - hs;
+    if (shape < 0.5) {
+        float r = clamp(radius, 0.0, min(hs.x, hs.y));
+        float2 q = abs(c) - (hs - r);
+        return r - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
+    }
+    if (shape < 1.5) {
+        return (1.0 - length(c / hs)) * min(hs.x, hs.y);
+    }
+    if (shape < 2.5) {
+        return min(hs.x, hs.y) - length(c);
+    }
+    float r = min(hs.x, size.y);
+    float box = min(min(p.x, size.x - p.x), min(p.y - r, size.y - p.y));
+    float disk = r - length(p - float2(hs.x, r));
+    return max(box, disk);
+}
+
+const float PI = 3.14159265;
+
+// How much paint is left `d` mm inside the outline, `along` mm along it. Above 0.5 is paint.
+float paint(float along, float d, float2 off) {
+    // Ragged bites along the edge, then bristle streaks parallel to it (long along, thin across).
+    float profile = fbm(float2(along / (width * 0.8), 0.5) + off);
+    float2 b = float2(along / (width * 3.0), d / (width * 0.07)) + off.yx;
+    float bristle = 0.65 * vnoise(b) + 0.35 * vnoise(b * 2.3 + float2(5.0, 11.0));
+    return 1.4 * d / width + 0.8 * (bristle - 0.5) + 1.1 * (profile - 0.47);
+}
+
+// Straight edges: strokes along the nearest one; `left` and `right` are the sides' along.
+// Opposite edges are offset so they never mirror each other.
+float straight(float2 p, float d, float left, float right, float2 off) {
+    float2 g = (p - size * 0.5) / (size * 0.5);
+    float t = smoothstep(-0.12, 0.12, abs(g.y) - abs(g.x));
+    float side = p.x < size.x * 0.5 ? left : right;
+    float across = p.x + (p.y < size.y * 0.5 ? 0.0 : 61.0);
+    // Away from the corners only one edge counts: half the noise.
+    if (t <= 0.0) {
+        return paint(side, d, off.yx);
+    }
+    if (t >= 1.0) {
+        return paint(across, d, off);
+    }
+    return mix(paint(side, d, off.yx), paint(across, d, off), t);
+}
+
+// Curved edges: along is the angle round `centre` times `r`. Two copies seamed at opposite
+// sides are blended so the join at ±π never shows.
+float curved(float2 p, float d, float2 centre, float2 scale, float r, float2 off) {
+    float2 q = (p - centre) / scale;
+    float a = atan(q.y, q.x);
+    float b = a < 0.0 ? a + 2.0 * PI : a;
+    float w = smoothstep(0.5 * PI - 0.6, 0.5 * PI + 0.6, abs(a));
+    if (w <= 0.0) {
+        return paint(a * r, d, off);
+    }
+    if (w >= 1.0) {
+        return paint(b * r + 40.0, d, off);
+    }
+    return mix(paint(a * r, d, off), paint(b * r + 40.0, d, off), w);
+}
+
+half4 main(float2 p) {
+    float d = inside(p);
+    if (d >= width) {
+        return half4(1.0);
+    }
+    if (d <= 0.0) {
+        return half4(0.0);
+    }
+    float2 off = float2(hash12(float2(seed, 1.3)), hash12(float2(seed, 7.9))) * 97.0;
+    float2 hs = size * 0.5;
+    float v;
+    if (shape < 0.5) {
+        v = straight(p, d, p.y, p.y + 47.0, off);
+    } else if (shape < 1.5) {
+        v = curved(p, d, hs, hs, 0.5 * (hs.x + hs.y), off);
+    } else if (shape < 2.5) {
+        float r = min(hs.x, hs.y);
+        v = curved(p, d, hs, float2(r), r, off);
+    } else {
+        // The arch's sides meet its half circle with the same along, so no seam at the shoulder.
+        float r = min(hs.x, size.y);
+        if (p.y < r) {
+            float a = atan(p.y - r, p.x - hs.x);
+            v = paint(r + (a + PI) * r, d, off.yx);
+        } else {
+            v = straight(p, d, p.y, (2.0 + PI) * r - p.y, off);
+        }
+    }
+    float aa = 0.08 / width;
+    return half4(smoothstep(0.5 - aa, 0.5 + aa, v));
+}

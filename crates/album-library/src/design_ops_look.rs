@@ -2,7 +2,7 @@
 //! The values are checked here (ranges, colours); fonts are checked when the op runs, so a
 //! wrong one gets the list of fonts instead of the whole syntax.
 
-use album_doc::{Blend, Fade, FadeEdge, MaskShape, PhotoFrame, Shadow, Stroke, TextAlign};
+use album_doc::{Blend, Brush, Fade, FadeEdge, MaskShape, PhotoFrame, Shadow, Stroke, TextAlign};
 use album_layout::Side;
 
 use crate::design_words::{Word, words};
@@ -37,6 +37,7 @@ pub struct FrameLook {
     pub shadow: Option<Option<Shadow>>,
     pub shape: Option<MaskShape>,
     pub fade: Option<Option<Fade>>,
+    pub brush: Option<Option<Brush>>,
     pub blend: Option<Blend>,
 }
 
@@ -59,6 +60,9 @@ impl FrameLook {
         if let Some(fade) = self.fade {
             mask.fade = fade;
         }
+        if let Some(brush) = self.brush {
+            mask.brush = brush;
+        }
         f.mask = (!mask.is_plain()).then_some(mask);
         if let Some(blend) = self.blend {
             f.blend = blend;
@@ -67,7 +71,7 @@ impl FrameLook {
 }
 
 const FRAMES: &str = "frames s3 border 0.5 #C9A227 radius 2 shadow soft shape oval fade left 40 \
-     blend multiply";
+     brush 30 blend multiply";
 
 /// The value after `what` that matches one of `all` by its word.
 fn named<T: Copy>(
@@ -181,8 +185,25 @@ pub(super) fn frames_op(words: &[&str]) -> Result<DesignOp> {
                 look.shadow = Some(None);
                 look.shape = Some(MaskShape::Rect);
                 look.fade = Some(None);
+                look.brush = Some(None);
                 look.blend = Some(Blend::Normal);
             }
+            "brush" => match rest {
+                [none, after @ ..] if none.eq_ignore_ascii_case("none") => {
+                    look.brush = Some(None);
+                    rest = after;
+                }
+                [size, after @ ..] if size.parse::<f64>().is_ok() => {
+                    let size = in_range(size, "A brush edge", 5.0, 100.0)? / 100.0;
+                    look.brush = Some(Some(Brush { size }));
+                    rest = after;
+                }
+                _ => {
+                    return Err(bad(
+                        "A brush edge is brush 40 (% of half the frame's shorter side) or brush none.",
+                    ));
+                }
+            },
             "shape" => {
                 look.shape = Some(named(
                     rest.first(),
@@ -247,7 +268,7 @@ pub(super) fn frames_op(words: &[&str]) -> Result<DesignOp> {
             }
             other => {
                 return Err(bad(format!(
-                    "frames takes border, radius, shadow, shape, fade, blend or plain, not {other:?}."
+                    "frames takes border, radius, shadow, shape, fade, brush, blend or plain, not {other:?}."
                 )));
             }
         }

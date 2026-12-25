@@ -472,6 +472,14 @@ export type BlueprintItem = {
 	chapters: string[],
 };
 
+/**
+ *  A dry-brush edge: ragged, with streaks along the edge and small gaps near it, eating into
+ *  the frame over `size` times half its shorter side. The pattern follows the element id.
+ */
+export type Brush = {
+	size: number | null,
+};
+
 export type BuildChapter = {
 	name: string,
 	spreads: number,
@@ -741,19 +749,21 @@ export type FilesCheckedEvent = {
 	missing: number,
 };
 
-/**  How a photo frame is cut: its shape and an optional fade. */
+/**  How a photo frame is cut: its shape, an optional fade and an optional brush edge. */
 export type FrameMask = FrameMask_Serialize | FrameMask_Deserialize;
 
-/**  How a photo frame is cut: its shape and an optional fade. */
+/**  How a photo frame is cut: its shape, an optional fade and an optional brush edge. */
 export type FrameMask_Deserialize = {
 	shape?: MaskShape,
 	fade?: Fade | null,
+	brush?: Brush | null,
 };
 
-/**  How a photo frame is cut: its shape and an optional fade. */
+/**  How a photo frame is cut: its shape, an optional fade and an optional brush edge. */
 export type FrameMask_Serialize = {
 	shape?: MaskShape,
 	fade?: Fade,
+	brush?: Brush,
 };
 
 /**  Rendering intent for the conversion to the output profile. */

@@ -5,7 +5,7 @@ use skia_safe::{ColorSpace, Data, RuntimeEffect, Shader};
 
 use crate::color::color4f;
 
-const NOISE: &str = include_str!("../../../assets/shaders/noise.sksl");
+pub(crate) const NOISE: &str = include_str!("../../../assets/shaders/noise.sksl");
 const PAPER: &str = include_str!("../../../assets/shaders/paper.sksl");
 const LINEN: &str = include_str!("../../../assets/shaders/linen.sksl");
 const CANVAS: &str = include_str!("../../../assets/shaders/canvas.sksl");

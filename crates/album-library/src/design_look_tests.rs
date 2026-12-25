@@ -203,6 +203,15 @@ fn frames_shape_fade_and_blend_one_photo() {
     let plain = applied(&after, &run(&catalog, &after, &["frames s2 plain"]));
     let f = frames(&plain, 1).into_iter().find(mine).unwrap();
     assert!(f.mask.is_none() && f.blend.is_normal());
+    let op = format!("frames p{id} brush 30");
+    let brushed = applied(&album, &run(&catalog, &album, &[op.as_str()]));
+    let f = frames(&brushed, 1).into_iter().find(mine).unwrap();
+    assert_eq!(f.mask.unwrap().brush, Some(album_doc::Brush { size: 0.3 }));
+    assert_eq!(f.mask.unwrap().shape, album_doc::MaskShape::Rect);
+    let off = format!("frames p{id} brush none");
+    let gone = applied(&brushed, &run(&catalog, &brushed, &[off.as_str()]));
+    let f = frames(&gone, 1).into_iter().find(mine).unwrap();
+    assert!(f.mask.is_none(), "a brush taken off leaves no mask");
 }
 
 #[test]

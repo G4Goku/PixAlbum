@@ -108,9 +108,9 @@ export function drawOutline(
   else canvas.drawPath(outlinePath(k, shape, left, top, w, h, radius), paint);
 }
 
-/** Whether the element is a frame that fades (and so casts no shadow). */
-export function fades(element: Element): boolean {
-  return element.kind === "photo" && !!element.mask?.fade;
+/** Whether the element is a frame with a fade or a brush edge (no border, no shadow). */
+export function softEdged(element: Element): boolean {
+  return element.kind === "photo" && !!(element.mask?.fade || element.mask?.brush);
 }
 
 /** Stops of a ramp `a` long (0–1 of the gradient) at the start and, when `both`, mirrored at the end. */

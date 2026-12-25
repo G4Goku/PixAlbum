@@ -82,14 +82,9 @@ pub fn draw_outline(
     }
 }
 
-/// The frame's fade, if any.
-pub fn fade_of(mask: Option<&FrameMask>) -> Option<Fade> {
-    mask.and_then(|m| m.fade)
-}
-
-/// Whether the element is a frame that fades (and so casts no shadow).
-pub fn fades(element: &Element) -> bool {
-    matches!(element, Element::Photo(f) if fade_of(f.mask.as_ref()).is_some())
+/// Whether the element is a frame with a fade or a brush edge (no border, no shadow).
+pub fn soft_edged(element: &Element) -> bool {
+    matches!(element, Element::Photo(f) if f.mask.is_some_and(|m| m.is_soft()))
 }
 
 /// The stops of a ramp `a` long (0–1 of the gradient) at the start, and, when `both`, the same

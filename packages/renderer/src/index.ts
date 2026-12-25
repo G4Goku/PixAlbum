@@ -1,4 +1,5 @@
 export { activeLook, adjustUniforms, isNeutral, lookAmount } from "./adjust";
+export { brushSource, brushUniforms, brushWidth } from "./brush";
 export { rgb, rgba } from "./color";
 export { type DrawOptions, drawSpread, type ImageSource } from "./draw";
 export {

@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { blendOf, fadeOf, shapeOf, withBlend, withFadeEdge, withFadeSize, withMask } from "./mask";
+import {
+  blendOf,
+  brushOf,
+  fadeOf,
+  shapeOf,
+  softEdged,
+  withBlend,
+  withBrush,
+  withBrushSize,
+  withFadeEdge,
+  withFadeSize,
+  withMask,
+} from "./mask";
 import { frame, r, shape } from "./testElements";
 
 describe("masks and blends", () => {
@@ -22,6 +34,19 @@ describe("masks and blends", () => {
     expect(gone).toMatchObject({ mask: { shape: "arch" } });
     expect(fadeOf(gone)).toBeNull();
     expect(withFadeSize(0.01)(left)).toMatchObject({ mask: { fade: { size: 0.05 } } });
+  });
+
+  it("adds a brush edge, keeps it through other changes, sizes it and takes it off", () => {
+    const brushed = withBrush(true)(plain);
+    expect(brushOf(brushed)).toEqual({ size: 0.3 });
+    expect(softEdged(brushed)).toBe(true);
+    const oval = withMask({ shape: "oval" })(withBrushSize(0.8)(brushed));
+    expect(oval).toMatchObject({ mask: { shape: "oval", brush: { size: 0.8 } } });
+    expect(brushOf(withBrush(true)(oval))).toEqual({ size: 0.8 });
+    expect(withBrushSize(2)(brushed)).toMatchObject({ mask: { brush: { size: 1 } } });
+    expect("mask" in withBrush(false)(brushed)).toBe(false);
+    expect(withBrushSize(0.5)(plain)).toEqual(plain);
+    expect(softEdged(plain)).toBe(false);
   });
 
   it("leaves shapes and text without a mask but gives any element a blend", () => {

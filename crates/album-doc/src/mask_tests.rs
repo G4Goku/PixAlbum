@@ -30,25 +30,31 @@ fn masks_and_blends_round_trip() {
             edge: FadeEdge::Edges,
             size: 0.3,
         }),
+        brush: Some(Brush { size: 0.4 }),
     });
     f.blend = Blend::SoftLight;
     let json = serde_json::to_value(Element::Photo(f.clone())).unwrap();
     assert_eq!(
         json["mask"],
-        serde_json::json!({"shape": "arch", "fade": {"edge": "edges", "size": 0.3}})
+        serde_json::json!({"shape": "arch", "fade": {"edge": "edges", "size": 0.3}, "brush": {"size": 0.4}})
     );
     assert_eq!(json["blend"], "softLight");
     let read: Element = serde_json::from_value(json).unwrap();
     assert_eq!(read, Element::Photo(f));
     let oval_only = FrameMask {
         shape: MaskShape::Oval,
-        fade: None,
+        ..FrameMask::default()
     };
     assert_eq!(
         serde_json::to_value(oval_only).unwrap(),
         serde_json::json!({"shape": "oval"})
     );
     assert!(FrameMask::default().is_plain() && !oval_only.is_plain());
+    let brushed = FrameMask {
+        brush: Some(Brush { size: 0.2 }),
+        ..FrameMask::default()
+    };
+    assert!(!brushed.is_plain() && brushed.is_soft() && !oval_only.is_soft());
 }
 
 #[test]
@@ -61,8 +67,27 @@ fn a_fade_too_small_or_too_large_is_refused() {
                 edge: FadeEdge::Left,
                 size,
             }),
+            brush: None,
         });
         assert!(Element::Photo(f).check().is_err(), "{size}");
+    }
+}
+
+#[test]
+fn a_brush_too_small_or_too_large_is_refused() {
+    for (size, ok) in [
+        (0.01, false),
+        (1.2, false),
+        (f64::NAN, false),
+        (0.05, true),
+        (1.0, true),
+    ] {
+        let mut f = frame();
+        f.mask = Some(FrameMask {
+            brush: Some(Brush { size }),
+            ..FrameMask::default()
+        });
+        assert_eq!(Element::Photo(f).check().is_ok(), ok, "{size}");
     }
 }
 

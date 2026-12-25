@@ -34,7 +34,7 @@ Size: XL (10A: L).
 3. **Colour-consistency check:** a preflight warning for a spread whose photos differ strongly in warmth or brightness, with the frame to fix.
 4. **Masks and blend modes**, in two parts (owner, 2026-12-25):
    - 4a: shape masks (rectangle, oval, circle, arch), a gradient fade on photo frames, and blend modes on every element from a short list (Normal, Multiply, Screen, Overlay, Soft light, Darken, Lighten); both renderers, parity, export, editor, MCP `frames`;
-   - 4b: original brush-edge masks, drawn by a shader shared by both renderers.
+   - 4b: original brush-edge masks, drawn by a shader shared by both renderers; one style, dry brush (owner).
 5. **Ornament and overlay packs:** original gold foil, mandala, floral and film-border overlays (made by our own code), placed from the editor's left panel.
 6. **Cover and spine:** a cover spread (front, spine, back, wraps or flaps) whose spine width is the page count × the paper's thickness; edit and export.
 7. **Soft-proof:** a spread previewed through the lab's ICC profile, with the out-of-gamut areas marked.
@@ -78,7 +78,12 @@ Size: XL (10A: L).
   - Live on a scratch sample: MCP `frames p14 shape arch fade bottom 40`, an oval with a gold border and shadow, a multiply circle and an edges fade drew in the contact sheet, the WebGL editor and the strip; `shape star` was refused with the list. In the editor: Arch and Fade bottom on a photo (toast, "No shadow while the photo fades"), Screen, copy and paste style onto its neighbour (arch, fade and blend carried), three undos back. Spreads 4–5 exported at 300 dpi match the editor. App data restored.
   - Fixed during the check: a faint line round a fading frame whose edge fell between pixels (the `DstIn` rect's anti-aliased edge kept half of the edge pixels): the fade now covers the whole layer (`draw_paint`), with a test (edge alpha 128 before, under 8 after); the goldens were unchanged, their frames sit on whole pixels. "Rectangle" was cut off in a 4-column row (now 2 columns); Corners is hidden for oval, circle and arch frames.
   - MCP: `frames` takes `pN` as well as `s3`/`s*`, and `shape`, `fade <edge> <5-100>|none`, `blend <mode>`; `plain` resets them too. OPS_HELP shortened elsewhere to stay within 400 tokens.
-- [ ] 4b Brush-edge masks (shader)
+- [x] 4b Brush-edge masks (shader)
+  - Model: `FrameMask.brush: Option<Brush { size 0.05–1 }>` (a share of half the shorter side; left out when None). The pattern's seed is the element id. A frame with a fade or a brush edge draws no border and casts no shadow (`is_soft`).
+  - Shader `assets/shaders/brush.sksl` (with `noise.sksl`), an alpha mask drawn with `DstIn` over the frame's layer by `album-render` `brush.rs` and `packages/renderer` `brush.ts`: distance inside the outline of each mask shape, ragged bites along the edge and bristle streaks parallel to it (straight edges by side, opposite sides offset so they never mirror; ovals, circles and the arch's top by angle, seamed at opposite sides and blended); one field away from corners and seams. The pass is clipped to the frame plus 1 mm and skips an interior rect where the shader returns 1; the layer is bounded to the same box.
+  - Cost at 300 dpi: about 0.25 µs a band pixel (CPU raster); the 166 × 66 mm parity spread with six brushed frames takes about 150 ms more (450 vs 300 ms). A 12 × 36 in spread with three large brushed frames adds a few seconds on one core, while other spreads export in parallel.
+  - Parity spread 18 "brush-edges" (`tests/support/scenes_brush.rs`): rects at sizes 0.25 and 0.7, an oval, an arch with a border and shadow (not drawn), a circle, a brush with a bottom fade, a plain frame; CanvasKit vs skia-safe SSIM 0.99996; earlier goldens byte-identical. Export golden `export-18-brush-edges.png`; sRGB vs Adobe RGB (converted) SSIM 0.99774. Unit tests: opaque inside, eaten at the edge, ragged mid-band, shapes follow their outline, the skipped interior is opaque for every shape and size, seeds.
+  - Editor: an Edge row (None, Brush) and a Brush size slider in the Shape section; the note "No border or shadow while the photo fades or has a brush edge". MCP: `frames p12 brush 30` or `brush none`; `plain` clears it. OPS_HELP 398 tokens.
 - [ ] 5 Ornament and overlay packs
 - [ ] 6 Cover and spine
 - [ ] 7 Soft-proof

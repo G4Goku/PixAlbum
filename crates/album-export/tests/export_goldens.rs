@@ -185,6 +185,13 @@ fn masks_and_blends_export_alike_in_srgb_and_adobe_rgb() {
     alike_in_srgb_and_adobe_rgb(16, "export-17-masks-blends.png");
 }
 
+#[test]
+fn brush_edges_export_alike_in_srgb_and_adobe_rgb() {
+    // Spread 18: dry-brush edges on every mask shape, one with a fade, one with a border and a
+    // shadow that are not drawn.
+    alike_in_srgb_and_adobe_rgb(17, "export-18-brush-edges.png");
+}
+
 fn alike_in_srgb_and_adobe_rgb(spread: usize, golden: &str) {
     let (album, fonts) = (album(), fonts());
     let srgb = RgbSpace::Srgb.profile();

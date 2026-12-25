@@ -4,6 +4,8 @@
 
 #[path = "scenes_adjust.rs"]
 mod scenes_adjust;
+#[path = "scenes_brush.rs"]
+mod scenes_brush;
 #[path = "scenes_mask.rs"]
 mod scenes_mask;
 
@@ -13,7 +15,7 @@ use album_doc::{
 };
 
 /// Each spread's file-name part, in album order.
-pub const NAMES: [&str; 17] = [
+pub const NAMES: [&str; 18] = [
     "shapes",
     "gradient",
     "frames-crop",
@@ -31,6 +33,7 @@ pub const NAMES: [&str; 17] = [
     "photo-adjust",
     "photo-looks",
     "masks-blends",
+    "brush-edges",
 ];
 
 fn rect(x: f64, y: f64, w: f64, h: f64) -> Rect {
@@ -296,6 +299,7 @@ pub fn album() -> Album {
     scenes_adjust::photo_adjust(&mut b, 14);
     scenes_adjust::photo_looks(&mut b, 15);
     scenes_mask::masks_blends(&mut b, 16);
+    scenes_brush::brush_edges(&mut b, 17);
 
     b.album.check().unwrap();
     b.album

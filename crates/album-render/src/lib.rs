@@ -6,6 +6,7 @@
 mod adjust;
 mod alone;
 mod background;
+mod brush;
 mod color;
 mod elements;
 mod mask;
@@ -24,6 +25,7 @@ pub use skia_safe::Image;
 
 pub use alone::render_frame_alone;
 pub use background::gradient_points;
+pub use brush::{brush_source, brush_uniforms, brush_width};
 pub use mask::{RAMP, outline_path, ramp_stops};
 pub use placement::{Placement, photo_placement};
 pub use shaders::source as texture_source;
