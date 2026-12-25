@@ -299,28 +299,36 @@ fn title_texts(album: &Album) -> Option<(String, Option<String>)> {
     Some((title, texts.next()))
 }
 
-/// A new album's spec, every id checked.
+/// A new album's spec, every id checked. Every wrong id is named in one reply, so one
+/// retry fixes them all.
 fn new_album(host: &dyn Host, name: &str, args: &BuildArgs) -> Result<NewAlbum, String> {
+    let mut wrong = Vec::new();
     let presets = host.presets();
     let wanted = args.preset.as_deref().map(str::trim).unwrap_or_default();
-    let preset = presets
-        .iter()
-        .find(|p| p.id == wanted)
-        .cloned()
-        .ok_or_else(|| {
-            let ids: Vec<&str> = presets.iter().map(|p| p.id.as_str()).collect();
-            format!("Give preset, one of: {}.", ids.join(", "))
-        })?;
+    let preset = presets.iter().find(|p| p.id == wanted).cloned();
+    if preset.is_none() {
+        let ids: Vec<&str> = presets.iter().map(|p| p.id.as_str()).collect();
+        wrong.push(format!("Give preset, one of: {}.", ids.join(", ")));
+    }
     let style = args.style.as_deref().map(str::trim).unwrap_or_default();
     if !styles_with_tokens().any(|s| s == style) {
         let ids: Vec<&str> = styles_with_tokens().collect();
-        return Err(format!("Give style, one of: {}.", ids.join(", ")));
+        wrong.push(format!("Give style, one of: {}.", ids.join(", ")));
     }
     let event = args.event.as_deref().map(str::trim).unwrap_or("other");
     if !events().iter().any(|e| e.id == event) {
-        let ids: Vec<&str> = events().iter().map(|e| e.id.as_str()).collect();
-        return Err(format!("No event {event:?}: {}.", ids.join(", ")));
+        // "wedding" lists the weddings only; anything else lists them all.
+        let all = events().iter().map(|e| e.id.as_str());
+        let near: Vec<&str> = all.clone().filter(|id| id.starts_with(event)).collect();
+        let ids = if near.is_empty() { all.collect() } else { near };
+        wrong.push(format!(
+            "No event {event:?}: {}, or leave it out (other).",
+            ids.join(", ")
+        ));
     }
+    let Some(preset) = preset.filter(|_| wrong.is_empty()) else {
+        return Err(wrong.join(" "));
+    };
     Ok(NewAlbum {
         name: name.to_owned(),
         event: event.to_owned(),

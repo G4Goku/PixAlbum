@@ -78,6 +78,17 @@ fn new_albums_need_known_ids_and_a_build_that_works() {
         "{why}"
     );
 
+    // Every wrong id in one reply; a near event lists its matches only.
+    let mut args = new_args();
+    args.preset = None;
+    args.style = Some("royal".into());
+    args.event = Some("wedding".into());
+    let why = build(host.as_ref(), &catalog, args).unwrap_err();
+    assert!(why.starts_with("Give preset, one of:"), "{why}");
+    assert!(why.contains("Give style, one of:"), "{why}");
+    assert!(why.contains("No event \"wedding\": wedding-"), "{why}");
+    assert!(!why.contains("birthday"), "{why}");
+
     let mut args = new_args();
     args.blueprint = Some("nope".into());
     let why = build(host.as_ref(), &catalog, args).unwrap_err();

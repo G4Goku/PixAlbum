@@ -58,7 +58,7 @@ fn design_album_fills_in_the_brief_and_what_was_given() {
         assert!(text.contains(step), "{step}: {text}");
     }
     let plain = rendered(DESIGN, json!({"brief": "Birthday"})).unwrap();
-    assert!(plain.starts_with("Design a PixAlbum album from this brief: Birthday\nWork in few"));
+    assert!(plain.starts_with("Design a PixAlbum album from this brief: Birthday\nAim for 15"));
 
     assert_eq!(
         rendered(DESIGN, json!({})).unwrap_err(),

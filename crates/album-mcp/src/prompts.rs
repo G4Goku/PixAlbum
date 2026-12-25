@@ -9,22 +9,22 @@ pub(crate) const DESIGN: &str = "design_album";
 pub(crate) const REVIEW: &str = "review_album";
 
 const DESIGN_STEPS: &str = "\
-Work in few calls (aim for 15 or fewer): batch, and don't re-read what a reply already showed.
-1. status: the open project and its photos.
-2. Photos: build takes the picks, else every photo not rejected. For a focus the brief names \
-(family, the couple, a moment), check it with photos where=\"keyword:family\" (or stars, labels), \
-then build photos=\"keyword:family or flag:pick\". Don't change the user's marks.
-3. build new=\"<album name>\" with preset, style, event and spreads as asked (an unknown id \
-lists the right ones). Its reply is the outline.
-4. view mode=overview: judge pacing, variety and chapter openers.
-5. Only for spreads that look weak: view mode=sheet spreads=… (a few at once); view \
-spreads=N mode=layouts lists other layouts.
-6. edit: all changes in one or two batches of ops (pixalbum://help/ops: photos, hero, layout, \
-crop, frames, text, background, swap, move). A batch is all or nothing: fix the op the error \
-names and send it again.
-7. deliver: preflight. Fix errors with edit; say which warnings remain.
-8. End with a short summary: the album, its chapters, what you changed and why, what is left \
-for the user. Every change shows live in the app and Ctrl+Z undoes it.";
+Aim for 15 or fewer calls: batch, and don't re-read what a reply showed.
+1. status: the project and its photo counts. Never list every photo.
+2. Photos: build takes the picks, else all not rejected. For a focus the brief names, count it \
+with photos where=\"keyword:family\" limit=5 (or stars, labels), then build \
+photos=\"keyword:family or flag:pick\". Don't change the user's marks.
+3. build new=\"<name>\" preset=… style=… (e.g. square-12, royal-heritage), event only if you \
+know its id, spreads as asked. A wrong id lists the right ones. The reply is the outline.
+4. view mode=overview: every spread in one image. Judge pacing, variety, chapter openers.
+5. Weak spreads only: one view mode=sheet spreads=… for them all; view spreads=N mode=layouts \
+lists other layouts.
+6. edit: all changes in one or two batches (pixalbum://help/ops: photos, hero, layout, crop, \
+frames, text, background, swap, move). All or nothing: fix the op the error names and resend. \
+The reply says what changed: don't view to check.
+7. deliver once, at the end. Fix errors with edit; name the warnings left.
+8. End with a short summary: chapters, what you changed and why, what is left for the user. \
+Changes show live in the app; Ctrl+Z undoes them.";
 
 const REVIEW_STEPS: &str = "\
 Change nothing until the user agrees.

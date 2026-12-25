@@ -148,7 +148,7 @@ fn the_album_is_the_open_one_or_the_only_one() {
     host.albums.clear();
     assert_eq!(
         deliver(&host, DeliverArgs::default()).unwrap_err(),
-        "No albums yet: make one on the Design page."
+        "No albums yet: build new=\"Name\" makes one."
     );
     assert_eq!(
         run(&FakeHost::empty(), DeliverArgs::default()).unwrap_err(),

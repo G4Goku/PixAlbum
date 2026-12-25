@@ -9,7 +9,7 @@ pub(crate) fn pick<'a>(
     wanted: Option<&str>,
 ) -> Result<&'a AlbumBrief, String> {
     if albums.is_empty() {
-        return Err("No albums yet: make one on the Design page.".into());
+        return Err("No albums yet: build new=\"Name\" makes one.".into());
     }
     let list = || {
         let mut names: Vec<String> = albums

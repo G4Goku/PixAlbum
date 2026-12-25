@@ -135,10 +135,12 @@ Done when: 3,000 photos are analysed in < 5 min on GPU (< 15 min on CPU), with r
 
 ## Step 9 — Claude Code co-pilot (MVP)
 Goal: "Design a 30-spread album for this wedding, royal style, focus on family" works end to end, and Claude can also change single spreads creatively on request. Details: [steps/step-09-copilot.md](steps/step-09-copilot.md).
-- [ ] The tools Claude needs to design: `status`, `photos`, `mark`, `build`, `edit`, `view`, `deliver`; help resources (filter syntax, edit ops); prompts (`design_album`, `review_album`). `analyze`, `people` and `story` come with Step 8.
+- [x] The tools Claude needs to design: `status`, `photos`, `mark`, `build`, `edit`, `view`, `deliver`; help resources (filter syntax, edit ops); prompts (`design_album`, `review_album`). `analyze`, `people` and `story` come with Step 8.
 - [x] HTTP on localhost with a token, and a "Connect Claude Code" settings page with a copy-ready command (Step 3). Claude Code is the only client for now; no stdio mode.
-- [ ] Contact-sheet renderer tuned for Claude (labels, ≤ 1568 px)
-- [ ] Token-budget tests for every tool; live UI updates while Claude edits
+- [x] Contact-sheet renderer tuned for Claude (labels, ≤ 1568 px)
+- [x] Token-budget tests for every tool; live UI updates while Claude edits
+
+Result (9.5): the brief live in Claude Code in 15 calls and 9.0k tokens of PixAlbum's share; a single-spread request in 8 calls; every change shown live, Ctrl+Z one batch at a time.
 
 Done when: the scripted brief finishes in ≤ 15 tool calls and < 30k tokens, and you see every change live and can undo it. Size: M.
 

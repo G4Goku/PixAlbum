@@ -64,7 +64,7 @@ Built the album · made and opened in the app; undo takes the build back
 ```
 
 ## Prompts (appear as slash commands in Claude Code)
-- `design_album(brief, size?, style?, event?, spreads?)` (Step 9, `prompts.rs`): status → choose photos from the brief (`build photos=<filter>` on keywords, stars, labels, picks; people from Step 8) → build → its outline and the overview → detail sheets where weak → edits in one or two batches → preflight → a short summary, within 15 calls. ~350 tokens with a long brief.
+- `design_album(brief, size?, style?, event?, spreads?)` (Step 9, `prompts.rs`): status → choose photos from the brief (`build photos=<filter>` on keywords, stars, labels, picks; people from Step 8) → build → its outline and the overview → detail sheets where weak → edits in one or two batches → preflight → a short summary, within 15 calls: count a focus with `limit=5`, never list every photo, preset and style always, the event only by id, no view after an edit, preflight once. ~335 tokens with the Step 9 brief.
 - `review_album(album?)` (Step 9): outline, overview and preflight; critique pacing, variety, chapter openers, text and print problems; propose edits as ops, applied in one batch only when asked. ~185 tokens.
 - Both are served by hand (`list_prompts`, `get_prompt`), as the resources are; the server instructions name them in one sentence.
 - `cull_shoot(target_count?)` (Step 8): analyze, explain the buckets, propose picks.
@@ -78,7 +78,7 @@ Built the album · made and opened in the app; undo takes the build back
 | Server instructions | 170 | 250 |
 | Tool definitions (7 tools) | 1,145 | 1,150 |
 | `pixalbum://help/ops` / `help/filter` | 326 / 59 | 400 / 150 |
-| Prompts `design_album` / `review_album` | 322 / 187 | 400 / 400 |
+| Prompts `design_album` / `review_album` | 335 / 187 | 400 / 400 |
 | `status` | 30 | 60 |
 | `photos`: 50 rows, default fields / 10 rows, 3 fields | 419 / 35 | 800 / 80 |
 | `mark` | 6 | 40 |
@@ -92,6 +92,17 @@ Built the album · made and opened in the app; undo takes the build back
 The brief replayed (`design_album`'s path): instructions, tool definitions and the prompt, then status, photos (family), build (30 spreads, `photos="keyword:family or flag:pick or rating>=4"`), two overview sheets, one detail sheet, layouts for one spread, two edit batches, preflight: **10 calls, 7,109 tokens** before Claude's own output (limits 15 and 12k). The three images are 4.7k of it.
 
 How the Step 9 brief is counted: PixAlbum's share of the session, i.e. its tool definitions, the prompt text, every tool result (an image as width × height / 750) and Claude's own output, < 30k tokens in ≤ 15 calls. Claude Code's own system prompt and tools are left out (PixAlbum cannot change them); the full session usage is recorded beside it.
+
+## Live runs (Step 9.5)
+The brief in Claude Code 2.1 (`claude -p`, only PixAlbum's MCP server and tools), a 400-photo shoot with XMP keywords, counted from the stream-json transcript:
+
+| Run | Calls | PixAlbum share | Session |
+|---|---|---|---|
+| 1: slash command, first prompt | 27 | 20.1k | $0.48, 206 s |
+| 3: prompt text, after the fixes | **15** | **9.0k** | $0.24, 196 s |
+| Single spread ("spread 5 dramatic") | 8 | 3.6k | $0.10, 20 s |
+
+In `-p` mode the slash command did not seem to expand (run 2 ignored the new wording), so headless runs pass the prompt's text. Run 3 cache reads were 133k and writes 13k: most of the session is Claude Code's own prompt, which PixAlbum cannot change.
 
 ## Implementation notes
 - The `rmcp` server runs inside the app process. Tools are thin wrappers over core APIs; no business logic lives in the MCP layer.
