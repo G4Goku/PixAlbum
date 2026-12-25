@@ -163,9 +163,9 @@ Size: L.
 ## Step 12 — Release
 Details: [steps/step-12-release.md](steps/step-12-release.md).
 **Local release (MVP):**
-- [ ] Windows installer built here (`pnpm build`, unsigned), installed over the current copy with the owner's OK; app data and projects kept
-- [ ] A short in-app help page and a sample project; crash-safe logging checked
-- [ ] Performance and accessibility pass on the MVP screens; the full MVP walkthrough (import → cull → Auto Build → edit by hand and with Claude Code → export)
+- [x] Windows installer built here (`pnpm build`, unsigned), installed over the current copy with the owner's OK; app data and projects kept
+- [x] A short in-app help page and a sample project; crash-safe logging checked
+- [x] Performance and accessibility pass on the MVP screens; the full MVP walkthrough (import → cull → Auto Build → edit by hand and with Claude Code → export)
 
 Done when: the owner designs and exports a real album with the installed app. Size: M.
 
