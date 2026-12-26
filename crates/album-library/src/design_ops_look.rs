@@ -372,7 +372,7 @@ fn align(word: &str) -> Result<TextAlign> {
     }
 }
 
-fn side(word: &str) -> Result<Side> {
+pub(super) fn side(word: &str) -> Result<Side> {
     match word.to_ascii_lowercase().as_str() {
         "top" => Ok(Side::Top),
         "bottom" => Ok(Side::Bottom),
@@ -385,7 +385,7 @@ fn side(word: &str) -> Result<Side> {
     }
 }
 
-fn in_range(word: &str, what: &str, lo: f64, hi: f64) -> Result<f64> {
+pub(super) fn in_range(word: &str, what: &str, lo: f64, hi: f64) -> Result<f64> {
     word.parse::<f64>()
         .ok()
         .filter(|v| v.is_finite() && (lo..=hi).contains(v))

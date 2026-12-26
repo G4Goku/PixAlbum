@@ -271,7 +271,7 @@ fn check_font(font: &str) -> Result<()> {
 }
 
 /// What a new box keeps clear of: every element that shows.
-fn shown_rect(e: &Element) -> Option<Rect> {
+pub(super) fn shown_rect(e: &Element) -> Option<Rect> {
     match e {
         Element::Photo(f) if !f.hidden => Some(f.rect),
         Element::Text(t) if !t.hidden => Some(t.rect),
@@ -315,7 +315,7 @@ fn luminance(hex: &str) -> Option<f64> {
     Some(0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0))
 }
 
-fn side_name(side: Side) -> &'static str {
+pub(super) fn side_name(side: Side) -> &'static str {
     match side {
         Side::Top => "top",
         Side::Bottom => "bottom",

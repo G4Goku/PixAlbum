@@ -1,4 +1,4 @@
-use album_doc::{Element, NewAlbum, PhotoFrame, PhotoRef, Rect, TextBox, builtin_presets};
+use album_doc::{Element, NewAlbum, PhotoFrame, PhotoRef, Rect, Shape, TextBox, builtin_presets};
 
 use super::*;
 
@@ -56,7 +56,16 @@ fn album() -> Album {
         text("A very long caption that goes on and on past thirty characters"),
     ];
     s[3].chapter = Some("Muhurtham".into());
-    s[3].elements = vec![frame(Some(130), 20.0, 20.0)];
+    let corner = Rect {
+        x: 200.0,
+        y: 10.0,
+        w: 30.0,
+        h: 30.0,
+    };
+    s[3].elements = vec![
+        frame(Some(130), 20.0, 20.0),
+        Element::Shape(Shape::ornament(50, corner, "vine-corner", "#C9A24A")),
+    ];
     s[4].elements = vec![frame(Some(4), 20.0, 20.0)];
     album
 }
@@ -68,7 +77,7 @@ fn outlines_every_spread_in_a_few_words() {
     s1 title "Anu & Rahul"
     s2 Getting ready: p0002 p0004 p0009
     s3 p0012 [1 empty] "A very long caption that goes…"
-    s4 Muhurtham: p0130
+    s4 Muhurtham: p0130 [1 ornament]
     s5 p0004
     s6 blank
     "#);
@@ -80,7 +89,7 @@ fn lists_the_spreads_asked_for_and_caps_long_albums() {
     insta::assert_snapshot!(outline(&album, &[2, 4]), @"
     album a1b2 Anu & Rahul · square-12 · royal-heritage · 6 spreads · 5 photos
     s2 Getting ready: p0002 p0004 p0009
-    s4 Muhurtham: p0130
+    s4 Muhurtham: p0130 [1 ornament]
     ");
     // A chapter is named on a later spread when the outline starts there.
     assert_eq!(

@@ -5,6 +5,7 @@ import {
   Circle,
   Eye,
   EyeOff,
+  Flower2,
   Group,
   ImageIcon,
   Lock,
@@ -21,6 +22,7 @@ import {
   layerRows,
   refOf,
 } from "../../../lib/editor/layers";
+import { ornamentName } from "../../../lib/editor/ornaments";
 import { pxaUrl } from "../../../lib/pxa";
 import { useElements } from "../../../store/elements";
 import { moveLayer, selectLayer, toggleFlag, useLayers } from "../../../store/layers";
@@ -36,6 +38,7 @@ const ICON_BUTTON = "rounded p-1 text-dim hover:bg-raised hover:text-ink focus-v
 function layerName(e: Element): string {
   if (e.kind === "photo") return e.photo ? "Photo" : "Empty frame";
   if (e.kind === "text") return e.text.split("\n")[0]?.trim() || "Empty text box";
+  if (e.shape === "ornament") return ornamentName(e.ornament);
   return e.shape === "line" ? "Line" : e.shape === "ellipse" ? "Ellipse" : "Rectangle";
 }
 
@@ -229,5 +232,6 @@ function LayerIcon({
   if (element.kind === "text") return <Type className={icon} aria-hidden="true" />;
   if (element.shape === "line") return <Minus className={icon} aria-hidden="true" />;
   if (element.shape === "ellipse") return <Circle className={icon} aria-hidden="true" />;
+  if (element.shape === "ornament") return <Flower2 className={icon} aria-hidden="true" />;
   return <Square className={icon} aria-hidden="true" />;
 }

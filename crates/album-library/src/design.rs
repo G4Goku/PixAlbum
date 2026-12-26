@@ -151,6 +151,7 @@ impl Work<'_> {
                 text,
                 look,
             } => self.text(*spread, *target, text.as_deref(), look),
+            DesignOp::Ornament { spread, add } => self.ornament(*spread, add.as_ref()),
             DesignOp::Background {
                 spread,
                 texture,
@@ -321,6 +322,9 @@ mod text;
 #[path = "design_photos.rs"]
 mod photos;
 
+#[path = "design_ornament.rs"]
+mod ornament;
+
 #[cfg(test)]
 #[path = "design_tests.rs"]
 mod tests;
@@ -328,3 +332,7 @@ mod tests;
 #[cfg(test)]
 #[path = "design_look_tests.rs"]
 mod look_tests;
+
+#[cfg(test)]
+#[path = "design_ornament_tests.rs"]
+mod ornament_tests;

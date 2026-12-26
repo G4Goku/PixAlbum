@@ -97,5 +97,6 @@ export function subject(elements: readonly Element[]): string {
   const e = elements[0] as Element;
   if (e.kind === "photo") return "the photo frame";
   if (e.kind === "text") return "the text box";
+  if (e.shape === "ornament") return "the ornament";
   return e.shape === "line" ? "the line" : e.shape === "ellipse" ? "the ellipse" : "the rectangle";
 }

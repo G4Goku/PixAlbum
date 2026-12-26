@@ -15,7 +15,7 @@ export interface SpreadState {
   /** Some selected, unlocked photo has adjustments. */
   canResetAdjust: boolean;
   /** What the panel left of the canvas lists. */
-  tab: "photos" | "layers";
+  tab: "photos" | "ornaments" | "layers";
   /** What the panel right of the canvas shows. */
   right: "arrange" | "layouts";
   /** The spread has unlocked photo frames to keep as a layout. */
@@ -45,7 +45,7 @@ export interface SpreadActions {
   removeLook: (id: string) => void;
   front: () => void;
   back: () => void;
-  showTab: (tab: "photos" | "layers") => void;
+  showTab: (tab: "photos" | "ornaments" | "layers") => void;
   showRight: (tab: "arrange" | "layouts") => void;
   saveLayout: () => void;
   /** The canvas bench. */
@@ -122,6 +122,17 @@ export function buildSpreadCommands(s: SpreadState, a: SpreadActions): PaletteCo
     s.tab === "photos"
       ? cmd("layers", "Show layers", () => a.showTab("layers"), undefined, ["stack", "order"])
       : cmd("photos", "Show photos", () => a.showTab("photos"), undefined, ["place"]),
+    ...(s.tab === "ornaments"
+      ? []
+      : [
+          cmd("ornaments", "Show ornaments", () => a.showTab("ornaments"), undefined, [
+            "mandala",
+            "floral",
+            "film",
+            "gold",
+            "foil",
+          ]),
+        ]),
     s.right === "arrange"
       ? cmd("layouts", "Show layouts", () => a.showRight("layouts"), undefined, [
           "template",

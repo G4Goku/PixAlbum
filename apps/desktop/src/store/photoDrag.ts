@@ -37,6 +37,11 @@ export function setDropTarget(t: DropTarget): () => void {
   };
 }
 
+/** Where a point of the window is on the spread, or null off the canvas (ornament drops too). */
+export function dropSpot(clientX: number, clientY: number): { at: Pt; tol: number } | null {
+  return target?.locate(clientX, clientY) ?? null;
+}
+
 /** A place outside the canvas that takes a dropped photo. */
 export interface DropZone {
   contains: (clientX: number, clientY: number) => boolean;

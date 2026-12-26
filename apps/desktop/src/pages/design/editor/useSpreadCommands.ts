@@ -25,7 +25,13 @@ import {
   selectAll,
   useElements,
 } from "../../../store/elements";
-import { groupSelected, toggleFlag, ungroupSelected, useLayers } from "../../../store/layers";
+import {
+  groupSelected,
+  type PanelTab,
+  toggleFlag,
+  ungroupSelected,
+  useLayers,
+} from "../../../store/layers";
 import { saveLayout, useLayouts } from "../../../store/layouts";
 import { useLooks } from "../../../store/looks";
 import { changeSelected } from "../../../store/style";
@@ -49,7 +55,7 @@ const ACTIONS = {
   removeLook: (id: string) => void useLooks.getState().removeLook(id),
   front: () => void restackSelected("front"),
   back: () => void restackSelected("back"),
-  showTab: (tab: "photos" | "layers") => useLayers.getState().setTab(tab),
+  showTab: (tab: PanelTab) => useLayers.getState().setTab(tab),
   showRight: (tab: "arrange" | "layouts") => useLayouts.getState().setTab(tab),
   saveLayout: () => void saveLayout(),
   measure: () => void measureCanvas(useAlbum.getState().say, perfNote),

@@ -58,6 +58,7 @@ describe("spread palette commands", () => {
       "Select all elements",
       "Import a look",
       "Show layers",
+      "Show ornaments",
       "Show layouts",
       "Measure canvas dragging",
     ]);
@@ -76,7 +77,15 @@ describe("spread palette commands", () => {
     expect(some).not.toContain("Paste style");
     expect(some).toContain("Lock selection");
     expect(some).toContain("Hide selection");
-    expect(some.slice(-3)).toEqual(["Show photos", "Show layouts", "Measure canvas dragging"]);
+    expect(some.slice(-4)).toEqual([
+      "Show photos",
+      "Show ornaments",
+      "Show layouts",
+      "Measure canvas dragging",
+    ]);
+    const ornaments = labels(state({ tab: "ornaments" }));
+    expect(ornaments).toContain("Show photos");
+    expect(ornaments).not.toContain("Show ornaments");
     const locked = labels(
       state({ selected: 1, grouped: true, allLocked: true, allHidden: true, canPasteStyle: true }),
     );

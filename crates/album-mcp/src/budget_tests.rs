@@ -238,7 +238,7 @@ async fn every_reply_stays_within_its_budget() {
         1_150,
     ));
     for (uri, most) in [
-        ("pixalbum://help/ops", 400),
+        ("pixalbum://help/ops", 450),
         ("pixalbum://help/filter", 150),
     ] {
         let read = s.rpc("resources/read", json!({"uri": uri})).await;

@@ -7,6 +7,7 @@ use album_doc::Texture;
 use crate::error::{LibraryError, Result};
 pub use adjust::{AdjustSet, AdjustTarget};
 pub use look::{CropSet, FrameLook, Spreads, TextLook, TextTarget};
+pub use ornament::OrnamentAdd;
 
 /// The op syntax, as Claude reads it.
 pub const OPS_HELP: &str = "\
@@ -25,6 +26,7 @@ adjust p12 exposure=0.5 contrast=10 warmth=20 saturation=-10 bw look=golden-hour
 text s3 \"Our day\" - its first text box (a title if no photos); \"\" removes text
 text s3 2 \"With love\" font=\"Great Vibes\" size=36 color=#C9A227 align=center - 2nd box, with a look
 text s3 add \"Est. 2026\" at=top|bottom|left|right|middle - a new box in the free space there; on=photos: over the photo there
+ornament s3 lotus-mandala at=top size=40 foil=gold|rose-gold|silver|none color=#C9A227 - art in the free space there; a wrong id lists them; ornament s3 clear
 background s3 #1E1E1E or linen|paper|canvas|speckle #3B0F1A
 move s3 5 - spread 3 becomes 5
 insert 4 - a blank spread
@@ -84,6 +86,11 @@ pub enum DesignOp {
         texture: Option<Texture>,
         color: String,
     },
+    /// An ornament in a side's free space; None clears the spread's ornaments.
+    Ornament {
+        spread: u32,
+        add: Option<OrnamentAdd>,
+    },
     Move {
         spread: u32,
         to: u32,
@@ -130,6 +137,7 @@ pub fn parse_op(text: &str) -> Result<DesignOp> {
         "crop" => return look::crop_op(&words),
         "frames" => return look::frames_op(&words),
         "adjust" => return adjust::adjust_op(&words),
+        "ornament" => return ornament::ornament_op(&words),
         _ => {}
     }
     let op = match (verb.as_str(), words.as_slice()) {
@@ -243,6 +251,9 @@ mod look;
 
 #[path = "design_ops_adjust.rs"]
 mod adjust;
+
+#[path = "design_ops_ornament.rs"]
+mod ornament;
 
 #[cfg(test)]
 #[path = "design_ops_tests.rs"]

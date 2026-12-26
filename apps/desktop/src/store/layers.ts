@@ -18,7 +18,7 @@ import { useAlbum } from "./album";
 import { useEditor } from "./editor";
 import { openSpread, selectedElements, useElements } from "./elements";
 
-export type PanelTab = "photos" | "layers";
+export type PanelTab = "photos" | "ornaments" | "layers";
 
 interface LayersState {
   /** What the panel left of the canvas lists. */

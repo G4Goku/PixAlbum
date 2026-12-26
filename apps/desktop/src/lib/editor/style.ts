@@ -1,13 +1,15 @@
 /**
  * How an element looks, apart from where it is and what it shows: what Copy style takes and
  * Paste style gives. A frame's border and a shape's outline stand in for each other; a photo's
- * adjustments and mask go to other photo frames only; the blend mode goes to any element.
+ * adjustments and mask go to other photo frames only; a shape's foil to shapes; the blend mode
+ * goes to any element.
  */
 
 import type {
   Adjust_Serialize as Adjust,
   Blend,
   Element_Serialize as Element,
+  Foil,
   FrameMask_Serialize as FrameMask,
   Shadow,
   Stroke,
@@ -28,6 +30,8 @@ export interface Look {
   line?: Stroke | null;
   /** Shapes. */
   fill?: string | null;
+  /** Shapes: a metal foil, or null for flat colour. */
+  foil?: Foil | null;
   text?: TextLook;
   /** Photo frames: exposure, contrast, colour. */
   adjust?: Adjust | null;
@@ -56,6 +60,7 @@ export function lookOf(e: Element): Look {
   if (e.kind === "shape") {
     look.line = e.stroke ? { ...e.stroke } : null;
     if (e.shape !== "line") look.fill = e.fill;
+    look.foil = e.foil ?? null;
   }
   if (e.kind === "text") {
     const { font, sizePt, color, align, weight, italic, lineHeight, letterSpacing } = e;
@@ -77,8 +82,18 @@ export function withLook(e: Element, look: Look): Element {
     if (next.kind === "photo") next.border = line;
     if (next.kind === "shape" && (line || next.shape !== "line")) next.stroke = line;
   }
-  if (look.fill !== undefined && next.kind === "shape" && next.shape !== "line") {
+  // An ornament stays filled.
+  if (
+    look.fill !== undefined &&
+    next.kind === "shape" &&
+    next.shape !== "line" &&
+    (look.fill !== null || next.shape !== "ornament")
+  ) {
     next.fill = look.fill;
+  }
+  if (look.foil !== undefined && next.kind === "shape") {
+    if (look.foil) next.foil = look.foil;
+    else delete next.foil;
   }
   if (look.text && next.kind === "text") Object.assign(next, look.text);
   if (look.adjust !== undefined && next.kind === "photo") {

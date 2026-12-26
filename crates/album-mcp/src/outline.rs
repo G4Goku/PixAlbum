@@ -3,14 +3,14 @@
 //! album a1b2 Anjali & Rahul · square-12 · royal-heritage · 16 spreads · 80 photos
 //! s1 title "Anjali & Rahul"
 //! s2 Getting ready: p0101 p0107 p0115
-//! s3 p0120 p0121 [1 empty]
+//! s3 p0120 p0121 [1 empty] [2 ornaments]
 //! ```
 //! Chapters are named where they start; photos are in reading order (page by page, then top
 //! to bottom, then left to right).
 
 use std::collections::HashSet;
 
-use album_doc::{Album, Element, Spread};
+use album_doc::{Album, Element, ShapeKind, Spread};
 use album_library::TITLE;
 
 use crate::text::photo_id;
@@ -94,6 +94,15 @@ pub fn line(album: &Album, n: u32) -> String {
         _ => None,
     }) {
         words.push(format!("\"{}\"", cut(text)));
+    }
+    let ornaments = spread
+        .elements
+        .iter()
+        .filter(|e| matches!(e, Element::Shape(s) if s.shape == ShapeKind::Ornament))
+        .count();
+    if ornaments > 0 {
+        let s = if ornaments == 1 { "" } else { "s" };
+        words.push(format!("[{ornaments} ornament{s}]"));
     }
     if words.len() == 1 {
         words.push("blank".into());

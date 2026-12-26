@@ -6,6 +6,7 @@ import { hasCorners } from "../../../lib/editor/style";
 import { changeSelected, previewSelected, savePreview } from "../../../store/style";
 import { BlendField } from "./BlendField";
 import { ColorField } from "./ColorField";
+import { FoilField } from "./FoilField";
 import { PanelCheck } from "./PanelCheck";
 import { PanelSection } from "./PanelSection";
 import { PanelSlider } from "./PanelSlider";
@@ -41,7 +42,11 @@ function withLine(e: Element, line: Stroke | null): Element {
 }
 
 const fills = (e: Element) => e.kind === "shape" && e.shape !== "line";
-const withFill = (fill: string | null) => (e: Element) => (fills(e) ? { ...e, fill } : e);
+/** Ornaments are always filled: only their colour changes. */
+const withFill = (fill: string | null) => (e: Element) =>
+  fills(e) && (fill !== null || e.kind !== "shape" || e.shape !== "ornament") ? { ...e, fill } : e;
+const isOrnament = (e: Element) => e.kind === "shape" && e.shape === "ornament";
+const foiled = (e: Element) => e.kind === "shape" && !!e.foil;
 
 /** What the line around the selection is called: a frame's border, a shape's outline. */
 function lineWord(lined: readonly Element[]): string {
@@ -51,7 +56,7 @@ function lineWord(lined: readonly Element[]): string {
 
 /**
  * How the selection looks: opacity, rounded corners (frames and rectangles), the border or
- * outline, the fill of shapes and the blend mode. Shows the first element's values; changes go to every
+ * outline, the fill and finish of shapes and the blend mode. Shows the first element's values; changes go to every
  * selected element they apply to.
  */
 export function StyleSection({
@@ -140,18 +145,20 @@ export function StyleSection({
       )}
       {filled[0] && (
         <>
-          <PanelCheck
-            label="Filled"
-            checked={fill !== null}
-            disabled={locked}
-            onChange={(on) =>
-              void changeSelected(
-                withFill(on ? NEW_FILL : null),
-                on ? "Filled the shape" : "Removed the fill",
-              )
-            }
-          />
-          {fill !== null && (
+          {!filled.every(isOrnament) && (
+            <PanelCheck
+              label="Filled"
+              checked={fill !== null}
+              disabled={locked}
+              onChange={(on) =>
+                void changeSelected(
+                  withFill(on ? NEW_FILL : null),
+                  on ? "Filled the shape" : "Removed the fill",
+                )
+              }
+            />
+          )}
+          {fill !== null && !foiled(filled[0]) && (
             <ColorField
               label="Fill"
               value={fill}
@@ -163,6 +170,7 @@ export function StyleSection({
           )}
         </>
       )}
+      <FoilField chosen={chosen} locked={locked} />
       <BlendField chosen={chosen} locked={locked} />
     </PanelSection>
   );

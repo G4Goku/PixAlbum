@@ -283,8 +283,9 @@ fn says_what_is_wrong() {
 
 #[test]
 fn help_stays_short() {
-    // Served whole with any op Claude cannot read: about 4 characters a token.
-    assert!(OPS_HELP.len() / 4 <= 400, "{} tokens", OPS_HELP.len() / 4);
+    // Served whole with any op Claude cannot read: about 4 characters a token. 450 since the
+    // ornament op (10.5); served only on a failed op and as a resource.
+    assert!(OPS_HELP.len() / 4 <= 450, "{} tokens", OPS_HELP.len() / 4);
 }
 
 #[test]
