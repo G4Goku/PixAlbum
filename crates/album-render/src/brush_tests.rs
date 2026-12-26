@@ -34,7 +34,10 @@ fn brushed_with(
     let info = ImageInfo::new((pw, ph), ColorType::RGBA8888, AlphaType::Unpremul, None);
     let mut px = vec![0u8; (pw * ph * 4) as usize];
     assert!(surface.read_pixels(&info, &mut px, pw as usize * 4, (0, 0)));
-    (pw as usize, px.as_chunks::<4>().0.iter().map(|p| p[3]).collect())
+    (
+        pw as usize,
+        px.as_chunks::<4>().0.iter().map(|p| p[3]).collect(),
+    )
 }
 
 fn at(alpha: &(usize, Vec<u8>), x_mm: f32, y_mm: f32) -> u8 {

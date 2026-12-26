@@ -192,6 +192,12 @@ fn brush_edges_export_alike_in_srgb_and_adobe_rgb() {
     alike_in_srgb_and_adobe_rgb(17, "export-18-brush-edges.png");
 }
 
+#[test]
+fn ornaments_export_alike_in_srgb_and_adobe_rgb() {
+    // Spread 19: every ornament, the three foils and flat colours, foil on plain shapes.
+    alike_in_srgb_and_adobe_rgb(18, "export-19-ornaments.png");
+}
+
 fn alike_in_srgb_and_adobe_rgb(spread: usize, golden: &str) {
     let (album, fonts) = (album(), fonts());
     let srgb = RgbSpace::Srgb.profile();

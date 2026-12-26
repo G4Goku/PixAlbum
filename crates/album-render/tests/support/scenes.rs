@@ -8,14 +8,16 @@ mod scenes_adjust;
 mod scenes_brush;
 #[path = "scenes_mask.rs"]
 mod scenes_mask;
+#[path = "scenes_ornament.rs"]
+mod scenes_ornament;
 
 use album_doc::{
     Album, Background, Crop, Element, NewAlbum, PhotoFrame, PhotoRef, Rect, Shadow, Shape,
-    ShapeKind, Size, Stroke, TextAlign, TextBox, Texture, builtin_presets,
+    ShapeKind, Size, Spread, Stroke, TextAlign, TextBox, Texture, builtin_presets,
 };
 
 /// Each spread's file-name part, in album order.
-pub const NAMES: [&str; 18] = [
+pub const NAMES: [&str; 19] = [
     "shapes",
     "gradient",
     "frames-crop",
@@ -34,6 +36,7 @@ pub const NAMES: [&str; 18] = [
     "photo-looks",
     "masks-blends",
     "brush-edges",
+    "ornaments",
 ];
 
 fn rect(x: f64, y: f64, w: f64, h: f64) -> Rect {
@@ -117,7 +120,9 @@ pub fn album() -> Album {
         event: "other".into(),
         style: "minimal-classic".into(),
         preset,
-        spreads: NAMES.len() as u32,
+        // Later scenes add their spread after the others are built, so earlier ids (and the
+        // brush and foil seeds drawn from them) stay as their goldens were made.
+        spreads: NAMES.len() as u32 - 1,
     };
     let album = Album::new("parity01".into(), spec, 1_798_000_000_000.0).unwrap();
     let mut b = Builder { album };
@@ -300,6 +305,9 @@ pub fn album() -> Album {
     scenes_adjust::photo_looks(&mut b, 15);
     scenes_mask::masks_blends(&mut b, 16);
     scenes_brush::brush_edges(&mut b, 17);
+    let id = b.album.take_id();
+    b.album.spreads.push(Spread::blank(id));
+    scenes_ornament::ornaments(&mut b, 18);
 
     b.album.check().unwrap();
     b.album

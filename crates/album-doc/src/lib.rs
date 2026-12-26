@@ -5,6 +5,7 @@
 mod adjust;
 mod atomic;
 mod catalog;
+mod check;
 mod edit;
 mod edit_elements;
 mod edit_layout;
@@ -17,6 +18,7 @@ mod looks;
 mod mask;
 mod migrate;
 mod model;
+mod ornament;
 mod preset;
 mod refs;
 mod saver;
@@ -45,6 +47,9 @@ pub use model::{
     Album, Background, Crop, DEFAULT_BACKGROUND, Element, MAX_SPREADS, NewAlbum, PhotoFrame,
     PhotoRef, Rect, SCHEMA_VERSION, Shadow, Shape, ShapeKind, Spread, Stroke, TextAlign, TextBox,
     Texture,
+};
+pub use ornament::{
+    Foil, Foils, Ornament, OrnamentCatalog, OrnamentKind, Pack, ornaments, strip_tiles,
 };
 pub use preset::{
     Binding, ColorSpace, FileFormat, Preset, PresetGroup, Size, Unit, builtin_presets,

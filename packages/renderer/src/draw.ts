@@ -15,10 +15,12 @@ import type { Canvas, CanvasKit, Image, Paint } from "canvaskit-wasm";
 import { activeLook, adjustShaders, isNeutral } from "./adjust";
 import { drawBrush, softBounds } from "./brush";
 import { rgba } from "./color";
+import { foilShader } from "./foil";
 import type { FontSet } from "./fonts";
 import { gradientPoints, num, spreadBox } from "./geometry";
 import type { LookImage } from "./looks";
 import { blendMode, clipOutline, drawFade, drawOutline, rounded, softEdged } from "./mask";
+import { ornament, ornamentPath } from "./ornaments";
 import { photoPlacement } from "./placement";
 import { textureShader } from "./shaders";
 import { drawText } from "./text";
@@ -223,7 +225,8 @@ function drawElement(
   if (element.kind === "photo") drawFrame(s, canvas, element, w, h, images, options);
   else if (element.kind === "text") {
     if (options.fonts) drawText(s.ck, canvas, options.fonts, element);
-  } else outline(s, canvas, element, w, h, fillPaint(s, element), strokePaint(s, element));
+  } else
+    outline(s, canvas, element, w, h, fillPaint(s, element, w, h), strokePaint(s, element, w, h));
   canvas.restore();
   if (layered) canvas.restore();
 }
@@ -321,12 +324,19 @@ function drawFrame(
   }
 }
 
-function fillPaint(s: Scratch, shape: ShapeElement): Paint | null {
-  return shape.fill ? s.paint(shape.fill) : null;
+/** A foil paints the fill, or a line's stroke, in place of its colour. */
+function fillPaint(s: Scratch, shape: ShapeElement, w: number, h: number): Paint | null {
+  if (!shape.fill) return null;
+  const p = s.paint(shape.fill);
+  if (shape.foil && shape.shape !== "line") p.setShader(foilShader(s, shape.foil, w, h, shape.id));
+  return p;
 }
 
-function strokePaint(s: Scratch, shape: ShapeElement): Paint | null {
-  return shape.stroke ? s.stroke(shape.stroke.color, num(shape.stroke.widthMm)) : null;
+function strokePaint(s: Scratch, shape: ShapeElement, w: number, h: number): Paint | null {
+  if (!shape.stroke) return null;
+  const p = s.stroke(shape.stroke.color, num(shape.stroke.widthMm));
+  if (shape.foil && shape.shape === "line") p.setShader(foilShader(s, shape.foil, w, h, shape.id));
+  return p;
 }
 
 /**
@@ -343,6 +353,8 @@ function outline(
   stroke: Paint | null,
 ): void {
   const { ck } = s;
+  const art = shape.shape === "ornament" ? ornament(shape.ornament) : undefined;
+  const path = art ? ornamentPath(s, art, w, h) : null;
   for (const paint of [fill, stroke]) {
     if (!paint) continue;
     switch (shape.shape) {
@@ -354,6 +366,9 @@ function outline(
         break;
       case "line":
         if (paint === stroke) canvas.drawLine(0, h / 2, w, h / 2, paint);
+        break;
+      case "ornament":
+        if (path) canvas.drawPath(path, paint);
         break;
     }
   }

@@ -1,0 +1,28 @@
+// Metal foil: a sheen of broad diagonal bands, a fine grain and sparse sparkles, between a
+// foil's dark, mid and light colours. Both renderers prepend noise.sksl and paint a shape's fill
+// (a line's stroke) with it. Coordinates are the shape's own millimetres.
+uniform half4 dark;
+uniform half4 mid;
+uniform half4 light;
+// The shape's box in mm: the sheen spans it whatever its size.
+uniform float2 size;
+uniform float seed;
+
+half4 main(float2 p) {
+    float s = max(max(size.x, size.y), 1.0);
+    float2 q = p / s;
+    // Bands across the diagonal, bent by a soft cloud so they do not look ruled.
+    float bend = fbm(q * 2.5 + float2(seed * 0.37, seed * 0.11));
+    float x = (q.x * 0.8 + q.y * 0.55) * 1.4 + bend * 0.9;
+    float tri = 1.0 - abs(fract(x) * 2.0 - 1.0);
+    float t = smoothstep(0.0, 1.0, tri);
+    half3 c = mix(mix(dark.rgb, mid.rgb, half(smoothstep(0.0, 0.55, t))), light.rgb,
+                  half(smoothstep(0.55, 1.0, t)));
+    // A fine grain, about 6% either way.
+    float grain = vnoise(p * 9.0 + float2(seed, 0.0)) - 0.5;
+    c *= half(1.0 + 0.12 * grain);
+    // Sparse sparkles where the sheen is bright.
+    float spark = step(0.988, hash12(floor(p * 12.0) + float2(seed * 1.7, 3.0)));
+    c = mix(c, light.rgb, half(spark * 0.6 * t));
+    return half4(clamp(c, 0.0, 1.0), 1.0);
+}

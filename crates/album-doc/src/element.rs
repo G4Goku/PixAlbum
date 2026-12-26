@@ -9,12 +9,10 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::adjust::Adjust;
-use crate::error::{DocError, Result};
 use crate::mask::{Blend, FrameMask};
+use crate::ornament::Foil;
 
-/// Largest coordinate or size, in mm (a 1,500 mm page with room to drag things off it).
-const MAX_MM: f64 = 10_000.0;
-const MAX_TEXT: usize = 5_000;
+pub(crate) use crate::check::{check_color, within};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -195,6 +193,12 @@ pub struct Shape {
     /// How it mixes with what is under it: left out of the file when normal.
     #[serde(default, skip_serializing_if = "Blend::is_normal")]
     pub blend: Blend,
+    /// The art an `Ornament` draws: an id from `assets/ornaments/`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ornament: Option<String>,
+    /// A metal foil in place of the fill colour (a line's stroke colour).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub foil: Option<Foil>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -204,6 +208,8 @@ pub enum ShapeKind {
     Ellipse,
     /// From the rect's left-middle to its right-middle; rotate it for other angles.
     Line,
+    /// Vector art from the ornament catalogue, filled and stroked like the other shapes.
+    Ornament,
 }
 
 fn opaque() -> f64 {
@@ -284,6 +290,17 @@ impl Shape {
             hidden: false,
             group: None,
             blend: Blend::Normal,
+            ornament: None,
+            foil: None,
+        }
+    }
+
+    /// An ornament from the catalogue, filled with `fill` (`#RRGGBB`).
+    pub fn ornament(id: u32, rect: Rect, ornament: &str, fill: &str) -> Self {
+        Self {
+            ornament: Some(ornament.into()),
+            fill: Some(fill.into()),
+            ..Self::new(id, rect, ShapeKind::Ornament)
         }
     }
 }
@@ -322,104 +339,4 @@ impl Element {
             Self::Shape(_) => "shape",
         }
     }
-
-    /// Rejects values no renderer could draw: non-finite numbers, sizes out of range, colours
-    /// that are not `#RRGGBB`.
-    pub fn check(&self) -> Result<()> {
-        let (rect, rotation, opacity, shadow) = match self {
-            Self::Photo(e) => (e.rect, e.rotation, e.opacity, &e.shadow),
-            Self::Text(e) => (e.rect, e.rotation, e.opacity, &e.shadow),
-            Self::Shape(e) => (e.rect, e.rotation, e.opacity, &e.shadow),
-        };
-        check_rect(rect)?;
-        within("Rotation", rotation, -3600.0, 3600.0)?;
-        within("Opacity", opacity, 0.0, 1.0)?;
-        if let Some(s) = shadow {
-            within("Shadow offset", s.dx_mm, -50.0, 50.0)?;
-            within("Shadow offset", s.dy_mm, -50.0, 50.0)?;
-            within("Shadow blur", s.blur_mm, 0.0, 50.0)?;
-            within("Shadow opacity", s.opacity, 0.0, 1.0)?;
-            check_color(&s.color)?;
-        }
-        match self {
-            Self::Photo(e) => {
-                within("Corner radius", e.radius_mm, 0.0, MAX_MM)?;
-                within("Crop centre", e.crop.cx, 0.0, 1.0)?;
-                within("Crop centre", e.crop.cy, 0.0, 1.0)?;
-                within("Zoom", e.crop.zoom, 0.1, 20.0)?;
-                check_stroke(e.border.as_ref())?;
-                if let Some(a) = &e.adjust {
-                    a.check()?;
-                }
-                if let Some(m) = &e.mask {
-                    m.check()?;
-                }
-                if let Some(p) = &e.photo
-                    && p.fp.len() > 128
-                {
-                    return invalid("A photo fingerprint is at most 128 characters.");
-                }
-            }
-            Self::Text(e) => {
-                if e.text.chars().count() > MAX_TEXT {
-                    return invalid(format!("A text box holds at most {MAX_TEXT} characters."));
-                }
-                if crate::fonts().family(&e.font).is_none() {
-                    return invalid("Choose one of the bundled fonts.");
-                }
-                within("Text size", e.size_pt, 1.0, 500.0)?;
-                within("Line spacing", e.line_height, 0.5, 4.0)?;
-                within("Letter spacing", e.letter_spacing, -20.0, 100.0)?;
-                if !(100..=900).contains(&e.weight) {
-                    return invalid("Font weight is 100 to 900.");
-                }
-                check_color(&e.color)?;
-            }
-            Self::Shape(e) => {
-                within("Corner radius", e.radius_mm, 0.0, MAX_MM)?;
-                if let Some(fill) = &e.fill {
-                    check_color(fill)?;
-                }
-                check_stroke(e.stroke.as_ref())?;
-            }
-        }
-        Ok(())
-    }
-}
-
-fn check_rect(r: Rect) -> Result<()> {
-    within("Position", r.x, -MAX_MM, MAX_MM)?;
-    within("Position", r.y, -MAX_MM, MAX_MM)?;
-    within("Width", r.w, 0.0, MAX_MM)?;
-    within("Height", r.h, 0.0, MAX_MM)
-}
-
-fn check_stroke(stroke: Option<&Stroke>) -> Result<()> {
-    if let Some(s) = stroke {
-        within("Line width", s.width_mm, 0.0, 50.0)?;
-        check_color(&s.color)?;
-    }
-    Ok(())
-}
-
-/// `value` must be a finite number from `lo` to `hi`.
-pub(crate) fn within(what: &str, value: f64, lo: f64, hi: f64) -> Result<()> {
-    if value.is_finite() && (lo..=hi).contains(&value) {
-        Ok(())
-    } else {
-        invalid(format!("{what} must be from {lo} to {hi}."))
-    }
-}
-
-/// Colours are `#RRGGBB`.
-pub(crate) fn check_color(color: &str) -> Result<()> {
-    let hex = color.strip_prefix('#').unwrap_or("");
-    if hex.len() != 6 || !hex.chars().all(|c| c.is_ascii_hexdigit()) {
-        return invalid(format!("{color:?} is not a colour like #F7F1EB."));
-    }
-    Ok(())
-}
-
-fn invalid<T>(message: impl Into<String>) -> Result<T> {
-    Err(DocError::Invalid(message.into()))
 }

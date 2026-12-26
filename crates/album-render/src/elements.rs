@@ -1,7 +1,7 @@
 //! Photo frames, shapes and text boxes. Each element: an opacity layer, its drop shadow, then its
 //! content, rotated about its centre.
 
-use album_doc::{Element, PhotoFrame, Rect as MmRect, Shadow, Shape, ShapeKind};
+use album_doc::{Element, PhotoFrame, Rect as MmRect, Shadow, Shape, ShapeKind, ornaments};
 use skia_safe::canvas::{SaveLayerFlags, SaveLayerRec};
 use skia_safe::{BlurStyle, Canvas, ColorSpace, MaskFilter, Paint, PaintStyle, Rect};
 
@@ -9,7 +9,9 @@ use crate::Images;
 use crate::adjust::Grade;
 use crate::brush::{draw_brush, soft_bounds};
 use crate::color::color4f;
+use crate::foil::foil_shader;
 use crate::mask::{blend_mode, clip_outline, draw_fade, draw_outline, rounded, soft_edged};
+use crate::ornament::ornament_path;
 use crate::photo::{draw_photo, draw_placed};
 use crate::text::{Fonts, UNITS_PER_MM};
 
@@ -187,9 +189,15 @@ pub(crate) fn frame(canvas: &Canvas, f: &PhotoFrame, w: f32, h: f32, images: &dy
 }
 
 fn shape(canvas: &Canvas, s: &Shape, w: f32, h: f32) {
+    // A foil paints the fill, or a line's stroke, in place of its colour.
+    let foil = s.foil.and_then(|f| foil_shader(f, w, h, s.id));
+    let line = s.shape == ShapeKind::Line;
     let fill = s.fill.as_ref().map(|c| {
         let mut p = Paint::new(color4f(c, 1.0), None);
         p.set_anti_alias(true);
+        if !line {
+            p.set_shader(foil.clone());
+        }
         p
     });
     let stroke = s.stroke.as_ref().map(|st| {
@@ -197,6 +205,9 @@ fn shape(canvas: &Canvas, s: &Shape, w: f32, h: f32) {
         p.set_anti_alias(true);
         p.set_style(PaintStyle::Stroke);
         p.set_stroke_width(st.width_mm as f32);
+        if line {
+            p.set_shader(foil.clone());
+        }
         p
     });
     outline(canvas, s, w, h, fill.as_ref(), stroke.as_ref());
@@ -212,6 +223,10 @@ fn outline(
     fill: Option<&Paint>,
     stroke: Option<&Paint>,
 ) {
+    let art = (s.shape == ShapeKind::Ornament)
+        .then(|| s.ornament.as_deref().and_then(|id| ornaments().get(id)))
+        .flatten()
+        .map(|o| ornament_path(o, w, h));
     for paint in [fill, stroke].into_iter().flatten() {
         match s.shape {
             ShapeKind::Rectangle => {
@@ -223,6 +238,11 @@ fn outline(
             ShapeKind::Line => {
                 if paint.style() == PaintStyle::Stroke {
                     canvas.draw_line((0.0, h / 2.0), (w, h / 2.0), paint);
+                }
+            }
+            ShapeKind::Ornament => {
+                if let Some(path) = &art {
+                    canvas.draw_path(path, paint);
                 }
             }
         }

@@ -2,6 +2,7 @@ export { activeLook, adjustUniforms, isNeutral, lookAmount } from "./adjust";
 export { brushSource, brushUniforms, brushWidth } from "./brush";
 export { rgb, rgba } from "./color";
 export { type DrawOptions, drawSpread, type ImageSource } from "./draw";
+export { foilSource, foilUniforms } from "./foil";
 export {
   allFiles,
   type FaceStyle,
@@ -28,6 +29,17 @@ export {
   parseCube,
 } from "./looks";
 export { blendMode, RAMP, rampStops } from "./mask";
+export {
+  ORNAMENTS,
+  type Ornament,
+  type OrnamentCatalog,
+  type OrnamentKind,
+  type OrnamentPack,
+  ornament,
+  parse as parseOrnament,
+  placements as ornamentPlacements,
+  stripTiles,
+} from "./ornaments";
 export { type CropLike, type Placement, photoPlacement } from "./placement";
 export { textureShader, textureSource } from "./shaders";
 export {

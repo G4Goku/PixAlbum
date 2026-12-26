@@ -2378,9 +2378,356 @@
           "group": null
         }
       ]
+    },
+    {
+      "id": 94,
+      "background": {
+        "kind": "texture",
+        "texture": "paper",
+        "color": "#F4ECDF",
+        "ink": "#B9A584",
+        "scale": 1.0
+      },
+      "elements": [
+        {
+          "kind": "shape",
+          "id": 95,
+          "rect": {
+            "x": 5.0,
+            "y": 5.0,
+            "w": 24.0,
+            "h": 24.0
+          },
+          "rotation": 0.0,
+          "shape": "ornament",
+          "fill": "#C9A24A",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "ornament": "lotus-mandala",
+          "foil": "gold"
+        },
+        {
+          "kind": "shape",
+          "id": 96,
+          "rect": {
+            "x": 31.0,
+            "y": 5.0,
+            "w": 24.0,
+            "h": 24.0
+          },
+          "rotation": 0.0,
+          "shape": "ornament",
+          "fill": "#C98B78",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": {
+            "dxMm": 1.2,
+            "dyMm": 1.6,
+            "blurMm": 1.0,
+            "color": "#1E1408",
+            "opacity": 0.45
+          },
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "ornament": "sun-mandala",
+          "foil": "roseGold"
+        },
+        {
+          "kind": "shape",
+          "id": 97,
+          "rect": {
+            "x": 57.0,
+            "y": 7.0,
+            "w": 20.0,
+            "h": 20.0
+          },
+          "rotation": 0.0,
+          "shape": "ornament",
+          "fill": "#B8BEC2",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "ornament": "star-rangoli",
+          "foil": "silver"
+        },
+        {
+          "kind": "shape",
+          "id": 98,
+          "rect": {
+            "x": 5.0,
+            "y": 32.0,
+            "w": 22.0,
+            "h": 22.0
+          },
+          "rotation": 0.0,
+          "shape": "ornament",
+          "fill": "#9C2F2F",
+          "stroke": {
+            "widthMm": 0.15,
+            "color": "#151417"
+          },
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "ornament": "paisley-ring"
+        },
+        {
+          "kind": "shape",
+          "id": 99,
+          "rect": {
+            "x": 29.0,
+            "y": 32.0,
+            "w": 22.0,
+            "h": 22.0
+          },
+          "rotation": 90.0,
+          "shape": "ornament",
+          "fill": "#C9A24A",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "ornament": "vine-corner",
+          "foil": "gold"
+        },
+        {
+          "kind": "shape",
+          "id": 100,
+          "rect": {
+            "x": 53.0,
+            "y": 32.0,
+            "w": 22.0,
+            "h": 22.0
+          },
+          "rotation": 0.0,
+          "shape": "ornament",
+          "fill": "#2F6F73",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "blend": "multiply",
+          "ornament": "fern-corner"
+        },
+        {
+          "kind": "shape",
+          "id": 101,
+          "rect": {
+            "x": 84.0,
+            "y": 4.0,
+            "w": 72.0,
+            "h": 11.0
+          },
+          "rotation": 0.0,
+          "shape": "ornament",
+          "fill": "#C9A24A",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "ornament": "scroll-divider",
+          "foil": "gold"
+        },
+        {
+          "kind": "shape",
+          "id": 102,
+          "rect": {
+            "x": 84.0,
+            "y": 16.0,
+            "w": 72.0,
+            "h": 8.0
+          },
+          "rotation": 0.0,
+          "shape": "ornament",
+          "fill": "#151417",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 0.7,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "ornament": "leaf-divider"
+        },
+        {
+          "kind": "shape",
+          "id": 103,
+          "rect": {
+            "x": 84.0,
+            "y": 27.0,
+            "w": 27.0,
+            "h": 27.0
+          },
+          "rotation": 0.0,
+          "shape": "ornament",
+          "fill": "#B8BEC2",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "ornament": "leaf-wreath",
+          "foil": "silver"
+        },
+        {
+          "kind": "shape",
+          "id": 104,
+          "rect": {
+            "x": 114.0,
+            "y": 27.0,
+            "w": 42.0,
+            "h": 11.0
+          },
+          "rotation": 0.0,
+          "shape": "ornament",
+          "fill": "#151417",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "ornament": "film-35mm"
+        },
+        {
+          "kind": "shape",
+          "id": 105,
+          "rect": {
+            "x": 114.0,
+            "y": 40.0,
+            "w": 42.0,
+            "h": 3.5
+          },
+          "rotation": 0.0,
+          "shape": "ornament",
+          "fill": "#C98B78",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "ornament": "frame-rule",
+          "foil": "roseGold"
+        },
+        {
+          "kind": "shape",
+          "id": 106,
+          "rect": {
+            "x": 110.0,
+            "y": 49.5,
+            "w": 14.0,
+            "h": 3.0
+          },
+          "rotation": 90.0,
+          "shape": "ornament",
+          "fill": "#151417",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "ornament": "sprocket-edge"
+        },
+        {
+          "kind": "shape",
+          "id": 107,
+          "rect": {
+            "x": 127.0,
+            "y": 46.0,
+            "w": 14.0,
+            "h": 9.0
+          },
+          "rotation": 0.0,
+          "shape": "rectangle",
+          "fill": "#C9A24A",
+          "stroke": null,
+          "radiusMm": 1.5,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "foil": "gold"
+        },
+        {
+          "kind": "shape",
+          "id": 108,
+          "rect": {
+            "x": 143.0,
+            "y": 46.0,
+            "w": 13.0,
+            "h": 9.0
+          },
+          "rotation": 0.0,
+          "shape": "ellipse",
+          "fill": "#B8BEC2",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "foil": "silver"
+        },
+        {
+          "kind": "shape",
+          "id": 109,
+          "rect": {
+            "x": 84.0,
+            "y": 57.0,
+            "w": 27.0,
+            "h": 0.0
+          },
+          "rotation": 0.0,
+          "shape": "line",
+          "fill": null,
+          "stroke": {
+            "widthMm": 0.8,
+            "color": "#C9A24A"
+          },
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "foil": "gold"
+        }
+      ]
     }
   ],
-  "nextId": 94,
+  "nextId": 110,
   "revision": 0,
   "createdMs": 1798000000000.0,
   "modifiedMs": 1798000000000.0

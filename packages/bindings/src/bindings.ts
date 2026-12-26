@@ -749,6 +749,9 @@ export type FilesCheckedEvent = {
 	missing: number,
 };
 
+/**  A metal foil, in place of a shape's fill colour (a line's stroke colour). */
+export type Foil = "gold" | "roseGold" | "silver";
+
 /**  How a photo frame is cut: its shape, an optional fade and an optional brush edge. */
 export type FrameMask = FrameMask_Serialize | FrameMask_Deserialize;
 
@@ -1424,7 +1427,9 @@ export type Shape = Shape_Serialize | Shape_Deserialize;
 
 export type ShapeKind = "rectangle" | "ellipse" | 
 /**  From the rect's left-middle to its right-middle; rotate it for other angles. */
-"line";
+"line" | 
+/**  Vector art from the ornament catalogue, filled and stroked like the other shapes. */
+"ornament";
 
 export type Shape_Deserialize = {
 	id: number,
@@ -1442,6 +1447,10 @@ export type Shape_Deserialize = {
 	group?: number | null,
 	/**  How it mixes with what is under it: left out of the file when normal. */
 	blend?: Blend,
+	/**  The art an `Ornament` draws: an id from `assets/ornaments/`. */
+	ornament?: string | null,
+	/**  A metal foil in place of the fill colour (a line's stroke colour). */
+	foil?: Foil | null,
 };
 
 export type Shape_Serialize = {
@@ -1460,6 +1469,10 @@ export type Shape_Serialize = {
 	group: number | null,
 	/**  How it mixes with what is under it: left out of the file when normal. */
 	blend?: Blend,
+	/**  The art an `Ornament` draws: an id from `assets/ornaments/`. */
+	ornament?: string,
+	/**  A metal foil in place of the fill colour (a line's stroke colour). */
+	foil?: Foil,
 };
 
 /**
