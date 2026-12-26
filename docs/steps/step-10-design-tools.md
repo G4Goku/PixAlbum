@@ -83,6 +83,7 @@ Size: XL (10A: L).
   - Shader `assets/shaders/brush.sksl` (with `noise.sksl`), an alpha mask drawn with `DstIn` over the frame's layer by `album-render` `brush.rs` and `packages/renderer` `brush.ts`: distance inside the outline of each mask shape, ragged bites along the edge and bristle streaks parallel to it (straight edges by side, opposite sides offset so they never mirror; ovals, circles and the arch's top by angle, seamed at opposite sides and blended); one field away from corners and seams. The pass is clipped to the frame plus 1 mm and skips an interior rect where the shader returns 1; the layer is bounded to the same box.
   - Cost at 300 dpi: about 0.25 µs a band pixel (CPU raster); the 166 × 66 mm parity spread with six brushed frames takes about 150 ms more (450 vs 300 ms). A 12 × 36 in spread with three large brushed frames adds a few seconds on one core, while other spreads export in parallel.
   - Parity spread 18 "brush-edges" (`tests/support/scenes_brush.rs`): rects at sizes 0.25 and 0.7, an oval, an arch with a border and shadow (not drawn), a circle, a brush with a bottom fade, a plain frame; CanvasKit vs skia-safe SSIM 0.99996; earlier goldens byte-identical. Export golden `export-18-brush-edges.png`; sRGB vs Adobe RGB (converted) SSIM 0.99774. Unit tests: opaque inside, eaten at the edge, ragged mid-band, shapes follow their outline, the skipped interior is opaque for every shape and size, seeds.
+  - Live on a scratch sample: MCP `frames p14 brush 35`, `p11 shape oval brush 25`, `p17 brush 50 fade right 40` drew alike in the contact sheet, the WebGL editor and the strip (borders dropped); `brush 3` was refused with the range. In the editor: Arch then Brush on a photo (the note shows, Corners hidden), the size slider to 72 %, paste style onto its neighbour (its own pattern, from its id), four undos back. Spreads 4–5 exported at 300 dpi match the editor; the export took 10.5 s against 5.7 s for the same spreads in the 10.4a check, so about 1.6 s a large brushed frame (half-float bands cost more than the estimate). At 1:1 the edge is smooth and liquid, without fine dry grain. App data restored.
   - Editor: an Edge row (None, Brush) and a Brush size slider in the Shape section; the note "No border or shadow while the photo fades or has a brush edge". MCP: `frames p12 brush 30` or `brush none`; `plain` clears it. OPS_HELP 398 tokens.
 - [ ] 5 Ornament and overlay packs
 - [ ] 6 Cover and spine
@@ -90,6 +91,7 @@ Size: XL (10A: L).
 - [ ] 8 PDF/X-4
 
 ## Notes
+- 10.4b follow-ups if photographers ask: export cost of brushed frames (about 1.6 s each on a 12 × 12 in spread at 300 dpi; a cached alpha image per frame would cut it); a finer dry grain at the edge.
 - Warmth was gentle in 10.1 (±100 a gain of about 1.27); 10.2a made it about 1.41 (owner). Strengthen again only on photographers' word: it changes the goldens.
 - 10.2b: `Images::look` is the hook for project looks (export `SpreadLayers`, the app's contact sheets); the editor needs a `pxa://` route for the bundle's `looks/`.
 - Photo backgrounds are not adjusted yet.
