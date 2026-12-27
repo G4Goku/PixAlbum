@@ -3,6 +3,7 @@ import { typingOrDialog } from "../../../lib/keys";
 import { useAlbum } from "../../../store/album";
 import { actualSize, stepSpread, useEditor, zoomStep } from "../../../store/editor";
 import { endNudge } from "../../../store/elements";
+import { useProof } from "../../../store/proof";
 import { elementKey, elementKeyUp } from "./elementKeys";
 
 /**
@@ -51,6 +52,7 @@ function handle(e: KeyboardEvent): boolean {
     else if (key === "=" || key === "+") zoomStep(1);
     else if (key === "-" || key === "_") zoomStep(-1);
     else if (key === ";") editor.toggleGuides();
+    else if (lower === "y" && e.shiftKey) useProof.getState().toggle();
     else return false;
     return true;
   }

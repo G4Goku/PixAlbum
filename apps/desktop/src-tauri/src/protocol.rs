@@ -13,6 +13,7 @@ use tauri::http::{Request, Response, StatusCode, header};
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
+use crate::commands::proof::ProofSlot;
 use crate::events::LibraryChangedEvent;
 
 use crate::state::AppState;
@@ -92,6 +93,9 @@ pub fn respond(app: &AppHandle, request: &Request<Vec<u8>>) -> Response<Vec<u8>>
     let Some((kind, id)) = parse(request.uri().path()) else {
         return status(StatusCode::BAD_REQUEST);
     };
+    if kind == "proof" {
+        return proof(app, id);
+    }
     let Some(images) = wanted(kind) else {
         return status(StatusCode::BAD_REQUEST);
     };
@@ -127,6 +131,22 @@ pub fn respond(app: &AppHandle, request: &Request<Vec<u8>>) -> Response<Vec<u8>>
         }
     }
     status(StatusCode::NOT_FOUND)
+}
+
+/// The editor's latest soft-proof (`/proof/<token>`); an older token is gone.
+fn proof(app: &AppHandle, token: i64) -> Response<Vec<u8>> {
+    let jpeg = u32::try_from(token)
+        .ok()
+        .and_then(|t| app.state::<ProofSlot>().get(t));
+    match jpeg {
+        Some(bytes) => Response::builder()
+            .header(header::CONTENT_TYPE, "image/jpeg")
+            .header(header::CACHE_CONTROL, "no-store")
+            .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
+            .body(bytes)
+            .unwrap_or_else(|_| status(StatusCode::INTERNAL_SERVER_ERROR)),
+        None => status(StatusCode::NOT_FOUND),
+    }
 }
 
 /// Whether the image `kind` asks for was made, going by the photo's preview state.
@@ -186,6 +206,10 @@ mod tests {
         assert_eq!(parse("/t/42/x"), None);
         assert_eq!(parse("/t/../etc"), None);
         assert_eq!(parse("/t"), None);
+        // Soft-proofs: digits only, never a path.
+        assert_eq!(parse("/proof/12"), Some(("proof", 12)));
+        assert_eq!(parse("/proof/x"), None);
+        assert_eq!(parse("/proof/1/../../catalog"), None);
         assert!(wanted("x").is_none());
         assert_eq!(wanted("p").map(<[_]>::len), Some(3));
         assert!(should_exist("t", 2) && !should_exist("t", 1));

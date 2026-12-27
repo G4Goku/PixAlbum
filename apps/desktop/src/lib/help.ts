@@ -65,6 +65,7 @@ export const SHORTCUT_SECTIONS: readonly ShortcutSection[] = [
       { keys: ["Mod+1"], what: "Actual size" },
       { keys: ["Mod+=", "Mod+-"], what: "Zoom in or out" },
       { keys: ["Mod+;"], what: "Show or hide guides" },
+      { keys: ["Mod+Shift+Y"], what: "Proof colours for the export profile" },
       { keys: ["PageUp", "PageDown"], what: "Previous or next spread (the cover comes first)" },
       { keys: ["Arrows"], what: "Nudge (with Shift: 10 mm)" },
       { keys: ["[", "]"], what: "Back or forward one step (with Ctrl: all the way)" },

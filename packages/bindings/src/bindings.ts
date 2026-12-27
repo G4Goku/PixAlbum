@@ -163,6 +163,12 @@ export const commands = {
 	exportStart: (album: string, settings: ExportSettings_Deserialize, folder: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ExportStarted>("export_start", { album, settings, folder }, options),
 	/** Shows an export folder in the file manager. */
 	exportOpenFolder: (folder: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("export_open_folder", { folder }, options),
+	/**
+	 * The open spread (or the cover) as the album's export profile prints it, `width` pixels
+	 * wide with its bleed. With `paper` the paper's white shows; with `marks` colours the profile
+	 * cannot print are painted over.
+	 */
+	spreadProof: (spread: number, width: number, paper: boolean, marks: boolean, options?: InvokeOptions) => __TAURI_INVOKE<ProofView>("spread_proof", { spread, width, paper, marks }, options),
 };
 
 /** Events */
@@ -1535,6 +1541,19 @@ export type ProjectInfo = {
 	name: string,
 	path: string,
 	photoCount: number,
+};
+
+export type ProofView = {
+	/**  Load it from `pxa://localhost/proof/<token>`. */
+	token: number,
+	width: number,
+	height: number,
+	/**  The share of the spread the profile cannot print as shown, 0 to 1. */
+	outOfGamut: number | null,
+	/**  The profile's name. */
+	profile: string,
+	/**  One of PixAlbum's own spaces (sRGB, Adobe RGB, P3), not a lab's file. */
+	builtin: boolean,
 };
 
 /**  A recent project as the UI sees it. */

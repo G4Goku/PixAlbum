@@ -34,6 +34,7 @@ import {
 } from "../../../store/layers";
 import { saveLayout, useLayouts } from "../../../store/layouts";
 import { useLooks } from "../../../store/looks";
+import { useProof } from "../../../store/proof";
 import { changeSelected } from "../../../store/style";
 
 const ACTIONS = {
@@ -59,6 +60,9 @@ const ACTIONS = {
   showRight: (tab: "arrange" | "layouts") => useLayouts.getState().setTab(tab),
   saveLayout: () => void saveLayout(),
   measure: () => void measureCanvas(useAlbum.getState().say, perfNote),
+  proof: () => useProof.getState().toggle(),
+  proofMarks: (on: boolean) => useProof.getState().setMarks(on),
+  proofPaper: (on: boolean) => useProof.getState().setPaper(on),
 };
 
 /** The palette's commands for the spread open in the editor; none elsewhere. */
@@ -71,8 +75,14 @@ export function useSpreadCommands(onDesign: boolean): PaletteCommand[] {
   const tab = useLayers((s) => s.tab);
   const right = useLayouts((s) => s.tab);
   const projectLooks = useLooks((s) => s.project);
+  const proofOn = useProof((s) => s.on);
+  const marks = useProof((s) => s.marks);
+  const paper = useProof((s) => s.paper);
   return useMemo(() => {
-    const spread = view?.album.spreads.find((s) => s.id === spreadId);
+    const cover = view?.album.cover?.spread;
+    const spread =
+      view?.album.spreads.find((s) => s.id === spreadId) ??
+      (cover?.id === spreadId ? cover : undefined);
     if (!onDesign || !spread) return [];
     const ids = new Set(selection);
     const chosen = spread.elements.filter((e) => ids.has(e.id));
@@ -90,8 +100,22 @@ export function useSpreadCommands(onDesign: boolean): PaletteCommand[] {
         right,
         canSaveLayout: layoutFrames(spread.elements).length > 0,
         projectLooks,
+        proof: { on: proofOn, marks, paper },
       },
       ACTIONS,
     );
-  }, [onDesign, view, spreadId, selection, copied, look, tab, right, projectLooks]);
+  }, [
+    onDesign,
+    view,
+    spreadId,
+    selection,
+    copied,
+    look,
+    tab,
+    right,
+    projectLooks,
+    proofOn,
+    marks,
+    paper,
+  ]);
 }

@@ -181,6 +181,19 @@ pub fn encode_png(image: &Image) -> Option<Vec<u8>> {
     skia_safe::png_encoder::encode_image(None, image, &Default::default()).map(|d| d.to_vec())
 }
 
+/// An image of `width` × `height` RGBA pixels, 8 bits each, unpremultiplied (`rgba_pixels`'s
+/// opposite).
+pub fn image_from_rgba(width: i32, height: i32, rgba: Vec<u8>) -> Option<Image> {
+    let info = skia_safe::ImageInfo::new(
+        (width, height),
+        skia_safe::ColorType::RGBA8888,
+        skia_safe::AlphaType::Unpremul,
+        None,
+    );
+    let row = width as usize * 4;
+    skia_safe::images::raster_from_data(&info, Data::new_copy(&rgba), row)
+}
+
 /// The image's pixels as RGBA, 8 bits each, unpremultiplied (for comparisons).
 pub fn rgba_pixels(image: &Image) -> Option<Vec<u8>> {
     let info = skia_safe::ImageInfo::new(

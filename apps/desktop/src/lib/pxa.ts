@@ -16,6 +16,11 @@ export function lookUrl(id: string, userAgent = navigator.userAgent) {
   return `${pxaBase(userAgent)}/look/${encodeURIComponent(id)}`;
 }
 
+/** URL of the editor's latest soft-proof (`commands.spreadProof`'s token). */
+export function proofUrl(token: number, userAgent = navigator.userAgent) {
+  return `${pxaBase(userAgent)}/proof/${token}`;
+}
+
 function pxaBase(userAgent: string): string {
   return /Windows/i.test(userAgent) ? "http://pxa.localhost" : "pxa://localhost";
 }

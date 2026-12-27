@@ -1,6 +1,6 @@
 import type { AlbumView_Serialize as AlbumView } from "@pixalbum/bindings";
 import type { CanvasKit } from "canvaskit-wasm";
-import { ChevronLeft, ChevronRight, LayoutGrid, Minus, Plus, Ruler } from "lucide-react";
+import { ChevronLeft, ChevronRight, LayoutGrid, Minus, Plus, Printer, Ruler } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { errorMessage } from "../../../lib/app";
 import { loadCanvasKit } from "../../../lib/canvaskit";
@@ -11,10 +11,12 @@ import { useAlbum } from "../../../store/album";
 import { stepIds, stepSpread, useEditor, useShownView, zoomStep } from "../../../store/editor";
 import { followPhotoList, usePhotoList } from "../../../store/photoList";
 import { useProject } from "../../../store/project";
+import { useProof } from "../../../store/proof";
 import { SaveState, UndoRedo } from "../AlbumEditor";
 import { EditorStage } from "./EditorStage";
 import { LeftPanel } from "./LeftPanel";
 import { PhotoDragGhost } from "./PhotoDragGhost";
+import { ProofBar } from "./ProofBar";
 import { RightPanel } from "./RightPanel";
 import { SpreadStrip } from "./SpreadStrip";
 
@@ -35,6 +37,7 @@ export function SpreadEditor({ view, spreadId }: { view: AlbumView; spreadId: nu
   return (
     <section aria-labelledby="page-title" className="relative flex h-full flex-col">
       <EditorBar view={view} index={index} spreadId={spreadId} cover={shown.cover} />
+      <ProofBar cover={shown.cover} />
       {engine.ck && index >= 0 ? (
         <>
           <div className="flex min-h-0 flex-1">
@@ -114,6 +117,8 @@ function EditorBar({
   const closeSpread = useEditor((s) => s.closeSpread);
   const guides = useEditor((s) => s.guides);
   const toggleGuides = useEditor((s) => s.toggleGuides);
+  const proofing = useProof((s) => s.on);
+  const toggleProof = useProof((s) => s.toggle);
   const mod = shortcutKeys("Mod")[0];
   const count = album.spreads.length;
 
@@ -169,6 +174,15 @@ function EditorBar({
         className={`${ICON_BUTTON} ${guides ? "text-ink" : ""}`}
       >
         <Ruler className="size-4" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        aria-pressed={proofing}
+        onClick={toggleProof}
+        title={`${proofing ? "Stop proofing" : "Proof colours for the export profile"} (${mod}+Shift+Y)`}
+        className={`${ICON_BUTTON} ${proofing ? "text-gold" : ""}`}
+      >
+        <Printer className="size-4" aria-hidden="true" />
       </button>
       <div className="ml-2 flex items-center gap-2">
         <UndoRedo undo={undo} redo={redo} />

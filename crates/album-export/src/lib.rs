@@ -13,6 +13,7 @@ pub mod naming;
 pub mod output;
 pub mod preflight;
 pub mod profiles;
+pub mod proof;
 pub mod report;
 pub mod resample;
 pub mod run;

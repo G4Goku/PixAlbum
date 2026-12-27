@@ -14,6 +14,7 @@ const state = (over: Partial<SpreadState> = {}): SpreadState => ({
   right: "arrange",
   canSaveLayout: false,
   projectLooks: [],
+  proof: { on: false, marks: true, paper: false },
   ...over,
 });
 
@@ -42,6 +43,9 @@ function actions(): SpreadActions {
     showRight: vi.fn(),
     saveLayout: fn(),
     measure: fn(),
+    proof: fn(),
+    proofMarks: vi.fn(),
+    proofPaper: vi.fn(),
   };
 }
 
@@ -60,6 +64,7 @@ describe("spread palette commands", () => {
       "Show layers",
       "Show ornaments",
       "Show layouts",
+      "Proof colours for the export profile",
       "Measure canvas dragging",
     ]);
     const a = actions();
@@ -77,10 +82,11 @@ describe("spread palette commands", () => {
     expect(some).not.toContain("Paste style");
     expect(some).toContain("Lock selection");
     expect(some).toContain("Hide selection");
-    expect(some.slice(-4)).toEqual([
+    expect(some.slice(-5)).toEqual([
       "Show photos",
       "Show ornaments",
       "Show layouts",
+      "Proof colours for the export profile",
       "Measure canvas dragging",
     ]);
     const ornaments = labels(state({ tab: "ornaments" }));
@@ -92,6 +98,23 @@ describe("spread palette commands", () => {
     expect(locked).toEqual(
       expect.arrayContaining(["Ungroup", "Unlock selection", "Show selection", "Paste style"]),
     );
+  });
+
+  it("proofs, and while proofing switches the marks and the paper", () => {
+    const a = actions();
+    buildSpreadCommands(state(), a)
+      .find((c) => c.id === "spread.proof")
+      ?.run();
+    expect(a.proof).toHaveBeenCalled();
+    expect(labels(state())).not.toContain("Simulate the paper's white");
+    const on = state({ proof: { on: true, marks: true, paper: false } });
+    const cmds = buildSpreadCommands(on, a);
+    expect(cmds.find((c) => c.id === "spread.proof")?.label).toBe("Stop proofing");
+    expect(cmds.find((c) => c.id === "spread.proof")?.shortcut).toBe("Mod+Shift+Y");
+    cmds.find((c) => c.label === "Hide the out-of-gamut marks")?.run();
+    expect(a.proofMarks).toHaveBeenCalledWith(false);
+    cmds.find((c) => c.label === "Simulate the paper's white")?.run();
+    expect(a.proofPaper).toHaveBeenCalledWith(true);
   });
 
   it("resets photo adjustments only when a selected photo has some", () => {

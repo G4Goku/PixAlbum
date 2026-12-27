@@ -15,5 +15,6 @@ pub mod marks;
 pub mod mcp;
 pub mod photos;
 pub mod project;
+pub mod proof;
 pub mod reflow;
 pub mod sample;

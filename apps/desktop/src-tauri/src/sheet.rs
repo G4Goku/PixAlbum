@@ -125,6 +125,14 @@ pub(crate) fn thumbnails(state: &AppState, album: &Album, spreads: &[usize]) -> 
     Cached::read(state.cache_dir(), &wanted)
 }
 
+/// The photos on these spreads from the preview cache, each in the cached size that suits how
+/// many pixels it is drawn across at `ppm` (pixels per mm). Its `missing` ones have nothing cached.
+pub(crate) fn previews(state: &AppState, album: &Album, spreads: &[usize], ppm: f64) -> Cached {
+    let mut wanted = drawn_sizes(album, spreads, ppm);
+    fill_fingerprints(state, &mut wanted);
+    Cached::read(state.cache_dir(), &wanted)
+}
+
 /// Each photo on the spreads: its fingerprint and the most pixels it is drawn across.
 fn drawn_sizes(album: &Album, spreads: &[usize], ppm: f64) -> HashMap<u32, (String, f64)> {
     let mut wanted: HashMap<u32, (String, f64)> = HashMap::new();
@@ -178,9 +186,9 @@ fn fill_fingerprints(state: &AppState, wanted: &mut HashMap<u32, (String, f64)>)
 }
 
 /// Photos read from the preview cache, decoded when drawn, and the ones with nothing cached.
-struct Cached {
+pub(crate) struct Cached {
     images: HashMap<u32, Image>,
-    missing: Vec<u32>,
+    pub(crate) missing: Vec<u32>,
 }
 
 impl Cached {

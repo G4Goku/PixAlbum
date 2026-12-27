@@ -22,6 +22,8 @@ export interface SpreadState {
   canSaveLayout: boolean;
   /** The project's own looks, each with a command to remove it. */
   projectLooks: { id: string; name: string }[];
+  /** The soft-proof shows, with its marks, simulating the paper. */
+  proof: { on: boolean; marks: boolean; paper: boolean };
 }
 
 export interface SpreadActions {
@@ -50,6 +52,9 @@ export interface SpreadActions {
   saveLayout: () => void;
   /** The canvas bench. */
   measure: () => void;
+  proof: () => void;
+  proofMarks: (on: boolean) => void;
+  proofPaper: (on: boolean) => void;
 }
 
 const TOOLS: { tool: DrawTool; label: string; key: string; keywords: string[] }[] = [
@@ -143,6 +148,34 @@ export function buildSpreadCommands(s: SpreadState, a: SpreadActions): PaletteCo
           "style",
         ]),
   );
+  const { proof } = s;
+  commands.push(
+    cmd(
+      "proof",
+      proof.on ? "Stop proofing" : "Proof colours for the export profile",
+      a.proof,
+      "Mod+Shift+Y",
+      ["soft proof", "icc", "lab", "gamut", "print"],
+    ),
+  );
+  if (proof.on) {
+    commands.push(
+      cmd(
+        "proofMarks",
+        proof.marks ? "Hide the out-of-gamut marks" : "Mark colours the lab can't print",
+        () => a.proofMarks(!proof.marks),
+        undefined,
+        ["gamut", "proof"],
+      ),
+      cmd(
+        "proofPaper",
+        proof.paper ? "Stop simulating the paper" : "Simulate the paper's white",
+        () => a.proofPaper(!proof.paper),
+        undefined,
+        ["paper white", "absolute", "proof"],
+      ),
+    );
+  }
   if (s.canSaveLayout) {
     commands.push(
       cmd("saveLayout", "Save spread as layout", a.saveLayout, undefined, ["template"]),

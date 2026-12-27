@@ -13,6 +13,7 @@ import { startTextEdit, useTextEdit } from "../../../store/textEdit";
 import { CropOverlay } from "./CropOverlay";
 import { EditorCanvas } from "./EditorCanvas";
 import { GuidesOverlay } from "./GuidesOverlay";
+import { ProofOverlay } from "./ProofOverlay";
 import { RULER, Ruler } from "./Rulers";
 import { SelectionOverlay } from "./SelectionOverlay";
 import { TextEditor } from "./TextEditor";
@@ -216,6 +217,7 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
                 hide={editing?.id}
                 onFailed={onFailed}
               />
+              <ProofOverlay preset={album.preset} view={view} dpr={dpr} />
               <GuidesOverlay preset={album.preset} view={view} size={size} guides={guides} />
               {editing ? (
                 <TextEditor view={view} />
