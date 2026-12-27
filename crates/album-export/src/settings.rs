@@ -25,6 +25,11 @@ pub enum FileKind {
     Png {
         bits: u8,
     },
+    /// PDF/X-4: one PDF for the album (and one for the cover), each page the spread or page as
+    /// a JPEG at this quality.
+    Pdf {
+        quality: u8,
+    },
 }
 
 /// The output colour profile: a built-in space, or a lab's own ICC file.
@@ -70,7 +75,7 @@ fn yes() -> bool {
 }
 
 impl ExportSettings {
-    /// What the album's preset asks for. PDF is not written yet: those presets get JPEG at 95.
+    /// What the album's preset asks for.
     pub fn for_album(album: &Album) -> Self {
         let p = &album.preset;
         Self {
@@ -80,7 +85,7 @@ impl ExportSettings {
                     bits: 8,
                     compression: TiffCompression::Lzw,
                 },
-                FileFormat::Pdf => FileKind::Jpeg { quality: 95 },
+                FileFormat::Pdf => FileKind::Pdf { quality: 95 },
             },
             profile: match p.color {
                 ColorSpace::Srgb => ProfileChoice::Srgb,
@@ -100,7 +105,9 @@ impl ExportSettings {
     pub fn check(&self) -> Result<(), Error> {
         let bad = |what: &str| Err(Error::Settings(what.into()));
         match self.format {
-            FileKind::Jpeg { quality } if !(50..=100).contains(&quality) => {
+            FileKind::Jpeg { quality } | FileKind::Pdf { quality }
+                if !(50..=100).contains(&quality) =>
+            {
                 return bad("JPEG quality is 50 to 100");
             }
             FileKind::Tiff { bits, .. } | FileKind::Png { bits } if !matches!(bits, 8 | 16) => {
@@ -122,7 +129,12 @@ impl ExportSettings {
         Ok(())
     }
 
-    /// The encoder format and the depth the pixels are worked at.
+    /// Whether the export is a PDF (its pages are written as JPEG parts first).
+    pub fn is_pdf(&self) -> bool {
+        matches!(self.format, FileKind::Pdf { .. })
+    }
+
+    /// The encoder format and the depth the pixels are worked at (a PDF's pages are JPEGs).
     pub fn file(&self) -> (Format, Depth) {
         let depth = |bits| {
             if bits == 16 {
@@ -132,7 +144,9 @@ impl ExportSettings {
             }
         };
         match self.format {
-            FileKind::Jpeg { quality } => (Format::Jpeg { quality }, Depth::Eight),
+            FileKind::Jpeg { quality } | FileKind::Pdf { quality } => {
+                (Format::Jpeg { quality }, Depth::Eight)
+            }
             FileKind::Tiff { bits, compression } => (Format::Tiff { compression }, depth(bits)),
             FileKind::Png { bits } => (Format::Png, depth(bits)),
         }
@@ -220,7 +234,12 @@ mod tests {
         a.preset.file = FileFormat::Pdf;
         assert_eq!(
             ExportSettings::for_album(&a).format,
-            FileKind::Jpeg { quality: 95 }
+            FileKind::Pdf { quality: 95 }
+        );
+        assert!(ExportSettings::for_album(&a).is_pdf());
+        assert_eq!(
+            ExportSettings::for_album(&a).file(),
+            (Format::Jpeg { quality: 95 }, Depth::Eight)
         );
     }
 
@@ -231,6 +250,10 @@ mod tests {
         let cases = [
             ExportSettings {
                 format: FileKind::Jpeg { quality: 30 },
+                ..ok.clone()
+            },
+            ExportSettings {
+                format: FileKind::Pdf { quality: 101 },
                 ..ok.clone()
             },
             ExportSettings {

@@ -68,7 +68,8 @@ impl Format {
     }
 }
 
-/// Writes `picture` as `format` with `icc` embedded and `dpi` as its resolution.
+/// Writes `picture` as `format` with `icc` embedded (JPEG: none when empty) and `dpi` as its
+/// resolution.
 pub fn encode<W: Write + Seek>(
     picture: &Picture,
     format: Format,
@@ -116,7 +117,10 @@ fn jpeg<W: Write>(
     encoder.set_sampling_factor(SamplingFactor::R_4_4_4);
     encoder.set_optimized_huffman_tables(true);
     encoder.set_density(PixelDensity::dpi(u16::try_from(dpi).unwrap_or(u16::MAX)));
-    encoder.add_icc_profile(icc).map_err(fail)?;
+    // A PDF's page parts carry none: the PDF names their colours.
+    if !icc.is_empty() {
+        encoder.add_icc_profile(icc).map_err(fail)?;
+    }
     encoder.encode(rgb, w, h, ColorType::Rgb).map_err(fail)
 }
 

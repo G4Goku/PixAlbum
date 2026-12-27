@@ -24,6 +24,7 @@ export function PrintSheet({
   const aspect = px.height > 0 ? px.width / px.height : 1;
   const inches = (n: number) => (n / settings.dpi).toFixed(1);
   const count = numbers.length * (pages ? 2 : 1);
+  const pdf = settings.format.kind === "pdf";
   const names = sampleNames(settings, album.name, preset.pagesPerSpread, numbers);
   const n = new Intl.NumberFormat();
   const cover = settings.cover ? coverFile(settings, album) : null;
@@ -47,9 +48,11 @@ export function PrintSheet({
         </p>
         {names && (
           <p className="mt-1 text-dim text-sm">
-            {count === 1
-              ? `1 file: ${names.first}`
-              : `${n.format(count)} files, ${names.first} to ${names.last}`}
+            {pdf
+              ? `${count === 1 ? "1 page" : `${n.format(count)} pages`} in one PDF/X-4 file: ${names.first}`
+              : count === 1
+                ? `1 file: ${names.first}`
+                : `${n.format(count)} files, ${names.first} to ${names.last}`}
             {settings.zip && ", and a zip of them all"}
           </p>
         )}

@@ -35,6 +35,9 @@ kamadak-exif = "0.6"
 lcms2 = "6.2"
 # Pure-Rust colour management (ICC → sRGB); `image` already depends on it.
 moxcms = "0.8"
+# PDF/X-4 export: a step-by-step PDF writer (typst); lopdf reads our PDFs back in tests only.
+pdf-writer = "0.16"
+lopdf = { version = "0.48", default-features = false }
 png = "0.18"
 quick-xml = "0.43"
 rmcp = { version = "3.17", default-features = false, features = ["server", "macros", "transport-streamable-http-server"] }

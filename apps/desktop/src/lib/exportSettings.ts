@@ -69,11 +69,18 @@ export function fileStem(pattern: string, album: string, spread: number, page: n
   return safeName(out);
 }
 
+const EXTENSIONS: Record<FileKind["kind"], string> = {
+  jpeg: "jpg",
+  tiff: "tif",
+  png: "png",
+  pdf: "pdf",
+};
+
 export function extension(format: FileKind): string {
-  return format.kind === "jpeg" ? "jpg" : format.kind === "tiff" ? "tif" : "png";
+  return EXTENSIONS[format.kind];
 }
 
-/** The first and last file names of an export of spreads `numbers` (from 1). */
+/** The first and last file names of an export of spreads `numbers` (from 1); a PDF export is one file. */
 export function sampleNames(
   settings: ExportSettings,
   album: string,
@@ -83,6 +90,10 @@ export function sampleNames(
   const firstSpread = numbers[0];
   const lastSpread = numbers[numbers.length - 1];
   if (firstSpread === undefined || lastSpread === undefined) return null;
+  if (settings.format.kind === "pdf") {
+    const pdf = `${safeName(album)}.pdf`;
+    return { first: pdf, last: pdf };
+  }
   const pages = settings.split === "pages";
   const ext = extension(settings.format);
   const name = (spread: number, page: number) =>
@@ -171,10 +182,11 @@ export function parseRange(
   return { ids };
 }
 
-/** A new file kind, keeping the bit depth where both have one. */
+/** A new file kind, keeping the bit depth or the JPEG quality where both have one. */
 export function withKind(format: FileKind, kind: FileKind["kind"]): FileKind {
-  const bits = format.kind === "jpeg" ? 8 : format.bits;
-  if (kind === "jpeg") return { kind, quality: 95 };
+  const bits = "bits" in format ? format.bits : 8;
+  const quality = "quality" in format ? format.quality : 95;
+  if (kind === "jpeg" || kind === "pdf") return { kind, quality };
   if (kind === "tiff") return { kind, bits, compression: "lzw" };
   return { kind, bits };
 }
@@ -259,10 +271,10 @@ export function issueWhat(issue: Issue): string {
 
 /** Why these settings cannot export (as `ExportSettings::check` says), or null. */
 export function settingsProblem(s: ExportSettings): string | null {
-  if (s.format.kind === "jpeg" && !(s.format.quality >= 50 && s.format.quality <= 100)) {
+  if ("quality" in s.format && !(s.format.quality >= 50 && s.format.quality <= 100)) {
     return "JPEG quality is 50 to 100.";
   }
-  if (s.format.kind !== "jpeg" && s.format.bits !== 8 && s.format.bits !== 16) {
+  if ("bits" in s.format && s.format.bits !== 8 && s.format.bits !== 16) {
     return "Files are 8 or 16 bits per channel.";
   }
   if (!(Number.isInteger(s.dpi) && s.dpi >= 72 && s.dpi <= 1200)) {

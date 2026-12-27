@@ -1,11 +1,14 @@
 //! The export folder: choosing one that holds no one else's files, removing files an earlier
 //! export wrote and this one no longer has, and the zip.
 
+use std::fs::File;
+use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
 use album_doc::Album;
 
 use crate::Error;
+use crate::encode::{Format, Picture, encode};
 use crate::manifest::{FileEntry, MANIFEST, checksum, still_there};
 use crate::naming::safe;
 use crate::zip::zip_files;
@@ -41,6 +44,52 @@ pub(crate) fn remove_files(folder: &Path, files: &[FileEntry], keep: &[&str]) ->
         .collect()
 }
 
+/// Writes one picture as `name` (a path inside `folder`) through a part file beside it, renamed
+/// when complete.
+pub(crate) fn write_picture(
+    folder: &Path,
+    name: &str,
+    picture: &Picture,
+    format: Format,
+    icc: &[u8],
+    dpi: u32,
+) -> Result<FileEntry, Error> {
+    let path = folder.join(name);
+    let file_name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let part = path.with_file_name(format!(".{file_name}.part"));
+    let written = (|| {
+        let mut out = BufWriter::with_capacity(
+            1 << 20,
+            File::create(&part).map_err(|e| Error::Write(e.to_string()))?,
+        );
+        encode(picture, format, icc, dpi, &mut out)?;
+        out.flush().map_err(|e| Error::Write(e.to_string()))?;
+        drop(out);
+        std::fs::rename(&part, &path).map_err(|e| Error::Write(e.to_string()))
+    })();
+    if let Err(e) = written {
+        let _ = std::fs::remove_file(&part);
+        return Err(match e {
+            Error::Write(m) => Error::Write(format!("{name}: {m}")),
+            e => e,
+        });
+    }
+    let bytes = std::fs::metadata(&path)
+        .map_err(|e| Error::Write(format!("{name}: {e}")))?
+        .len();
+    Ok(FileEntry {
+        name: name.to_owned(),
+        width: picture.width,
+        height: picture.height,
+        bytes,
+        blake3: checksum(&path)?,
+        pages: None,
+    })
+}
+
 /// Puts the export's files, in album order, into `<album>.zip`.
 pub(crate) fn make_zip(
     folder: &Path,
@@ -63,6 +112,7 @@ pub(crate) fn make_zip(
         height: 0,
         bytes,
         blake3: checksum(&path)?,
+        pages: None,
     })
 }
 

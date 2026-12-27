@@ -120,5 +120,7 @@ describe("the cover's file", () => {
     // (636.5 + 36) mm × (306 + 36) mm at 300 DPI.
     expect(file).toEqual({ name: "Wedding_cover.jpg", width: 7943, height: 4039 });
     expect(coverFile(settings, view(false).album)).toBeNull();
+    const pdf = { ...settings, format: { kind: "pdf", quality: 95 } } as ExportSettings;
+    expect(coverFile(pdf, view().album)?.name).toBe("Wedding_cover.pdf");
   });
 });

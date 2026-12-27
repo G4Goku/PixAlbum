@@ -66,6 +66,12 @@ export function ExportForm({
         </Field>
         <p className="pb-1.5 pl-[8.75rem] text-dim text-xs">
           {"{album}"}, {"{spread:02}"} and {"{page}"} fill in.
+          {settings.format.kind === "pdf" && (
+            <>
+              {" "}
+              They name the page files kept in <span className="whitespace-nowrap">pdf-pages</span>.
+            </>
+          )}
         </p>
         <label className="flex items-center gap-2 py-1.5 pl-[8.75rem] text-mist text-sm">
           <input
@@ -115,10 +121,15 @@ function FileSection({
           { value: "jpeg", label: "JPEG" },
           { value: "tiff", label: "TIFF" },
           { value: "png", label: "PNG" },
+          {
+            value: "pdf",
+            label: "PDF/X-4",
+            title: "One print PDF for the album, with trim and bleed boxes",
+          },
         ]}
         onChange={(kind) => onChange(withKind(format, kind))}
       />
-      {format.kind === "jpeg" ? (
+      {format.kind === "jpeg" || format.kind === "pdf" ? (
         <Field label="Quality">
           <span className="flex items-center gap-3">
             <input

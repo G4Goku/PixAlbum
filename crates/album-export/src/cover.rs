@@ -13,14 +13,22 @@ const EPS: f64 = 1e-6;
 /// The cover's place in an export's lists of files and photos, where spreads have their index.
 pub const COVER: usize = usize::MAX;
 
+/// The place of a PDF export's album PDF, which holds every spread.
+pub const WHOLE: usize = usize::MAX - 1;
+
 /// The cover's file name, before it is made unique among the spreads' names.
 pub(crate) fn cover_name(album: &Album, extension: &str) -> String {
     format!("{}.{extension}", safe(&format!("{}_cover", album.name)))
 }
 
-/// What a report calls the place of a file or photo: the spread's number, or 0 for the cover.
-pub fn spread_number(at: usize) -> usize {
-    if at == COVER { 0 } else { at + 1 }
+/// What a report calls the place of a file or photo: the spread's number, 0 for the cover, or
+/// None for the album PDF (all of them).
+pub fn spread_number(at: usize) -> Option<usize> {
+    match at {
+        COVER => Some(0),
+        WHOLE => None,
+        at => Some(at + 1),
+    }
 }
 
 /// Issues found by checking the cover view (one spread) as the cover's: the spread's own issues
@@ -88,8 +96,9 @@ mod tests {
                 .unwrap();
         a.name = "Anu: Rahul".into();
         assert_eq!(cover_name(&a, "jpg"), "Anu_ Rahul_cover.jpg");
-        assert_eq!(spread_number(COVER), 0);
-        assert_eq!(spread_number(2), 3);
+        assert_eq!(spread_number(COVER), Some(0));
+        assert_eq!(spread_number(WHOLE), None);
+        assert_eq!(spread_number(2), Some(3));
     }
 
     #[test]

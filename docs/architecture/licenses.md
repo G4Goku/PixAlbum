@@ -54,6 +54,7 @@ Direct dependencies; versions as locked in `Cargo.lock` / `pnpm-lock.yaml`. Chec
 | axum (+ axum-core; matchit: MIT AND BSD-3-Clause; httpdate) | 0.8 | MIT | Serves the MCP endpoint on 127.0.0.1 |
 | tokio (+ tokio-macros) | 1.55 | MIT | Already under Tauri; the MCP server uses it directly |
 | getrandom | 0.4 | MIT OR Apache-2.0 | The MCP token |
+| pdf-writer (+ itoa, memchr, ryu, bitflags) | 0.16 | MIT OR Apache-2.0 (ryu: Apache-2.0 OR BSL-1.0; memchr: Unlicense OR MIT) | PDF/X-4 export (typst's step-by-step writer) |
 | skia-safe, skia-bindings | 0.153 | MIT | Export renderer (`album-render`: Step 5 parity, Step 6 export). Downloads prebuilt Skia binaries, which bundle Skia and its libraries (see "Skia and CanvasKit" below) |
 
 ### Rust dev-only (tests, not shipped)
@@ -62,6 +63,7 @@ Direct dependencies; versions as locked in `Cargo.lock` / `pnpm-lock.yaml`. Chec
 | tempfile | 3.27 | MIT OR Apache-2.0 |
 | insta (+ similar, console, encode_unicode, portable-atomic) | 1.49 | Apache-2.0 (similar: Apache-2.0; console: MIT; others MIT OR Apache-2.0) |
 | tower (util) | 0.5 | MIT |
+| lopdf (default features off; + nom, weezl, flate2, encoding_rs, md-5, sha2, aes, cbc and others) | 0.48 | MIT (nom: MIT; encoding_rs: (Apache-2.0 OR MIT) AND BSD-3-Clause; brotli-decompressor: BSD-3-Clause/MIT; the rest MIT OR Apache-2.0) | Reads our PDFs back in the PDF/X-4 check |
 
 ### JS packages (UI, bundled)
 | Package | Version | Licence | Notes |
@@ -125,6 +127,7 @@ No GPL or AGPL anywhere in the tree.
 - Re-checked 2026-12-23 after adding rusqlite and the dialog plugin (447 external crates), and again after the import crates (image, kamadak-exif, quick-xml, blake3: 470 external crates). New since then: BSD-2-Clause (`kamadak-exif`, `mutate_once`) and BSD-3-Clause OR Apache-2.0 (`moxcms`, `pxfm`), all permissive. Adding fast_image_resize (473 crates) brought only MIT OR Apache-2.0 crates.
 - Re-checked after adding skia-safe 0.153.3 (519 external crates): its build-time helpers are bindgen (BSD-3-Clause), clang-sys (Apache-2.0), target-lexicon (Apache-2.0 WITH LLVM-exception), tar, flate2, toml (MIT OR Apache-2.0); none ship in the app. No GPL or AGPL.
 - Step 6: lcms2, lcms2-sys (MIT) and Little CMS 2.20 itself (MIT, compiled in from lcms2-sys's vendored source); foreign-types (MIT/Apache-2.0), bytemuck (Zlib OR Apache-2.0 OR MIT), dunce (build-time, CC0-1.0 OR MIT-0 OR Apache-2.0). Encoders: jpeg-encoder ((MIT OR Apache-2.0) AND IJG), zip (MIT) with typed-path and zeroize (MIT OR Apache-2.0); zip's `nix` and `cfg_aliases` (MIT) build only on Unix. No GPL or AGPL.
+- 10.8: pdf-writer and its four crates are MIT OR Apache-2.0 (ryu also BSL-1.0, memchr also Unlicense); lopdf is dev-only, its tree MIT, Apache-2.0, BSD-3-Clause, Zlib and Unicode-3.0 (checked with `cargo metadata`). No GPL or AGPL.
 - Re-run the check when dependencies change: `cargo metadata --format-version 1` (group by `license`) and `pnpm licenses list -r`.
 
 ## Sources

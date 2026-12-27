@@ -11,11 +11,14 @@ use album_doc::Album;
 use album_export::compose::device;
 use album_export::encode::{Format, Picture, encode};
 use album_export::output::{Target, pages, render_picture};
+use album_export::pdf::{self, Bleed, PdfMeta, PdfPage};
+use album_export::printer::printer_icc;
 use album_export::profiles::{ColorProfile, Conversion, Intent, Pixels, RgbSpace};
 use album_export::source::{Buffer, Depth};
 use album_export::spread::{Conversions, spread_layers};
 use album_render::Fonts;
 use album_render::ssim::ssim;
+use support::pdfx::check_pdfx;
 use support::{Fixture, album, fixtures, fonts, updating};
 
 const PX_PER_MM: f32 = 4.0;
@@ -242,4 +245,83 @@ fn alike_in_srgb_and_adobe_rgb(spread: usize, golden: &str) {
     );
     println!("{golden}: sRGB against Adobe RGB converted: SSIM {s:.5}");
     assert!(s >= 0.99, "SSIM {s:.5}");
+}
+
+/// A PDF page as an export writes it: the picture as a JPEG part (no profile) in a PDF/X-4
+/// file, then read back out of the PDF and decoded.
+fn through_pdf(pictures: &[Picture], bleeds: &[Bleed], bleed_mm: f64) -> Vec<image::RgbImage> {
+    let dir = tempfile::tempdir().unwrap();
+    let pages: Vec<PdfPage> = pictures
+        .iter()
+        .zip(bleeds)
+        .enumerate()
+        .map(|(n, (p, &bleed))| {
+            let jpeg = dir.path().join(format!("{n}.jpg"));
+            let mut file = Cursor::new(Vec::new());
+            encode(p, Format::Jpeg { quality: 100 }, &[], 102, &mut file).unwrap();
+            std::fs::write(&jpeg, file.into_inner()).unwrap();
+            PdfPage {
+                jpeg,
+                width: p.width,
+                height: p.height,
+                bleed,
+            }
+        })
+        .collect();
+    let icc = printer_icc(&RgbSpace::Srgb.profile()).unwrap();
+    let meta = PdfMeta {
+        title: "Parity",
+        app: "PixAlbum test",
+        dpi: 102,
+        bleed_mm,
+        intent_icc: &icc,
+        condition: "sRGB IEC61966-2.1",
+        at_ms: 0.0,
+        id: [1; 16],
+    };
+    let path = dir.path().join("Parity.pdf");
+    pdf::assemble(&path, &pages, &meta, &|| false).unwrap();
+    check_pdfx(&std::fs::read(&path).unwrap())
+        .into_iter()
+        .map(|page| image::load_from_memory(&page.jpeg).unwrap().to_rgb8())
+        .collect()
+}
+
+/// A JPEG page against a lossless golden: close, not equal.
+fn check_jpeg(name: &str, img: &image::RgbImage) {
+    if updating() {
+        return; // The goldens are the image exports' own.
+    }
+    let golden = image::open(golden_dir().join(name)).unwrap().to_rgb8();
+    assert_eq!(golden.dimensions(), img.dimensions(), "{name}: size");
+    let s = ssim(
+        &rgba(&golden),
+        &rgba(img),
+        img.width() as usize,
+        img.height() as usize,
+    );
+    println!("{name} through PDF: SSIM {s:.5}");
+    assert!(s >= 0.99, "{name} through PDF: SSIM {s:.5}");
+}
+
+#[test]
+fn pdf_pages_match_the_image_goldens() {
+    let (album, fonts) = (album(), fonts());
+    let srgb = RgbSpace::Srgb.profile();
+    let pages3 = export(&album, 2, &srgb, true, &fonts);
+    let read = through_pdf(
+        &pages3,
+        &[Bleed::LeftPage, Bleed::RightPage],
+        album.preset.bleed_mm,
+    );
+    for (i, img) in read.iter().enumerate() {
+        check_jpeg(&format!("export-03-page-{}.png", i + 1), img);
+    }
+    let spread = export(&album, 9, &srgb, false, &fonts);
+    let read = through_pdf(&spread, &[Bleed::All], album.preset.bleed_mm);
+    check_jpeg("export-10-text.png", &read[0]);
+    let view = album.cover_view().unwrap();
+    let cover = export(&view, 0, &srgb, false, &fonts);
+    let read = through_pdf(&cover, &[Bleed::All], view.preset.bleed_mm);
+    check_jpeg("export-cover.png", &read[0]);
 }

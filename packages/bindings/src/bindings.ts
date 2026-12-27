@@ -905,7 +905,12 @@ export type FadeEdge = "left" | "right" | "top" | "bottom" | "edges";
 
 export type FileFormat = { kind: "jpeg"; quality: number } | { kind: "tiff" } | { kind: "pdf" };
 
-export type FileKind = { kind: "jpeg"; quality: number } | { kind: "tiff"; bits: number; compression: TiffCompression } | { kind: "png"; bits: number };
+export type FileKind = { kind: "jpeg"; quality: number } | { kind: "tiff"; bits: number; compression: TiffCompression } | { kind: "png"; bits: number } | 
+/**
+ *  PDF/X-4: one PDF for the album (and one for the cover), each page the spread or page as
+ *  a JPEG at this quality.
+ */
+{ kind: "pdf"; quality: number };
 
 /**  How many of the project's photos cannot be found, after a file check or a relink. */
 export type FilesCheckedEvent = {

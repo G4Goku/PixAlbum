@@ -112,6 +112,7 @@ fn describe(s: &ExportSettings) -> String {
             format!("TIFF {bits}-bit{packed}")
         }
         FileKind::Png { bits } => format!("PNG {bits}-bit"),
+        FileKind::Pdf { quality } => format!("PDF/X-4, pages JPEG {quality}"),
     };
     let profile = match &s.profile {
         ProfileChoice::Srgb => "sRGB".to_owned(),
@@ -164,6 +165,12 @@ mod tests {
         assert_eq!(
             describe(&s),
             "300 dpi, TIFF 16-bit LZW, lab profile Lab Matte.icc, pages, zip"
+        );
+        s.format = FileKind::Pdf { quality: 98 };
+        s.zip = false;
+        assert_eq!(
+            describe(&s),
+            "300 dpi, PDF/X-4, pages JPEG 98, lab profile Lab Matte.icc, pages"
         );
     }
 }

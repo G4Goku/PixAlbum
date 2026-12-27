@@ -47,8 +47,9 @@ struct Report<'a> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ReportFile<'a> {
-    /// 1-based, as in the editor; 0 is the cover.
-    spread: usize,
+    /// 1-based, as in the editor; 0 is the cover; left out for an album PDF.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    spread: Option<usize>,
     #[serde(flatten)]
     file: &'a FileEntry,
 }
@@ -75,7 +76,7 @@ pub fn write_report(
         .photos
         .iter()
         .map(|(i, p)| ReportPhoto {
-            spread: spread_number(*i),
+            spread: spread_number(*i).unwrap_or(0),
             frame: p.frame,
             photo: p.photo,
             ppi: p.ppi.round(),
@@ -125,15 +126,17 @@ fn text(r: &Report) -> String {
             format!("TIFF, {bits}-bit, {packing}")
         }
         FileKind::Png { bits } => format!("PNG, {bits}-bit"),
+        FileKind::Pdf { quality } => format!("PDF/X-4, pages as JPEG quality {quality}"),
     };
     let intent = match s.intent {
         Intent::Relative => "relative colorimetric with black-point compensation",
         Intent::Perceptual => "perceptual",
     };
-    let split = if s.split == Split::Pages {
-        "one file per page"
-    } else {
-        "one file per spread"
+    let split = match (s.split == Split::Pages, s.is_pdf()) {
+        (true, false) => "one file per page",
+        (false, false) => "one file per spread",
+        (true, true) => "a PDF page per album page",
+        (false, true) => "a PDF page per spread",
     };
     let mut out = String::new();
     let _ = writeln!(out, "PixAlbum export report\r\n");
@@ -148,14 +151,18 @@ fn text(r: &Report) -> String {
     );
     let _ = writeln!(out, "Files (BLAKE3 checksums)\r");
     for f in &r.files {
+        let f = f.file;
+        let what = match f.pages {
+            Some(1) => format!("1 page, {} x {} px", f.width, f.height),
+            Some(n) => format!("{n} pages, up to {} x {} px", f.width, f.height),
+            None => format!("{} x {} px", f.width, f.height),
+        };
         let _ = writeln!(
             out,
-            "  {}  {} x {} px  {}  {}\r",
-            f.file.name,
-            f.file.width,
-            f.file.height,
-            size_text(f.file.bytes),
-            f.file.blake3
+            "  {}  {what}  {}  {}\r",
+            f.name,
+            size_text(f.bytes),
+            f.blake3
         );
     }
     if let Some(z) = r.zip {
@@ -203,8 +210,28 @@ fn size_text(bytes: u64) -> String {
     }
 }
 
+/// A moment in UTC, to the second.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Utc {
+    pub year: i64,
+    pub month: i64,
+    pub day: i64,
+    pub hour: i64,
+    pub minute: i64,
+    pub second: i64,
+}
+
 /// "2026-12-24 12:31 UTC".
 fn utc_text(ms: f64) -> String {
+    let t = utc(ms);
+    format!(
+        "{:04}-{:02}-{:02} {:02}:{:02} UTC",
+        t.year, t.month, t.day, t.hour, t.minute
+    )
+}
+
+/// Milliseconds since 1970 as a UTC date and time.
+pub(crate) fn utc(ms: f64) -> Utc {
     let secs = (ms / 1000.0).floor() as i64;
     let (days, rest) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
     // Civil date from days since 1970-01-01 (Howard Hinnant's algorithm).
@@ -217,11 +244,14 @@ fn utc_text(ms: f64) -> String {
     let day = doy - (153 * mp + 2) / 5 + 1;
     let month = if mp < 10 { mp + 3 } else { mp - 9 };
     let year = yoe + era * 400 + i64::from(month <= 2);
-    format!(
-        "{year:04}-{month:02}-{day:02} {:02}:{:02} UTC",
-        rest / 3600,
-        rest % 3600 / 60
-    )
+    Utc {
+        year,
+        month,
+        day,
+        hour: rest / 3600,
+        minute: rest % 3600 / 60,
+        second: rest % 60,
+    }
 }
 
 #[cfg(test)]

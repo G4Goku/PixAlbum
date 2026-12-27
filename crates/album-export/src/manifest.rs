@@ -26,6 +26,9 @@ pub struct FileEntry {
     pub height: u32,
     pub bytes: u64,
     pub blake3: String,
+    /// A PDF's page count; None for image files.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pages: Option<u32>,
 }
 
 /// A photo as printed on a spread.
@@ -55,6 +58,9 @@ pub struct Manifest {
     pub spreads: BTreeMap<u32, SpreadDone>,
     /// The zip, when one was made.
     pub zip: Option<FileEntry>,
+    /// A PDF export's PDFs (its spreads hold the page parts).
+    #[serde(default)]
+    pub pdfs: Vec<crate::run_pdf::PdfDone>,
 }
 
 impl Manifest {
@@ -239,6 +245,7 @@ mod tests {
             height: 1,
             bytes: 5,
             blake3: checksum(&dir.path().join("a.jpg")).unwrap(),
+            pages: None,
         };
         assert_eq!(f.blake3, blake3::hash(b"12345").to_hex().to_string());
         let mut m = Manifest {

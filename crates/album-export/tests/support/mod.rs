@@ -1,6 +1,8 @@
 //! Fixtures shared by the export tests: the parity album, its photos and the bundled fonts.
 #![allow(dead_code)]
 
+pub mod pdfx;
+
 use std::path::{Path, PathBuf};
 
 use album_doc::{Album, album_from_json};

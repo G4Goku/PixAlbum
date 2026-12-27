@@ -1,8 +1,6 @@
 //! The export run: every selected spread rendered, converted, split and written, several at a
 //! time within a memory budget, cancellable, and resumable through the folder's manifest.
 
-use std::fs::File;
-use std::io::{BufWriter, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
@@ -15,11 +13,12 @@ use crate::Error;
 use crate::budget::{Budget, estimate, lock};
 use crate::compose::device;
 use crate::cover::COVER;
-use crate::encode::{Format, encode};
-use crate::folder::{make_zip, remove_files};
-use crate::manifest::{FileEntry, Manifest, PrintedPhoto, SpreadDone, checksum, spread_key};
+use crate::encode::Format;
+use crate::folder::{make_zip, remove_files, write_picture};
+use crate::manifest::{FileEntry, Manifest, PrintedPhoto, SpreadDone, spread_key};
 use crate::naming::file_names;
 use crate::output::{Target, pages, render_picture};
+use crate::run_pdf::{PARTS, PdfRun, drop_pdfs, make_pdfs, part_name};
 use crate::settings::{ExportSettings, Split};
 use crate::source::{Depth, Sources};
 use crate::spread::{Conversions, spread_layers};
@@ -72,7 +71,8 @@ impl Progress for () {}
 /// What an export did.
 #[derive(Debug, Clone)]
 pub struct Outcome {
-    /// The export's files in album order: (spread index, file).
+    /// The export's files in album order: (spread index, file). A PDF export lists its PDFs:
+    /// the album's at `WHOLE`, the cover's at `COVER`.
     pub files: Vec<(usize, FileEntry)>,
     /// Every photo as printed: (spread index, photo).
     pub photos: Vec<(usize, PrintedPhoto)>,
@@ -104,7 +104,16 @@ pub fn run(export: &Export, progress: &dyn Progress) -> Result<Outcome, Error> {
     }
     std::fs::create_dir_all(folder)
         .map_err(|e| Error::Write(format!("{}: {e}", folder.display())))?;
-    let (names, cover_name) = file_names(album, settings, format);
+    let (mut names, mut cover_name) = file_names(album, settings, format);
+    let pdf = settings.is_pdf();
+    if pdf {
+        std::fs::create_dir_all(folder.join(PARTS))
+            .map_err(|e| Error::Write(format!("{PARTS}: {e}")))?;
+        for n in names.iter_mut().flatten() {
+            *n = part_name(n);
+        }
+        cover_name = part_name(&cover_name);
+    }
     let split = settings.split == Split::Pages;
     let mut items: Vec<Item> = selected
         .iter()
@@ -205,6 +214,21 @@ pub fn run(export: &Export, progress: &dyn Progress) -> Result<Outcome, Error> {
         let done = &manifest.spreads[&item.id];
         files.extend(done.files.iter().map(|f| (item.at, f.clone())));
         photos.extend(done.photos.iter().map(|p| (item.at, p.clone())));
+    }
+    let cancelled = || progress.is_cancelled();
+    if pdf {
+        let run = PdfRun {
+            album,
+            settings,
+            folder,
+            output: &output,
+        };
+        let made = make_pdfs(&run, &files, &mut manifest, &mut removed, &cancelled);
+        // The parts stay in the manifest either way, so a failed or stopped PDF resumes.
+        manifest.save(folder)?;
+        files = made?;
+    } else {
+        drop_pdfs(folder, &mut manifest, &mut removed);
     }
     let old_zip = manifest.zip.take();
     if let Some(z) = &old_zip {
@@ -366,44 +390,26 @@ impl Job<'_> {
         } else {
             vec![picture]
         };
-        let mut files = Vec::new();
-        for (picture, name) in pictures.iter().zip(&item.names) {
-            let path = self.export.folder.join(name);
-            let part = self.export.folder.join(format!(".{name}.part"));
-            let written = (|| {
-                let mut out = BufWriter::with_capacity(
-                    1 << 20,
-                    File::create(&part).map_err(|e| Error::Write(e.to_string()))?,
-                );
-                encode(
+        // A PDF's parts carry no profile: the PDF names their colours.
+        let icc = if settings.is_pdf() {
+            &[][..]
+        } else {
+            self.target.output.icc()
+        };
+        let files = pictures
+            .iter()
+            .zip(&item.names)
+            .map(|(picture, name)| {
+                write_picture(
+                    self.export.folder,
+                    name,
                     picture,
                     self.format,
-                    self.target.output.icc(),
+                    icc,
                     settings.dpi,
-                    &mut out,
-                )?;
-                out.flush().map_err(|e| Error::Write(e.to_string()))?;
-                drop(out);
-                std::fs::rename(&part, &path).map_err(|e| Error::Write(e.to_string()))
-            })();
-            if let Err(e) = written {
-                let _ = std::fs::remove_file(&part);
-                return Err(match e {
-                    Error::Write(m) => Error::Write(format!("{name}: {m}")),
-                    e => e,
-                });
-            }
-            let bytes = std::fs::metadata(&path)
-                .map_err(|e| Error::Write(format!("{name}: {e}")))?
-                .len();
-            files.push(FileEntry {
-                name: name.clone(),
-                width: picture.width,
-                height: picture.height,
-                bytes,
-                blake3: checksum(&path)?,
-            });
-        }
+                )
+            })
+            .collect::<Result<Vec<_>, _>>()?;
         Ok(SpreadDone {
             key: key.to_owned(),
             files,

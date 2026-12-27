@@ -80,6 +80,11 @@ describe("file names (as naming.rs writes them)", () => {
       last: "Wedding_05_10.tif",
     });
     expect(sampleNames(settings(), "Wedding", 2, [])).toBeNull();
+    const pdf = settings({ split: "pages", format: { kind: "pdf", quality: 95 } });
+    expect(sampleNames(pdf, "Anu: Rahul", 2, [2, 5])).toEqual({
+      first: "Anu_ Rahul.pdf",
+      last: "Anu_ Rahul.pdf",
+    });
   });
 });
 
@@ -129,6 +134,14 @@ describe("formats and profiles", () => {
     expect(withKind({ kind: "tiff", bits: 16, compression: "none" }, "jpeg")).toEqual({
       kind: "jpeg",
       quality: 95,
+    });
+    // PDF pages are JPEGs: the quality carries over both ways.
+    expect(withKind({ kind: "jpeg", quality: 90 }, "pdf")).toEqual({ kind: "pdf", quality: 90 });
+    expect(withKind({ kind: "pdf", quality: 88 }, "jpeg")).toEqual({ kind: "jpeg", quality: 88 });
+    expect(withKind({ kind: "pdf", quality: 88 }, "tiff")).toEqual({
+      kind: "tiff",
+      bits: 8,
+      compression: "lzw",
     });
   });
 
@@ -192,6 +205,10 @@ describe("settings problems", () => {
     expect(settingsProblem(settings({ format: { kind: "jpeg", quality: 40 } }))).toBe(
       "JPEG quality is 50 to 100.",
     );
+    expect(settingsProblem(settings({ format: { kind: "pdf", quality: 101 } }))).toBe(
+      "JPEG quality is 50 to 100.",
+    );
+    expect(settingsProblem(settings({ format: { kind: "pdf", quality: 95 } }))).toBeNull();
     expect(settingsProblem(settings({ format: { kind: "png", bits: 12 } }))).toBe(
       "Files are 8 or 16 bits per channel.",
     );
