@@ -5,10 +5,17 @@ import { useElements } from "../../store/elements";
 import { useExport } from "../../store/exportPage";
 import { useUi } from "../../store/ui";
 
-/** Opens the editor on the issue's spread with its element selected (the album list for album-wide ones). */
+/**
+ * Opens the editor on the issue's spread (or the cover) with its element selected; the album
+ * list for album-wide ones.
+ */
 function showIssue(album: Album, issue: Issue) {
   useUi.getState().goTo("design");
-  const spread = issue.spread === null ? undefined : album.spreads[issue.spread];
+  const spread = issue.cover
+    ? album.cover?.spread
+    : issue.spread === null
+      ? undefined
+      : album.spreads[issue.spread];
   if (!spread) return;
   useEditor.getState().openSpread(spread.id);
   if (issue.element !== null) useElements.getState().select([issue.element]);

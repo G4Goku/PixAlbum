@@ -1,7 +1,7 @@
 import type { AlbumView_Serialize as AlbumView } from "@pixalbum/bindings";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useAlbum } from "./album";
-import { useEditor } from "./editor";
+import { stepIds, stepSpread, useEditor } from "./editor";
 
 const view = (album: string, spreads: number[]) =>
   ({ album: { id: album, spreads: spreads.map((id) => ({ id })) } }) as unknown as AlbumView;
@@ -24,6 +24,23 @@ describe("editor store: the open spread follows the album", () => {
     // The store still tells its listeners afterwards: a later message lands.
     useAlbum.getState().say("Claude Code: Rebuilt the spreads");
     expect(useAlbum.getState().message).toBe("Claude Code: Rebuilt the spreads");
+  });
+
+  it("steps from the cover to spread 1 and back, and keeps the cover open on edits", () => {
+    const withCover = (spreads: number[]) => {
+      const v = view("a", spreads);
+      (v.album as { cover?: unknown }).cover = { spread: { id: 9, elements: [] } };
+      return v;
+    };
+    useAlbum.setState({ view: withCover([1, 2, 3]) });
+    expect(stepIds()).toEqual([9, 1, 2, 3]);
+    useEditor.setState({ spreadId: 9 });
+    stepSpread(1);
+    expect(useEditor.getState().spreadId).toBe(1);
+    stepSpread(-1);
+    expect(useEditor.getState().spreadId).toBe(9);
+    useAlbum.setState({ view: withCover([1, 3]) });
+    expect(useEditor.getState().spreadId).toBe(9);
   });
 
   it("closes for another album", () => {

@@ -34,6 +34,11 @@ export function pageTargets(g: Guides): Targets {
   const xs = [bleed.x, bleed.x + bleed.w, trim.x, trim.x + trim.w, trim.x + trim.w / 2];
   const ys = [bleed.y, bleed.y + bleed.h, trim.y, trim.y + trim.h, trim.y + trim.h / 2];
   if (g.fold !== null) xs.push(g.fold / 2, g.fold + (trim.w - g.fold) / 2);
+  if (g.cover) {
+    const { boards, spine, joints } = g.cover;
+    for (const a of [...boards, spine]) xs.push(a.x, a.x + a.w, a.x + a.w / 2);
+    for (const j of joints) xs.push(j.x, j.x + j.w);
+  }
   for (const s of g.safe) {
     xs.push(s.x, s.x + s.w);
     ys.push(s.y, s.y + s.h);

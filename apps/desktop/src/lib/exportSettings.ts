@@ -1,4 +1,5 @@
 import type {
+  Album_Serialize as Album,
   ExportSettings,
   FileKind,
   Issue_Serialize as Issue,
@@ -106,6 +107,24 @@ export function filePixels(preset: Preset, dpi: number, split: Split) {
     return { width: Math.min(Math.round((pageW + bleed) * perMm), width), height };
   }
   return { width, height };
+}
+
+/** The cover's file, as album-export's `cover_name`, and its pixels: the whole sheet, wrap included. */
+export function coverFile(settings: ExportSettings, album: Album) {
+  const cover = album.cover;
+  if (!cover) return null;
+  const { board, joint, spine, h } = cover.laid;
+  const w = 2 * ((board ?? 0) + (joint ?? 0)) + (spine ?? 0);
+  const sheet: Preset = {
+    ...album.preset,
+    page: { w, h: h ?? 0 },
+    pagesPerSpread: 1,
+    bleedMm: cover.spec.wrapMm,
+  };
+  return {
+    name: `${safeName(`${album.name}_cover`)}.${extension(settings.format)}`,
+    ...filePixels(sheet, settings.dpi, "spreads"),
+  };
 }
 
 /** Spread numbers (from 1) of the spread ids exported; all spreads when `ids` is empty. */

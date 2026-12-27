@@ -1,5 +1,5 @@
 import type { Album_Serialize as Album, ExportSettings } from "@pixalbum/bindings";
-import { filePixels, profileName, sampleNames } from "../../lib/exportSettings";
+import { coverFile, filePixels, profileName, sampleNames } from "../../lib/exportSettings";
 import { SpreadShape } from "../design/SpreadShape";
 
 const SHAPE_HEIGHT = 112;
@@ -26,6 +26,7 @@ export function PrintSheet({
   const count = numbers.length * (pages ? 2 : 1);
   const names = sampleNames(settings, album.name, preset.pagesPerSpread, numbers);
   const n = new Intl.NumberFormat();
+  const cover = settings.cover ? coverFile(settings, album) : null;
   const height = aspect > 3.2 ? Math.round(SHAPE_HEIGHT * (3.2 / aspect)) : SHAPE_HEIGHT;
 
   return (
@@ -50,6 +51,12 @@ export function PrintSheet({
               ? `1 file: ${names.first}`
               : `${n.format(count)} files, ${names.first} to ${names.last}`}
             {settings.zip && ", and a zip of them all"}
+          </p>
+        )}
+        {cover && (
+          <p className="mt-1 text-dim text-sm tabular-nums">
+            And the cover, {n.format(cover.width)} × {n.format(cover.height)} px with its wrap:{" "}
+            {cover.name}
           </p>
         )}
       </figcaption>

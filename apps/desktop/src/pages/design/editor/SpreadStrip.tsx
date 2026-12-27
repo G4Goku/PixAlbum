@@ -9,6 +9,7 @@ import type { CanvasKit } from "canvaskit-wasm";
 import { Plus } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { inApp } from "../../../lib/app";
+import { coverAlbum } from "../../../lib/cover";
 import { Thumbs } from "../../../lib/editor/thumbs";
 import { useAlbum } from "../../../store/album";
 import { useEditor } from "../../../store/editor";
@@ -54,7 +55,8 @@ class ThumbQueue {
 
 /**
  * Every spread along the bottom of the editor, drawn by the same renderer as the canvas: click
- * to open one, drag to reorder, add one after the open spread.
+ * to open one, drag to reorder, add one after the open spread. The cover, if any, comes first
+ * and stays there.
  */
 export function SpreadStrip({
   ck,
@@ -71,6 +73,9 @@ export function SpreadStrip({
   const order = album.spreads.map((s) => s.id);
   const box = spreadBox(album.preset);
   const width = Math.round((box.w / box.h) * THUMB_H);
+  const cover = coverAlbum(view);
+  const coverSpread = cover?.spreads[0];
+  const coverBox = cover ? spreadBox(cover.preset) : null;
   const dpr = window.devicePixelRatio || 1;
   // Made in the effect, so a remount (React's dev check included) never keeps disposed ones.
   const [tools, setTools] = useState<{ thumbs: Thumbs; queue: ThumbQueue } | null>(null);
@@ -130,6 +135,44 @@ export function SpreadStrip({
       }`}
       {...area}
     >
+      {cover && coverSpread && coverBox && (
+        <button
+          type="button"
+          role="option"
+          aria-selected={coverSpread.id === spreadId}
+          aria-label="Cover"
+          tabIndex={-1}
+          data-spread-id={coverSpread.id}
+          onClick={() => openSpread(coverSpread.id)}
+          className="group flex shrink-0 select-none flex-col items-center gap-1 outline-none"
+        >
+          <div
+            className={`rounded-[3px] p-[3px] ${
+              coverSpread.id === spreadId
+                ? "shadow-[0_0_0_2px_var(--color-gold)]"
+                : "group-hover:shadow-[0_0_0_1px_var(--color-line)]"
+            }`}
+          >
+            {tools ? (
+              <StripThumb
+                album={cover}
+                index={0}
+                spread={coverSpread}
+                thumbs={tools.thumbs}
+                queue={tools.queue}
+                width={Math.round((coverBox.w / coverBox.h) * THUMB_H)}
+                dpr={dpr}
+                fresh={fresh}
+              />
+            ) : (
+              <div className="bg-white" style={{ width, height: THUMB_H }} />
+            )}
+          </div>
+          <span className={`text-[11px] ${coverSpread.id === spreadId ? "text-ink" : "text-dim"}`}>
+            Cover
+          </span>
+        </button>
+      )}
       {album.spreads.map((spread, i) => {
         const open = spread.id === spreadId;
         return (

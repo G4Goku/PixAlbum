@@ -10,6 +10,7 @@ import { copies, onto, type PasteMark, pasteSteps } from "../lib/editor/create";
 import { spreadGuides } from "../lib/editor/guides";
 import { type Look, lookOf, withLook } from "../lib/editor/style";
 import { useAlbum } from "./album";
+import { openPreset } from "./editor";
 import { addElements, openSpread, selectedElements } from "./elements";
 import { changeSelected } from "./style";
 
@@ -81,7 +82,7 @@ export async function pasteElements(): Promise<void> {
   if (!spread || !album || !at || elements.length === 0) return;
   const steps = pasteSteps(from, last, at);
   useClipboard.setState({ last: { at, steps } });
-  const { trim } = spreadGuides(album.preset);
+  const { trim } = spreadGuides(openPreset() ?? album.preset);
   const placed = onto(copies(elements, PASTE_STEP * steps, spread.elements), {
     l: trim.x,
     t: trim.y,

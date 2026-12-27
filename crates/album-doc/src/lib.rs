@@ -11,6 +11,7 @@ mod edit;
 mod edit_cover;
 mod edit_elements;
 mod edit_layout;
+mod edit_spreads;
 mod element;
 mod error;
 mod fonts;

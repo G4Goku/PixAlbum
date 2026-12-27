@@ -37,7 +37,10 @@ export function PhotosPanel({ album }: { album: Album }) {
   const error = usePhotoList((s) => s.error);
   const [show, setShow] = useState<Show>("all");
   const [active, setActive] = useState<number | null>(null);
-  const used = useMemo(() => usage(album.spreads), [album.spreads]);
+  const used = useMemo(
+    () => usage(album.cover ? [...album.spreads, album.cover.spread] : album.spreads),
+    [album.spreads, album.cover],
+  );
 
   const lists = useMemo(() => {
     const picks = ids.filter((id) => flag.get(id) === 1);

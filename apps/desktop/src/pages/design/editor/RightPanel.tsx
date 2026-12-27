@@ -1,4 +1,5 @@
 import type {
+  AlbumView_Serialize as AlbumView,
   Element_Serialize as Element,
   Preset_Serialize as Preset,
   Spread_Serialize as Spread,
@@ -12,15 +13,20 @@ const TABS: { tab: RightTab; name: string }[] = [
   { tab: "layouts", name: "Layouts" },
 ];
 
-/** Right of the canvas: arrange the selection, or pick a layout for the spread. */
+/**
+ * Right of the canvas: arrange the selection, or pick a layout for the spread. On the cover
+ * (`cover` is the album then) the Arrange tab starts with the cover's sizes, and there are no layouts.
+ */
 export function RightPanel({
   preset,
   spread,
   elements,
+  cover,
 }: {
   preset: Preset;
   spread: Spread | undefined;
   elements: readonly Element[];
+  cover: AlbumView | null;
 }) {
   const tab = useLayouts((s) => s.tab);
   const setTab = useLayouts((s) => s.setTab);
@@ -44,7 +50,9 @@ export function RightPanel({
         ))}
       </div>
       {tab === "arrange" ? (
-        <ArrangePanel preset={preset} spread={spread} elements={elements} />
+        <ArrangePanel preset={preset} spread={spread} elements={elements} cover={cover} />
+      ) : cover ? (
+        <p className="p-4 text-mist text-sm">Layouts are for spreads, not the cover.</p>
       ) : (
         spread && <LayoutsPanel preset={preset} spread={spread} />
       )}

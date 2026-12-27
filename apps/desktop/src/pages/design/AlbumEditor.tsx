@@ -1,13 +1,14 @@
 import type { AlbumView_Serialize as AlbumView } from "@pixalbum/bindings";
-import { Check, History, LayoutGrid, Redo2, Undo2, WandSparkles, X } from "lucide-react";
+import { Book, Check, History, LayoutGrid, Redo2, Undo2, WandSparkles, X } from "lucide-react";
 import { useState } from "react";
 import { PageHeader } from "../../components/PageHeader";
 import { BINDING_NAMES, spreadsText } from "../../lib/album";
 import { shortcutKeys } from "../../lib/shortcuts";
 import { isSaved, useAlbum } from "../../store/album";
+import { addCover, openCover } from "../../store/cover";
 import { SpreadGrid } from "./SpreadGrid";
 
-/** An open album: its name, size and save state, undo and redo, versions, and the spreads. */
+/** An open album: its name, size and save state, undo and redo, its cover, versions, and the spreads. */
 export function AlbumEditor({ view }: { view: AlbumView }) {
   const notice = useAlbum((s) => s.notice);
   const dismissNotice = useAlbum((s) => s.dismissNotice);
@@ -17,7 +18,13 @@ export function AlbumEditor({ view }: { view: AlbumView }) {
     <section aria-labelledby="page-title" className="relative flex h-full flex-col">
       <PageHeader
         title={<AlbumTitle name={album.name} />}
-        actions={<Actions undo={undo} redo={redo} />}
+        actions={
+          <Actions
+            undo={undo}
+            redo={redo}
+            cover={album.cover !== undefined && album.cover !== null}
+          />
+        }
       />
       <p className="-mt-3 mb-5 flex flex-wrap items-baseline gap-x-5 gap-y-1 px-8 text-dim text-sm">
         <span>{album.preset.name}</span>
@@ -119,11 +126,32 @@ export function SaveState() {
 const TEXT_BUTTON =
   "flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-1.5 text-mist text-sm hover:text-ink";
 
-function Actions({ undo, redo }: { undo: string | null; redo: string | null }) {
+function Actions({
+  undo,
+  redo,
+  cover,
+}: {
+  undo: string | null;
+  redo: string | null;
+  cover: boolean;
+}) {
   const a = useAlbum.getState;
   return (
     <>
       <UndoRedo undo={undo} redo={redo} />
+      <button
+        type="button"
+        onClick={() => (cover ? openCover() : void addCover())}
+        title={
+          cover
+            ? "Open the cover"
+            : "Add a photo-wrap cover, with the spine worked out from the spreads"
+        }
+        className={TEXT_BUTTON}
+      >
+        <Book className="size-4" aria-hidden="true" />
+        {cover ? "Cover" : "Add a cover"}
+      </button>
       <button type="button" onClick={() => a().setDialog("build")} className={TEXT_BUTTON}>
         <WandSparkles className="size-4" aria-hidden="true" />
         Auto Build

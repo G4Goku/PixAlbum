@@ -3,6 +3,12 @@
 
 use std::collections::HashSet;
 
+use album_doc::Album;
+
+use crate::cover::cover_name;
+use crate::encode::Format;
+use crate::settings::{ExportSettings, Split};
+
 /// What a file holds: spread `spread` (1-based), and its page number when pages are split.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Slot {
@@ -105,6 +111,42 @@ pub fn unique(names: Vec<String>) -> Vec<String> {
             candidate
         })
         .collect()
+}
+
+/// Every spread's file names, in album order (whole album, so names do not depend on the
+/// selection), and the cover's.
+pub(crate) fn file_names(
+    album: &Album,
+    settings: &ExportSettings,
+    format: Format,
+) -> (Vec<Vec<String>>, String) {
+    let pages = if settings.split == Split::Pages {
+        usize::from(album.preset.pages_per_spread)
+    } else {
+        1
+    };
+    let mut flat = Vec::new();
+    for i in 0..album.spreads.len() {
+        for k in 0..pages {
+            let page = (settings.split == Split::Pages).then_some(i * pages + k + 1);
+            flat.push(format!(
+                "{}.{}",
+                file_stem(
+                    &settings.naming,
+                    &album.name,
+                    Slot {
+                        spread: i + 1,
+                        page
+                    }
+                ),
+                format.extension()
+            ));
+        }
+    }
+    flat.push(cover_name(album, format.extension()));
+    let mut flat = unique(flat);
+    let cover = flat.pop().expect("the cover's name is last");
+    (flat.chunks(pages).map(<[String]>::to_vec).collect(), cover)
 }
 
 #[cfg(test)]

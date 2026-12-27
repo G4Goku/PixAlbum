@@ -68,10 +68,11 @@ export const useElements = create<ElementsState>()((set) => ({
   show: (parts) => set(parts),
 }));
 
-/** The spread open in the editor. */
+/** The spread open in the editor (the cover's, when the cover is open). */
 export function openSpread(): Spread | null {
   const album = useAlbum.getState().view?.album;
   const id = useEditor.getState().spreadId;
+  if (album?.cover && album.cover.spread.id === id) return album.cover.spread;
   return album?.spreads.find((s) => s.id === id) ?? null;
 }
 

@@ -14,11 +14,11 @@ use album_render::{Fonts, WithLooks};
 use crate::Error;
 use crate::budget::{Budget, estimate, lock};
 use crate::compose::device;
-use crate::cover::{COVER, cover_name};
+use crate::cover::COVER;
 use crate::encode::{Format, encode};
 use crate::folder::{make_zip, remove_files};
 use crate::manifest::{FileEntry, Manifest, PrintedPhoto, SpreadDone, checksum, spread_key};
-use crate::naming::{Slot, file_stem, unique};
+use crate::naming::file_names;
 use crate::output::{Target, pages, render_picture};
 use crate::settings::{ExportSettings, Split};
 use crate::source::{Depth, Sources};
@@ -227,42 +227,6 @@ pub fn run(export: &Export, progress: &dyn Progress) -> Result<Outcome, Error> {
         profile: output.description().to_owned(),
         seconds: started.elapsed().as_secs_f64(),
     })
-}
-
-/// Every spread's file names, in album order (whole album, so names do not depend on the
-/// selection), and the cover's.
-fn file_names(
-    album: &Album,
-    settings: &ExportSettings,
-    format: Format,
-) -> (Vec<Vec<String>>, String) {
-    let pages = if settings.split == Split::Pages {
-        usize::from(album.preset.pages_per_spread)
-    } else {
-        1
-    };
-    let mut flat = Vec::new();
-    for i in 0..album.spreads.len() {
-        for k in 0..pages {
-            let page = (settings.split == Split::Pages).then_some(i * pages + k + 1);
-            flat.push(format!(
-                "{}.{}",
-                file_stem(
-                    &settings.naming,
-                    &album.name,
-                    Slot {
-                        spread: i + 1,
-                        page
-                    }
-                ),
-                format.extension()
-            ));
-        }
-    }
-    flat.push(cover_name(album, format.extension()));
-    let mut flat = unique(flat);
-    let cover = flat.pop().expect("the cover's name is last");
-    (flat.chunks(pages).map(<[String]>::to_vec).collect(), cover)
 }
 
 /// One file set to make: a spread, or the cover drawn from the cover view.

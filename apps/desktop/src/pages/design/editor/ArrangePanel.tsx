@@ -1,4 +1,5 @@
 import type {
+  AlbumView_Serialize as AlbumView,
   Element_Serialize as Element,
   Preset_Serialize as Preset,
   Spread_Serialize as Spread,
@@ -20,6 +21,7 @@ import { spreadGuides } from "../../../lib/editor/guides";
 import { alignSelected, distributeSelected, useElements } from "../../../store/elements";
 import { AdjustSection } from "./AdjustSection";
 import { BackgroundSection } from "./BackgroundSection";
+import { CoverSection } from "./CoverSection";
 import { MaskSection } from "./MaskSection";
 import { OrderSection } from "./OrderSection";
 import { PanelSection } from "./PanelSection";
@@ -52,16 +54,18 @@ const BUTTON =
  * style (with the blend mode) and shadow, then align,
  * distribute and stack it, duplicate, delete, group, lock or hide it, and set the gap and margin
  * of its layout (or the whole spread's).
- * With nothing selected it starts with the spread's background.
+ * With nothing selected it starts with the spread's background (on the cover, the cover's sizes first).
  */
 export function ArrangePanel({
   preset,
   spread,
   elements,
+  cover,
 }: {
   preset: Preset;
   spread: Spread | undefined;
   elements: readonly Element[];
+  cover: AlbumView | null;
 }) {
   const swatches = useSwatches(spread);
   const selection = useElements((s) => s.selection);
@@ -76,7 +80,10 @@ export function ArrangePanel({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
       <p className="text-ink text-sm">{summary}</p>
-      {chosen.length === 0 && spread && <BackgroundSection spread={spread} swatches={swatches} />}
+      {chosen.length === 0 && cover && <CoverSection view={cover} />}
+      {chosen.length === 0 && spread && (
+        <BackgroundSection spread={spread} swatches={swatches} cover={cover !== null} />
+      )}
       <PhotoSection chosen={chosen} />
       <AdjustSection chosen={chosen} />
       <MaskSection chosen={chosen} />

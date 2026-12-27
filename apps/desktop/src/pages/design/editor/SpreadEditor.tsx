@@ -1,13 +1,14 @@
 import type { AlbumView_Serialize as AlbumView } from "@pixalbum/bindings";
 import type { CanvasKit } from "canvaskit-wasm";
 import { ChevronLeft, ChevronRight, LayoutGrid, Minus, Plus, Ruler } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { errorMessage } from "../../../lib/app";
 import { loadCanvasKit } from "../../../lib/canvaskit";
+import { shownAlbum } from "../../../lib/cover";
 import { zoomPercent } from "../../../lib/editor/viewport";
 import { shortcutKeys } from "../../../lib/shortcuts";
 import { useAlbum } from "../../../store/album";
-import { stepSpread, useEditor, useShownView, zoomStep } from "../../../store/editor";
+import { stepIds, stepSpread, useEditor, useShownView, zoomStep } from "../../../store/editor";
 import { followPhotoList, usePhotoList } from "../../../store/photoList";
 import { useProject } from "../../../store/project";
 import { SaveState, UndoRedo } from "../AlbumEditor";
@@ -25,24 +26,25 @@ const ICON_BUTTON =
 /** One spread of the open album, on a canvas drawn the way it prints, with the strip below. */
 export function SpreadEditor({ view, spreadId }: { view: AlbumView; spreadId: number }) {
   const engine = useCanvasKit();
-  const index = view.album.spreads.findIndex((s) => s.id === spreadId);
+  // The cover shows as its own album of one spread, on the cover's sheet.
+  const shown = useMemo(() => shownAlbum(view, spreadId), [view, spreadId]);
+  const { album, index } = shown;
+  const spread = album.spreads[index];
   usePhotosFollowed();
 
   return (
     <section aria-labelledby="page-title" className="relative flex h-full flex-col">
-      <EditorBar view={view} index={index} />
+      <EditorBar view={view} index={index} spreadId={spreadId} cover={shown.cover} />
       {engine.ck && index >= 0 ? (
         <>
           <div className="flex min-h-0 flex-1">
-            <LeftPanel
-              album={view.album}
-              elements={view.album.spreads[index]?.elements ?? NO_ELEMENTS}
-            />
-            <EditorStage ck={engine.ck} album={view.album} index={index} />
+            <LeftPanel album={view.album} elements={spread?.elements ?? NO_ELEMENTS} />
+            <EditorStage ck={engine.ck} album={album} index={index} />
             <RightPanel
-              preset={view.album.preset}
-              spread={view.album.spreads[index]}
-              elements={view.album.spreads[index]?.elements ?? NO_ELEMENTS}
+              preset={album.preset}
+              spread={spread}
+              elements={spread?.elements ?? NO_ELEMENTS}
+              cover={shown.cover ? view : null}
             />
           </div>
           <SpreadStrip ck={engine.ck} view={view} spreadId={spreadId} />
@@ -95,8 +97,20 @@ function useCanvasKit(): { ck: CanvasKit | null; error: string | null } {
   return state;
 }
 
-function EditorBar({ view, index }: { view: AlbumView; index: number }) {
+function EditorBar({
+  view,
+  index,
+  spreadId,
+  cover,
+}: {
+  view: AlbumView;
+  index: number;
+  spreadId: number;
+  cover: boolean;
+}) {
   const { album, undo, redo } = view;
+  const ids = stepIds();
+  const at = ids.indexOf(spreadId);
   const closeSpread = useEditor((s) => s.closeSpread);
   const guides = useEditor((s) => s.guides);
   const toggleGuides = useEditor((s) => s.toggleGuides);
@@ -120,7 +134,7 @@ function EditorBar({ view, index }: { view: AlbumView; index: number }) {
         </h1>
         <button
           type="button"
-          disabled={index <= 0}
+          disabled={at <= 0}
           onClick={() => stepSpread(-1)}
           title="Previous spread (PageUp)"
           aria-label="Previous spread"
@@ -129,11 +143,11 @@ function EditorBar({ view, index }: { view: AlbumView; index: number }) {
           <ChevronLeft className="size-4" aria-hidden="true" />
         </button>
         <span className="whitespace-nowrap text-mist text-sm tabular-nums">
-          Spread {index + 1} of {count}
+          {cover ? "Cover" : `Spread ${index + 1} of ${count}`}
         </span>
         <button
           type="button"
-          disabled={index < 0 || index >= count - 1}
+          disabled={at < 0 || at >= ids.length - 1}
           onClick={() => stepSpread(1)}
           title="Next spread (PageDown)"
           aria-label="Next spread"
@@ -165,7 +179,12 @@ function EditorBar({ view, index }: { view: AlbumView; index: number }) {
 
 /** Zoom out, the zoom (click to fit), zoom in. */
 function ZoomControls() {
-  const preset = useAlbum((s) => s.view?.album.preset);
+  const view = useAlbum((s) => s.view);
+  const spreadId = useEditor((s) => s.spreadId);
+  const preset = useMemo(
+    () => (view ? shownAlbum(view, spreadId).album.preset : undefined),
+    [view, spreadId],
+  );
   const fitted = useEditor((s) => s.view === null);
   const setView = useEditor((s) => s.setView);
   const mod = shortcutKeys("Mod")[0];

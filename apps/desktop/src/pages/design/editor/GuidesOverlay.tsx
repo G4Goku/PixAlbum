@@ -1,6 +1,7 @@
 import type { Preset_Serialize as Preset } from "@pixalbum/bindings";
 import { useMemo } from "react";
-import { type Area, spreadGuides } from "../../../lib/editor/guides";
+import { mmText } from "../../../lib/cover";
+import { type Area, type CoverGuides, spreadGuides } from "../../../lib/editor/guides";
 import type { View } from "../../../lib/editor/viewport";
 
 /** Print guides in classic layout colours, readable over photos. */
@@ -10,7 +11,8 @@ const FOLD = "#FF5CA8";
 
 /**
  * Over the canvas: the bleed (printed, then trimmed off) dimmed, and with guides on, the bleed
- * edge, each page's safe area, the fold and the gutter band. Never part of the print.
+ * edge, each page's safe area, the fold and the gutter band. On the cover: the boards' edges,
+ * the joints and the spine, named above the sheet. Never part of the print.
  */
 export function GuidesOverlay({
   preset,
@@ -58,6 +60,7 @@ export function GuidesOverlay({
               opacity={0.85}
             />
           ))}
+          {g.cover && <CoverLines cover={g.cover} rect={rect} />}
           {g.fold !== null && (
             <line
               x1={Math.round(view.x + g.fold * view.zoom) + 0.5}
@@ -70,10 +73,57 @@ export function GuidesOverlay({
           )}
         </g>
       )}
+      {g.cover && <CoverNames cover={g.cover} rect={rect} top={bleed.y} />}
     </svg>
   );
 }
 
-function xywh(r: { x: number; y: number; w: number; h: number }) {
+type Rect = { x: number; y: number; w: number; h: number };
+
+/** The joints tinted like the gutter, and lines where the boards and the spine meet them. */
+function CoverLines({ cover, rect }: { cover: CoverGuides; rect: (a: Area) => Rect }) {
+  const edges = [cover.boards[0], cover.spine, cover.boards[1]].map(rect);
+  return (
+    <>
+      {cover.joints.map((j) => (
+        <rect key={j.x} {...xywh(rect(j))} fill={FOLD} opacity={0.1} stroke="none" />
+      ))}
+      {edges.map((r) => (
+        <rect key={r.x} {...xywh(r)} stroke={FOLD} opacity={0.85} />
+      ))}
+    </>
+  );
+}
+
+/** "Back", "Spine 14.5 mm" and "Front" above the sheet. */
+function CoverNames({
+  cover,
+  rect,
+  top,
+}: {
+  cover: CoverGuides;
+  rect: (a: Area) => Rect;
+  top: number;
+}) {
+  const parts: [string, Area][] = [
+    ["Back", cover.boards[0]],
+    [`Spine ${mmText(cover.spine.w)} mm`, cover.spine],
+    ["Front", cover.boards[1]],
+  ];
+  return (
+    <g className="fill-mist text-[11px]" textAnchor="middle">
+      {parts.map(([name, a]) => {
+        const r = rect(a);
+        return (
+          <text key={name} x={r.x + r.w / 2} y={Math.max(12, top - 6)}>
+            {name}
+          </text>
+        );
+      })}
+    </g>
+  );
+}
+
+function xywh(r: Rect) {
   return { x: r.x, y: r.y, width: r.w, height: r.h };
 }

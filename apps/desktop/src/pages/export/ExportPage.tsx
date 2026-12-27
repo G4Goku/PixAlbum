@@ -77,6 +77,7 @@ function ExportView({ view, onChooseAlbum }: { view: AlbumView; onChooseAlbum: (
             <ExportForm
               spreadIds={spreadIds}
               pagesPerSpread={album.preset.pagesPerSpread}
+              hasCover={Boolean(album.cover)}
               designSelection={designSelection}
             />
             <div className="flex min-w-0 flex-col gap-9">

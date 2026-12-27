@@ -58,9 +58,12 @@ const TAB =
 export function BackgroundSection({
   spread,
   swatches,
+  cover = false,
 }: {
   spread: Spread;
   swatches: readonly string[];
+  /** The spread is the cover's: its background runs over the whole sheet, wrap included. */
+  cover?: boolean;
 }) {
   const preview = useBackgroundPreview((s) => s.background);
   const bg = preview ?? spread.background;
@@ -70,7 +73,7 @@ export function BackgroundSection({
   const live = (next: Background) => previewBackground(next);
 
   return (
-    <PanelSection title="Background" hint="This spread">
+    <PanelSection title="Background" hint={cover ? "The whole cover" : "This spread"}>
       <div
         role="radiogroup"
         aria-label="Background kind"

@@ -19,6 +19,11 @@ function actions(over: Partial<AlbumActions> = {}): AlbumActions {
     duplicate: vi.fn(),
     remove: vi.fn(),
     versions: vi.fn(),
+    hasCover: false,
+    onCover: false,
+    addCover: vi.fn(),
+    openCover: vi.fn(),
+    removeCover: vi.fn(),
     copySize: vi.fn(),
     autoBuild: vi.fn(),
     rebuild: false,
@@ -44,6 +49,7 @@ describe("Album palette commands", () => {
       "Undo: Added 1 spread",
       "Add spread",
       "Auto Build album…",
+      "Add a cover",
       "Show versions",
       "Copy album at another size…",
       "Close Wedding",
@@ -70,6 +76,22 @@ describe("Album palette commands", () => {
       ?.run();
     expect(a.copySize).toHaveBeenCalled();
     expect(labels(actions())).not.toContain("Copy album at another size…");
+  });
+
+  it("adds a cover, or opens and removes the one there is", () => {
+    const open = { id: "a1", name: "Wedding" };
+    const a = actions({ open });
+    buildAlbumCommands(a)
+      .find((c) => c.label === "Add a cover")
+      ?.run();
+    expect(a.addCover).toHaveBeenCalled();
+    const has = labels(actions({ open, hasCover: true }));
+    expect(has).toEqual(expect.arrayContaining(["Open the cover", "Remove the cover"]));
+    expect(has).not.toContain("Add a cover");
+    expect(labels(actions({ open, hasCover: true, onCover: true }))).not.toContain(
+      "Open the cover",
+    );
+    expect(labels(actions())).not.toContain("Add a cover");
   });
 
   it("offers duplicate and delete only with a selection", () => {

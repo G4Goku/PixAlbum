@@ -33,7 +33,7 @@ Priority: **P0** = MVP (M1–M3) · **P1** = v1.0 (M4–M6) · **P2** = later. �
 - P0 Album types: page- or spread-based; flush-mount/layflat, press book, Indian sheet albums (12×36, 12×30, 12×24…), magazine.
 - P0 Lab presets as data (size, bleed, safe area, gutter, DPI, colour, file format, naming); built-in generic set + user presets; import/export preset files.
 - P0 Units: mm / in / cm / px; DPI shown wherever it matters.
-- P1 Cover with spine (width from page count × paper thickness), wraps and flaps.
+- P1 Cover with spine (width from page count × paper thickness), wraps and flaps. Photo-wrap covers done in 10.6 (paper list or the lab's width, export at the sheet's size); flaps and dust jackets later.
 - P1 ★ Re-flow an album to another size or aspect ratio (parent albums, mini books) while keeping the story.
 
 ## 5. Design editor

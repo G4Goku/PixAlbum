@@ -16,6 +16,12 @@ export interface AlbumActions {
   duplicate: () => void;
   remove: () => void;
   versions: () => void;
+  /** The open album has a cover; the editor shows it now. */
+  hasCover: boolean;
+  onCover: boolean;
+  addCover: () => void;
+  openCover: () => void;
+  removeCover: () => void;
   /** Opens "Copy at another size" for the open album. */
   copySize: () => void;
   /** Opens the Auto Build dialog; null where it is not offered (in the spread editor). */
@@ -68,6 +74,14 @@ export function buildAlbumCommands(a: AlbumActions): PaletteCommand[] {
       cmd("spread.duplicate", "Duplicate selected spreads", a.duplicate, "Mod+D", ["copy"]),
       cmd("spread.delete", "Delete selected spreads", a.remove, "Delete", ["remove"]),
     );
+  }
+  if (!a.hasCover) {
+    commands.push(cmd("cover.add", "Add a cover", a.addCover, undefined, ["spine", "photo wrap"]));
+  } else {
+    if (!a.onCover) {
+      commands.push(cmd("cover.open", "Open the cover", a.openCover, undefined, ["spine"]));
+    }
+    commands.push(cmd("cover.remove", "Remove the cover", a.removeCover, undefined, ["delete"]));
   }
   commands.push(
     cmd("versions", "Show versions", a.versions, undefined, ["history", "restore", "save version"]),

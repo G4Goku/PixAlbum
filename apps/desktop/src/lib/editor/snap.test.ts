@@ -12,6 +12,7 @@ const guides: Guides = {
   ],
   fold: 100,
   gutter: null,
+  cover: null,
 };
 
 describe("snapping", () => {

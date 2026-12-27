@@ -26,10 +26,13 @@ const PROFILES: { value: Profile; label: string; title: string }[] = [
 export function ExportForm({
   spreadIds,
   pagesPerSpread,
+  hasCover,
   designSelection,
 }: {
   spreadIds: readonly number[];
   pagesPerSpread: number;
+  /** The album has a cover, which can go out as one more file. */
+  hasCover: boolean;
   /** Spreads selected on the Design page. */
   designSelection: readonly number[];
 }) {
@@ -73,6 +76,17 @@ export function ExportForm({
           />
           Also put every file in one zip
         </label>
+        {hasCover && (
+          <label className="flex items-center gap-2 py-1.5 pl-[8.75rem] text-mist text-sm">
+            <input
+              type="checkbox"
+              checked={settings.cover}
+              onChange={(e) => change({ cover: e.target.checked })}
+              className="size-4 accent-gold"
+            />
+            Export the cover too
+          </label>
+        )}
       </Section>
       <SpreadsSection
         key={spreadIds.join(",")}

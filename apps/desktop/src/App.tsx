@@ -24,6 +24,7 @@ import { ExportPage } from "./pages/export/ExportPage";
 import { LibraryPage } from "./pages/library/LibraryPage";
 import { useAlbum } from "./store/album";
 import { followAlbums } from "./store/albumEvents";
+import { addCover, openCover, removeCover } from "./store/cover";
 import { useCull } from "./store/cull";
 import { useEditor } from "./store/editor";
 import { useExport } from "./store/exportPage";
@@ -57,6 +58,8 @@ export function App() {
   const spreadsSelected = useAlbum((s) => s.selection.length > 0);
   const albumBuilt = useAlbum((s) => (s.view ? albumHasPhotos(s.view.album) : false));
   const editingSpread = useEditor((s) => s.spreadId !== null);
+  const coverId = useAlbum((s) => s.view?.album.cover?.spread.id ?? null);
+  const onCover = useEditor((s) => coverId !== null && s.spreadId === coverId);
   const spreadCommands = useSpreadCommands(page === "design");
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -164,6 +167,11 @@ export function App() {
           duplicate: toDesign(() => void album().duplicateSelected()),
           remove: toDesign(() => void album().deleteSelected()),
           versions: toDesign(() => album().setDialog("versions")),
+          hasCover: coverId !== null,
+          onCover,
+          addCover: toDesign(() => void addCover()),
+          openCover: toDesign(openCover),
+          removeCover: toDesign(() => void removeCover()),
           copySize: toDesign(() => {
             const open = album().view?.album;
             if (open) useReflow.getState().start(open);
@@ -237,6 +245,8 @@ export function App() {
     spreadsSelected,
     albumBuilt,
     editingSpread,
+    coverId,
+    onCover,
     spreadCommands,
   ]);
 

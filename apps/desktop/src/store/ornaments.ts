@@ -9,14 +9,14 @@ import { pageBoxes } from "../lib/editor/align";
 import type { Pt } from "../lib/editor/geometry";
 import { spreadGuides } from "../lib/editor/guides";
 import { newOrnament } from "../lib/editor/ornaments";
-import { useAlbum } from "./album";
+import { openPreset } from "./editor";
 import { addElements } from "./elements";
 import { dropSpot } from "./photoDrag";
 
 /** Adds ornament `id` to the open spread, centred on `at` or in the middle of the right page. */
 export async function addOrnament(id: string, at: Pt | null = null): Promise<void> {
   const o = ornament(id);
-  const preset = useAlbum.getState().view?.album.preset;
+  const preset = openPreset();
   if (!o || !preset) return;
   const pages = pageBoxes(spreadGuides(preset));
   await addElements([newOrnament(o, pages, at)], `Added the ${o.name.toLowerCase()}`);

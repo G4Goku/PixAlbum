@@ -19,7 +19,7 @@ import {
   withoutPhoto,
   withPhoto,
 } from "../lib/editor/photos";
-import { useAlbum } from "./album";
+import { openPreset } from "./editor";
 import { addElements, commitElements, selectedElements, shownElements } from "./elements";
 import { aspectOf } from "./photoList";
 
@@ -63,7 +63,7 @@ export async function dropPhoto(
   const target = frameAt(shown, at, tol);
   if (from === null) {
     if (target) return placePhoto(photoId, target);
-    const preset = useAlbum.getState().view?.album.preset;
+    const preset = openPreset();
     if (!preset) return;
     const pages = pageBoxes(spreadGuides(preset));
     await addElements([frameFor(photoId, aspectOf(photoId), at, pages)], "Added a photo frame");

@@ -11,6 +11,16 @@ export type Stack = "forward" | "backward" | "front" | "back";
 /** Each page's trim box (one for a flat sheet, two for a book's facing pages). */
 export function pageBoxes(g: Guides): Box[] {
   const { trim } = g;
+  if (g.cover) {
+    // Back, spine, front: what "its page" means on a cover.
+    const [back, front] = g.cover.boards;
+    return [back, g.cover.spine, front].map((a) => ({
+      l: a.x,
+      t: a.y,
+      r: a.x + a.w,
+      b: a.y + a.h,
+    }));
+  }
   if (g.fold === null) return [{ l: trim.x, t: trim.y, r: trim.x + trim.w, b: trim.y + trim.h }];
   return [
     { l: trim.x, t: trim.y, r: g.fold, b: trim.y + trim.h },
