@@ -176,6 +176,17 @@ fn a_bad_op_changes_nothing_and_says_which() {
         "{unread}"
     );
     assert!(unread.ends_with(OPS_HELP));
+    // A known verb gets back its own help lines, not the whole help.
+    let wrong = edit_ops(&host, &["ornament s1 dragon"], false).unwrap_err();
+    assert!(wrong.contains("lotus-mandala"), "{wrong}");
+    assert!(
+        wrong.contains("\nsN = spread") && wrong.contains("\nornament s3"),
+        "{wrong}"
+    );
+    assert!(!wrong.contains("swap p12"), "{wrong}");
+    assert!(wrong.len() / 4 < 160, "{} tokens", wrong.len() / 4);
+    let frames = edit_ops(&host, &["frames s1 brush 3"], false).unwrap_err();
+    assert!(frames.contains("\nframes s3 border"), "{frames}");
     let deleting = edit_ops(&host, &["delete s2"], false).unwrap_err();
     assert!(deleting.contains("confirm=true"), "{deleting}");
     assert!(edit_ops(&host, &["undo", "redo"], false).is_err());

@@ -88,6 +88,15 @@ fn places_an_ornament_in_the_free_space_in_gold() {
     );
     assert!(o.rect.y > 0.0 && o.rect.y < 40.0, "{:?}", o.rect);
 
+    // A divider starts wide: 60 % of a page at most.
+    let divider = run(&catalog, &album, &["ornament s1 scroll-divider at=bottom"]);
+    let d = ornaments_of(&applied(&album, &divider), 0).pop().unwrap();
+    assert!(
+        d.rect.w > 100.0 && d.rect.w <= album.preset.page.w * 0.6 + 1e-9,
+        "{:?}",
+        d.rect
+    );
+
     // A film strip runs the free space, film-black and flat unless asked.
     let film = applied(
         &after,

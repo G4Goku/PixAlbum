@@ -5,6 +5,8 @@ import { addOrnament, startOrnamentDrag, useOrnamentDrag } from "../../../store/
 
 /** Pointer travel before a press on a tile becomes a drag, in CSS pixels. */
 const DRAG_PX = 4;
+/** Art this many times wider than tall gets a full-width tile. */
+const WIDE = 2.5;
 /** Tiles a strip's preview shows. */
 const STRIP_TILES = 4;
 
@@ -34,7 +36,8 @@ export function OrnamentsPanel() {
 function OrnamentTile({ o }: { o: Ornament }) {
   const press = useRef<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
-  const strip = o.kind === "strip";
+  // Strips and dividers take a full-width tile.
+  const wide = o.kind === "strip" || o.view[0] / o.view[1] >= WIDE;
 
   const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
@@ -51,7 +54,7 @@ function OrnamentTile({ o }: { o: Ornament }) {
   };
 
   return (
-    <li className={strip ? "col-span-2" : undefined}>
+    <li className={wide ? "col-span-2" : undefined}>
       <button
         type="button"
         aria-label={o.name}
@@ -65,7 +68,7 @@ function OrnamentTile({ o }: { o: Ornament }) {
           if (!dragged.current) void addOrnament(o.id);
         }}
         className={`flex w-full touch-none items-center justify-center rounded-md bg-panel p-2 hover:bg-raised ${
-          strip ? "h-12" : "aspect-square"
+          wide ? "h-12" : "aspect-square"
         }`}
       >
         <OrnamentArt o={o} className="max-h-full max-w-full" />

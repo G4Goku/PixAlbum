@@ -13,6 +13,11 @@ use crate::error::Result;
 const GAP_MM: f64 = 4.0;
 /// A new piece of art's longest side when no size is given.
 const ART_MM: f64 = 40.0;
+/// Art this many times wider than tall (dividers) starts wide: a share of the free space, at
+/// most a share of the page, as in the editor.
+const WIDE: f64 = 2.5;
+const WIDE_FREE: f64 = 0.8;
+const WIDE_PAGE: f64 = 0.6;
 /// Smaller than this, an ornament is not worth adding.
 const MIN_MM: f64 = 5.0;
 const GOLD: &str = "#C9A24A";
@@ -60,7 +65,10 @@ impl Work<'_> {
             OrnamentKind::Strip => (free.w, add.size_mm.unwrap_or(vh).min(free.h)),
             OrnamentKind::Art => {
                 let aspect = vw / vh;
-                let long = add.size_mm.unwrap_or(ART_MM);
+                let wide = (free.w * WIDE_FREE).min(self.album.preset.page.w * WIDE_PAGE);
+                let long = add
+                    .size_mm
+                    .unwrap_or(if aspect >= WIDE { wide } else { ART_MM });
                 let (w, h) = if aspect >= 1.0 {
                     (long, long / aspect)
                 } else {

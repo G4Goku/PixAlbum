@@ -123,6 +123,25 @@ pub(crate) fn build(host: &dyn Host, catalog: &Catalog, args: BuildArgs) -> Resu
     Ok(out)
 }
 
+/// What a failed op is sent back with: the help lines of its verb (and how spreads and photos are
+/// named), or the whole help when the verb is not one there is.
+fn help_for(text: &str) -> String {
+    let verb = text
+        .split_whitespace()
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let lines: Vec<&str> = OPS_HELP
+        .lines()
+        .filter(|l| l.split_whitespace().next() == Some(verb.as_str()))
+        .collect();
+    let names = OPS_HELP.lines().find(|l| l.starts_with("sN ="));
+    match names {
+        Some(names) if !lines.is_empty() => format!("{names}\n{}", lines.join("\n")),
+        _ => OPS_HELP.into(),
+    }
+}
+
 pub(crate) fn edit(host: &dyn Host, args: EditArgs) -> Result<String, String> {
     let lines: Vec<&str> = args
         .ops
@@ -135,7 +154,8 @@ pub(crate) fn edit(host: &dyn Host, args: EditArgs) -> Result<String, String> {
     }
     let mut ops = Vec::new();
     for (i, text) in lines.iter().enumerate() {
-        let op = parse_op(text).map_err(|e| format!("op {} {text:?}: {e}\n{OPS_HELP}", i + 1))?;
+        let op = parse_op(text)
+            .map_err(|e| format!("op {} {text:?}: {e}\n{}", i + 1, help_for(text)))?;
         ops.push(op);
     }
     if ops.iter().any(DesignOp::alone) && ops.len() > 1 {

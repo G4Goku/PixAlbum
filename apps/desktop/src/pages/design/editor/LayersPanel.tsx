@@ -5,12 +5,12 @@ import {
   Circle,
   Eye,
   EyeOff,
-  Flower2,
   Group,
   ImageIcon,
   Lock,
   LockOpen,
   Minus,
+  Sparkle,
   Square,
   Type,
 } from "lucide-react";
@@ -232,6 +232,6 @@ function LayerIcon({
   if (element.kind === "text") return <Type className={icon} aria-hidden="true" />;
   if (element.shape === "line") return <Minus className={icon} aria-hidden="true" />;
   if (element.shape === "ellipse") return <Circle className={icon} aria-hidden="true" />;
-  if (element.shape === "ornament") return <Flower2 className={icon} aria-hidden="true" />;
+  if (element.shape === "ornament") return <Sparkle className={icon} aria-hidden="true" />;
   return <Square className={icon} aria-hidden="true" />;
 }
