@@ -24,7 +24,7 @@ mod walk;
 /// Auto Build's pacing, blueprints and styles, and saved layouts, for the app and MCP.
 pub use album_layout::{
     Blueprint, Density, LayoutSpec, TITLE, blueprint, blueprints, for_event as blueprint_for_event,
-    styles_with_tokens,
+    new_cover, styles_with_tokens,
 };
 pub use analysis::{ANALYSIS_VERSION, Analysis, ChangeSink};
 pub use analysis_shoot::{BURST_GAP_MS, NO_TIME_NEIGHBOURS, judge_shoot};

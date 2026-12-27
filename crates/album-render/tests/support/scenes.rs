@@ -6,6 +6,8 @@
 mod scenes_adjust;
 #[path = "scenes_brush.rs"]
 mod scenes_brush;
+#[path = "scenes_cover.rs"]
+mod scenes_cover;
 #[path = "scenes_mask.rs"]
 mod scenes_mask;
 #[path = "scenes_ornament.rs"]
@@ -308,6 +310,7 @@ pub fn album() -> Album {
     let id = b.album.take_id();
     b.album.spreads.push(Spread::blank(id));
     scenes_ornament::ornaments(&mut b, 18);
+    scenes_cover::cover(&mut b);
 
     b.album.check().unwrap();
     b.album

@@ -50,6 +50,10 @@ pub enum Problem {
     /// The photo, as it prints, is clearly warmer, cooler, brighter or darker than the others on
     /// the spread: `by` is how far (b* or L*) from their median.
     Tone { shift: ToneShift, by: f64 },
+    /// Text on the spine runs over its edges, onto the joints.
+    SpineText,
+    /// A photo frame lies mostly on the cover's wrap, which folds round the board.
+    OnWrap,
     /// The album has fewer or more spreads than the print allows.
     SpreadCount {
         count: u32,
@@ -58,12 +62,14 @@ pub enum Problem {
     },
 }
 
-/// One thing preflight found. `spread` is an index (None for the whole album), `element` an
-/// element id (None for the spread's background).
+/// One thing preflight found. `spread` is an index (None for the whole album or the cover),
+/// `element` an element id (None for the spread's background).
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
 pub struct Issue {
     pub level: Level,
     pub spread: Option<u32>,
+    /// On the cover.
+    pub cover: bool,
     pub element: Option<u32>,
     pub photo: Option<u32>,
     pub problem: Problem,
@@ -73,8 +79,13 @@ impl Issue {
     /// One line for reports and Claude: where, then what.
     pub fn message(&self) -> String {
         let mut out = String::new();
-        if let Some(s) = self.spread {
-            let _ = write!(out, "Spread {}", s + 1);
+        let place = match (self.cover, self.spread) {
+            (true, _) => Some("Cover".to_owned()),
+            (false, Some(s)) => Some(format!("Spread {}", s + 1)),
+            (false, None) => None,
+        };
+        if let Some(place) = place {
+            out.push_str(&place);
             out.push_str(if self.element.is_none() && self.photo.is_some() {
                 ", background: "
             } else {
@@ -103,6 +114,11 @@ impl Issue {
             ),
             Problem::OutsideSafeArea => write!(out, "text reaches past the safe area"),
             Problem::InGutter => write!(out, "text is in the gutter"),
+            Problem::SpineText => write!(out, "text on the spine runs over its edges"),
+            Problem::OnWrap => write!(
+                out,
+                "the frame lies mostly on the wrap, which folds round the board"
+            ),
             Problem::Repeated { uses, first } => {
                 write!(
                     out,
@@ -138,6 +154,8 @@ impl Problem {
             Problem::Tone { shift, .. } => format!("{} than the spread", shift.word()),
             Problem::OutsideSafeArea => "text past safe area".into(),
             Problem::InGutter => "text in gutter".into(),
+            Problem::SpineText => "spine text too wide".into(),
+            Problem::OnWrap => "frame on the wrap".into(),
             Problem::Repeated { uses, first } => {
                 format!("used {uses} times, first s{:02}", first + 1)
             }
@@ -192,6 +210,7 @@ pub fn preflight(
         issues.push(Issue {
             level: Level::Warning,
             spread: None,
+            cover: false,
             element: None,
             photo: None,
             problem: Problem::SpreadCount { count, min, max },
@@ -217,6 +236,7 @@ pub fn preflight(
         let issue = |level, element, photo, problem| Issue {
             level,
             spread: Some(si),
+            cover: false,
             element,
             photo,
             problem,
@@ -323,7 +343,7 @@ fn print_uses(album: &Album) -> HashMap<u32, u32> {
 }
 
 /// The box around `rect` turned `rotation` degrees about its centre.
-fn bounds(rect: Rect, rotation: f64) -> Rect {
+pub(crate) fn bounds(rect: Rect, rotation: f64) -> Rect {
     let (sin, cos) = rotation.to_radians().sin_cos();
     let (w, h) = (
         rect.w * cos.abs() + rect.h * sin.abs(),

@@ -31,6 +31,61 @@ interface Manifest {
   pxPerMm: number;
   photos: Record<string, string>;
   goldens: string[];
+  /** The cover view (an album of one spread on the cover sheet) and its golden. */
+  cover: { album: string; golden: string };
+}
+
+interface Drawing {
+  ck: CanvasKit;
+  pxPerMm: number;
+  photos: Map<number, Image>;
+  fonts: FontSet;
+  looks: Map<string, LookImage>;
+}
+
+/** Draws spread `index` of `doc` and scores it against golden `name`; a failure line, if any. */
+function compare(d: Drawing, doc: Album, index: number, name: string, min: number) {
+  const { ck } = d;
+  const { w, h } = spreadPixels(doc.preset, d.pxPerMm);
+  const surface = ck.MakeSurface(w, h);
+  if (!surface) throw new Error("no CPU surface");
+  const canvas = surface.getCanvas();
+  canvas.clear(ck.WHITE);
+  drawSpread(ck, canvas, doc, index, d.pxPerMm, (id) => d.photos.get(id) ?? null, {
+    fonts: d.fonts,
+    looks: (id) => d.looks.get(id) ?? null,
+  });
+  surface.flush();
+  const drawn = surface.makeImageSnapshot();
+  const golden = decode(ck, fixture(name));
+  expect([golden.width(), golden.height()]).toEqual([w, h]);
+  const score = ssim(rgbaPixels(ck, drawn), rgbaPixels(ck, golden), w, h);
+  let failure: string | null = null;
+  if (score < min) {
+    const dir = join(tmpdir(), "pixalbum-parity");
+    mkdirSync(dir, { recursive: true });
+    const out = join(dir, name);
+    writeFileSync(out, drawn.encodeToBytes() ?? new Uint8Array());
+    failure = `${name}: SSIM ${score.toFixed(5)} < ${min} (CanvasKit image: ${out})`;
+  }
+  drawn.delete();
+  golden.delete();
+  surface.delete();
+  return { score, failure };
+}
+
+async function drawing(manifest: Manifest): Promise<Drawing> {
+  const ck = await canvasKit();
+  const photos = new Map<number, Image>();
+  for (const [id, file] of Object.entries(manifest.photos)) {
+    photos.set(Number(id), decode(ck, fixture(file)));
+  }
+  return { ck, pxPerMm: manifest.pxPerMm, photos, fonts: loadFonts(ck), looks: loadLooks(ck) };
+}
+
+function release(d: Drawing) {
+  d.fonts.delete();
+  for (const look of d.looks.values()) look.image.delete();
 }
 
 interface TextCase {
@@ -87,49 +142,33 @@ describe("parity with the export renderer", () => {
   });
 
   it("draws every parity spread like skia-safe", async () => {
-    const ck = await canvasKit();
     const manifest = JSON.parse(fixture("manifest.json").toString("utf8")) as Manifest;
     const doc = album();
-    const photos = new Map<number, Image>();
-    for (const [id, file] of Object.entries(manifest.photos)) {
-      photos.set(Number(id), decode(ck, fixture(file)));
-    }
-    const fonts = loadFonts(ck);
-    const looks = loadLooks(ck);
+    const d = await drawing(manifest);
     expect(manifest.goldens.length).toBe(doc.spreads.length);
     const scores: string[] = [];
     const failures: string[] = [];
     manifest.goldens.forEach((name, index) => {
-      const { w, h } = spreadPixels(doc.preset, manifest.pxPerMm);
-      const surface = ck.MakeSurface(w, h);
-      if (!surface) throw new Error("no CPU surface");
-      const canvas = surface.getCanvas();
-      canvas.clear(ck.WHITE);
-      drawSpread(ck, canvas, doc, index, manifest.pxPerMm, (id) => photos.get(id) ?? null, {
-        fonts,
-        looks: (id) => looks.get(id) ?? null,
-      });
-      surface.flush();
-      const drawn = surface.makeImageSnapshot();
-      const golden = decode(ck, fixture(name));
-      expect([golden.width(), golden.height()]).toEqual([w, h]);
-      const score = ssim(rgbaPixels(ck, drawn), rgbaPixels(ck, golden), w, h);
       const min = name.includes("-text-") ? MIN_TEXT_SSIM : MIN_SSIM;
+      const { score, failure } = compare(d, doc, index, name, min);
       scores.push(`${name} ${score.toFixed(5)}`);
-      if (score < min) {
-        const dir = join(tmpdir(), "pixalbum-parity");
-        mkdirSync(dir, { recursive: true });
-        const out = join(dir, name);
-        writeFileSync(out, drawn.encodeToBytes() ?? new Uint8Array());
-        failures.push(`${name}: SSIM ${score.toFixed(5)} < ${min} (CanvasKit image: ${out})`);
-      }
-      drawn.delete();
-      golden.delete();
-      surface.delete();
+      if (failure) failures.push(failure);
     });
-    fonts.delete();
-    for (const look of looks.values()) look.image.delete();
+    release(d);
     console.info(`parity SSIM\n  ${scores.join("\n  ")}`);
     expect(failures).toEqual([]);
+  });
+
+  it("draws the cover view like skia-safe", async () => {
+    const manifest = JSON.parse(fixture("manifest.json").toString("utf8")) as Manifest;
+    const view = JSON.parse(fixture(manifest.cover.album).toString("utf8")) as Album;
+    expect(view.spreads.length).toBe(1);
+    expect(view.preset.bleedMm).toBe(album().cover?.spec.wrapMm);
+    const d = await drawing(manifest);
+    // It has text, so text's limit.
+    const { score, failure } = compare(d, view, 0, manifest.cover.golden, MIN_TEXT_SSIM);
+    release(d);
+    console.info(`parity SSIM cover ${score.toFixed(5)}`);
+    expect(failure).toBeNull();
   });
 });

@@ -149,6 +149,7 @@ mod tests {
             naming: "{album}-{spread:02}".into(),
             zip: false,
             spreads: Vec::new(),
+            cover: true,
         };
         assert_eq!(describe(&s), "300 dpi, JPEG 95, sRGB");
         s.format = FileKind::Tiff {

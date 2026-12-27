@@ -39,6 +39,7 @@ const sheet = (bleedMm: number) =>
 const issue = (over: Partial<Issue>): Issue => ({
   level: "warning",
   spread: 2,
+  cover: false,
   element: 12,
   photo: 3,
   problem: { kind: "emptyFrame" },
@@ -159,6 +160,13 @@ describe("issues", () => {
     expect(issueWhere(missing)).toBe("Spread 3 background");
     expect(issueWhere(issue({}))).toBe("Spread 3");
     expect(issueWhere(count)).toBe("Album");
+    const spine = issue({ spread: null, cover: true, photo: null, problem: { kind: "spineText" } });
+    expect(issueWhere(spine)).toBe("Cover");
+    expect(issueWhere(issue({ spread: null, cover: true, element: null }))).toBe(
+      "Cover background",
+    );
+    expect(issueWhat(spine)).toContain("runs over its edges");
+    expect(issueWhat(issue({ cover: true, problem: { kind: "onWrap" } }))).toContain("wrap");
     expect(issueWhat(count)).toBe("The album has 40 spreads; this print takes 10 to 30.");
     expect(issueWhat(issue({ problem: { kind: "lowResolution", ppi: 151.6, dpi: 300 } }))).toBe(
       "The photo prints at 152 PPI, below 300 DPI.",

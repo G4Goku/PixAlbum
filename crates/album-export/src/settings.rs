@@ -60,6 +60,13 @@ pub struct ExportSettings {
     pub zip: bool,
     /// The ids of the spreads to export; empty for all.
     pub spreads: Vec<u32>,
+    /// Also export the cover, when the album has one.
+    #[serde(default = "yes")]
+    pub cover: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl ExportSettings {
@@ -85,6 +92,7 @@ impl ExportSettings {
             naming: p.naming.clone(),
             zip: false,
             spreads: Vec::new(),
+            cover: true,
         }
     }
 

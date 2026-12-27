@@ -6,7 +6,9 @@ mod adjust;
 mod atomic;
 mod catalog;
 mod check;
+mod cover;
 mod edit;
+mod edit_cover;
 mod edit_elements;
 mod edit_layout;
 mod element;
@@ -33,6 +35,10 @@ pub use adjust::{Adjust, MAX_AMOUNT, MAX_EXPOSURE};
 pub use atomic::write_atomic;
 pub use catalog::{
     AlbumCatalog, EventType, OTHER_EVENT, StyleFamily, catalog, event_name, events, styles,
+};
+pub use cover::{
+    COVER_PRESET, Cover, CoverBox, CoverSpec, MAX_SPINE_MM, MIN_SPINE_MM, Paper, Zone,
+    default_paper, paper, papers,
 };
 pub use edit::{Applied, Edit, apply};
 pub use edit_elements::MAX_ELEMENTS;

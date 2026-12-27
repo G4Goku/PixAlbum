@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-use album_doc::{Album, Element, Preset, Rect, Size};
+use album_doc::{Album, CoverBox, Element, Preset, Rect, Size, Zone, default_paper};
 
 use crate::Library;
 use crate::geometry::SlotRect;
@@ -218,6 +218,7 @@ pub fn reflow(
         recent.truncate(2);
     }
     out.next_id = next_id;
+    reflow_cover(&mut out, album);
     Reflowed {
         album: out,
         kept,
@@ -225,6 +226,41 @@ pub fn reflow(
         scaled,
         low_ppi,
     }
+}
+
+/// The cover laid out again on the copy's preset: each element keeps its place within its part
+/// (back, spine, front), sized by the smaller of the boards' and the height's change. The paper
+/// follows the binding when it was the old binding's own.
+fn reflow_cover(out: &mut Album, from: &Album) {
+    let Some(was) = from.cover_box() else { return };
+    let (page, spreads, binding) = (out.preset.page, out.spreads.len(), out.preset.binding);
+    let Some(cover) = out.cover.as_mut() else {
+        return;
+    };
+    if binding != from.preset.binding && cover.spec.paper == default_paper(from.preset.binding) {
+        cover.spec.paper = default_paper(binding).into();
+    }
+    let now = cover.spec.layout(page, spreads);
+    let k = (now.board / was.board).min(now.h / was.h);
+    let sized = Scale { x: k, y: k };
+    // Each part's left edge and width.
+    let part = |b: &CoverBox, zone: Zone| match zone {
+        Zone::Back => (0.0, b.board + b.joint),
+        Zone::Spine => (b.spine_x(), b.spine),
+        Zone::Front => (b.front_x() - b.joint, b.board + b.joint),
+    };
+    for e in &mut cover.spread.elements {
+        let r = rect_of(e);
+        let (cx, cy) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
+        let zone = was.zone(cx);
+        let ((x0, w0), (x1, w1)) = (part(&was, zone), part(&now, zone));
+        let to = (x1 + (cx - x0) * w1 / w0, cy * now.h / was.h);
+        sized.element(e);
+        let r = e.rect_mut();
+        r.x = to.0 - r.w / 2.0;
+        r.y = to.1 - r.h / 2.0;
+    }
+    cover.laid = now;
 }
 
 #[cfg(test)]

@@ -1,0 +1,9 @@
+{
+  "papers": [
+    { "id": "photo-thin", "name": "Thin photo paper", "mm": 0.25 },
+    { "id": "photo", "name": "Photo paper", "mm": 0.4 },
+    { "id": "layflat-thin", "name": "Thin lay-flat board", "mm": 0.8 },
+    { "id": "layflat", "name": "Lay-flat board", "mm": 1.2 },
+    { "id": "board-thick", "name": "Thick board", "mm": 1.8 }
+  ]
+}

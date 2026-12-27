@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::catalog::styles;
+use crate::cover::{Cover, CoverSpec};
+use crate::edit_cover as cover;
 use crate::edit_elements as elements;
 use crate::error::{DocError, Result};
 use crate::model::{Album, Background, Element, MAX_SPREADS, Spread};
@@ -92,6 +94,23 @@ pub enum Edit {
         template: Option<String>,
         elements: Vec<Element>,
     },
+    /// Gives the album a cover (it must have none) with this background and these elements, in
+    /// mm from the back board's top-left; they get new ids.
+    AddCover {
+        spec: CoverSpec,
+        background: Background,
+        elements: Vec<Element>,
+    },
+    /// Puts in or takes away the whole cover, ids and all (how adding and removing one redo and
+    /// undo).
+    SetCover {
+        cover: Option<Box<Cover>>,
+    },
+    RemoveCover,
+    /// Changes the lab's sizes: paper, spine, wrap, joint, overhang, boards.
+    SetCoverSpec {
+        spec: CoverSpec,
+    },
 }
 
 /// What applying an edit did.
@@ -105,8 +124,16 @@ pub struct Applied {
 }
 
 /// Applies `edit`. Returns `None` when it would change nothing; on an error the album is left
-/// as it was.
+/// as it was. A cover follows: when the spine changes, its back, spine and front move with it.
 pub fn apply(album: &mut Album, edit: &Edit) -> Result<Option<Applied>> {
+    let applied = apply_one(album, edit)?;
+    if applied.is_some() {
+        crate::cover::refit(album);
+    }
+    Ok(applied)
+}
+
+fn apply_one(album: &mut Album, edit: &Edit) -> Result<Option<Applied>> {
     match edit {
         Edit::Rename { name } => rename(album, name),
         Edit::AddSpreads { at, count } => {
@@ -146,6 +173,14 @@ pub fn apply(album: &mut Album, edit: &Edit) -> Result<Option<Applied>> {
             template,
             elements,
         } => crate::edit_layout::set_layout(album, *spread, template.clone(), elements),
+        Edit::AddCover {
+            spec,
+            background,
+            elements,
+        } => cover::add(album, spec, background, elements),
+        Edit::SetCover { cover: new } => cover::set(album, new.as_deref()),
+        Edit::RemoveCover => cover::remove(album),
+        Edit::SetCoverSpec { spec } => cover::set_spec(album, spec),
     }
 }
 
@@ -226,8 +261,7 @@ fn insert(album: &mut Album, at: u32, spreads: Vec<Spread>) -> Result<Option<App
         spread.background.check()?;
     }
     let mut used: HashSet<u32> = album
-        .spreads
-        .iter()
+        .all_spreads()
         .flat_map(|s| std::iter::once(s.id).chain(s.elements.iter().map(Element::id)))
         .collect();
     let new_ids = spreads
@@ -361,15 +395,19 @@ fn set_background(
     background: &Background,
 ) -> Result<Option<Applied>> {
     background.check()?;
-    let Some(i) = album.spread_index(spread) else {
+    let label = match album.spread_index(spread) {
+        Some(i) => format!("Changed the background of spread {}", i + 1),
+        None => "Changed the background of the cover".into(),
+    };
+    let Some(target) = album.spread_by_id_mut(spread) else {
         return invalid(format!("No spread with id {spread}."));
     };
-    if album.spreads[i].background == *background {
+    if target.background == *background {
         return Ok(None);
     }
-    let old = std::mem::replace(&mut album.spreads[i].background, background.clone());
+    let old = std::mem::replace(&mut target.background, background.clone());
     Ok(Some(Applied {
-        label: format!("Changed the background of spread {}", i + 1),
+        label,
         redo: vec![Edit::SetBackground {
             spread,
             background: background.clone(),

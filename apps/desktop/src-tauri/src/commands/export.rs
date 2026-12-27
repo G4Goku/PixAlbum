@@ -9,6 +9,7 @@ use std::thread;
 use album_catalog::{library_folders, photo_sources};
 use album_core::{Error, IpcError};
 use album_doc::{Album, Background, Element, now_ms};
+use album_export::cover::{cover_checks, on_cover};
 use album_export::folder::export_folder;
 use album_export::manifest::MANIFEST;
 use album_export::naming::safe;
@@ -104,6 +105,14 @@ pub(crate) fn issues(
     let looks = super::looks::looks_of(state);
     let mut all = preflight(album, settings.dpi, &facts, &looks);
     all.extend(tone_issues(state, album, &settings.spreads, &looks));
+    if settings.cover
+        && let Some(view) = album.cover_view()
+    {
+        let mut found = preflight(&view, settings.dpi, &facts, &looks);
+        found.extend(tone_issues(state, &view, &[], &looks));
+        all.extend(on_cover(found));
+        all.extend(cover_checks(album));
+    }
     // Stable, so each spread's own issues keep their order; album-wide ones stay first.
     all.sort_by_key(|i| i.spread.map_or(0, |s| s + 1));
     Ok((selected(all, album, &settings.spreads), sources))
@@ -288,7 +297,7 @@ fn photos_of(
     album: &Album,
 ) -> Result<(HashMap<u32, PhotoFacts>, CatalogSources), Error> {
     let mut ids: Vec<i64> = Vec::new();
-    for spread in &album.spreads {
+    for spread in album.all_spreads() {
         if let Background::Image { photo, .. } = &spread.background {
             ids.push(i64::from(photo.id));
         }

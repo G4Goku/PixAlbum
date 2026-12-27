@@ -216,6 +216,7 @@ pub fn consistency(album: &Album, tones: &Tones) -> Vec<Issue> {
         let order = |id: u32| spread.elements.iter().position(|e| e.id() == id);
         found.sort_by_key(|f| order(f.0));
         issues.extend(found.into_iter().map(|(element, photo, shift, by)| Issue {
+            cover: false,
             level: Level::Warning,
             spread: Some(si),
             element: Some(element),

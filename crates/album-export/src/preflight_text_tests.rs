@@ -7,6 +7,7 @@ fn messages_say_where_and_what() {
     let low = Issue {
         level: Level::Error,
         spread: Some(2),
+        cover: false,
         element: Some(12),
         photo: Some(3),
         problem: Problem::LowResolution {
@@ -21,6 +22,7 @@ fn messages_say_where_and_what() {
     let bg = Issue {
         level: Level::Error,
         spread: Some(0),
+        cover: false,
         element: None,
         photo: Some(4),
         problem: Problem::Missing,
@@ -32,6 +34,7 @@ fn messages_say_where_and_what() {
     let rep = Issue {
         level: Level::Warning,
         spread: Some(1),
+        cover: false,
         element: Some(20),
         photo: Some(1),
         problem: Problem::Repeated { uses: 3, first: 0 },
@@ -43,6 +46,7 @@ fn messages_say_where_and_what() {
     let count = Issue {
         level: Level::Warning,
         spread: None,
+        cover: false,
         element: None,
         photo: None,
         problem: Problem::SpreadCount {
@@ -62,6 +66,7 @@ fn issues_serialise_for_the_app() {
     let low = Issue {
         level: Level::Warning,
         spread: Some(0),
+        cover: false,
         element: Some(11),
         photo: Some(2),
         problem: Problem::LowResolution {
@@ -71,11 +76,12 @@ fn issues_serialise_for_the_app() {
     };
     assert_eq!(
         serde_json::to_value(&low).unwrap(),
-        serde_json::json!({"level": "warning", "spread": 0, "element": 11, "photo": 2, "problem": {"kind": "lowResolution", "ppi": 190.5, "dpi": 300}})
+        serde_json::json!({"level": "warning", "spread": 0, "cover": false, "element": 11, "photo": 2, "problem": {"kind": "lowResolution", "ppi": 190.5, "dpi": 300}})
     );
     let empty = Issue {
         level: Level::Warning,
         spread: Some(0),
+        cover: false,
         element: Some(10),
         photo: None,
         problem: Problem::EmptyFrame,
@@ -99,6 +105,7 @@ fn a_photo_out_of_tone_says_which_way() {
     let issue = Issue {
         level: Level::Warning,
         spread: Some(3),
+        cover: false,
         element: Some(5),
         photo: Some(14),
         problem: Problem::Tone {
@@ -162,4 +169,26 @@ fn only_the_spreads_exported_are_checked() {
     assert_eq!(wheres(&[]), vec![None, Some(0), Some(2)]);
     assert_eq!(wheres(&[2, 3]), vec![None, Some(2)]);
     assert_eq!(wheres(&[2]), vec![None]);
+}
+
+#[test]
+fn cover_issues_say_cover() {
+    let issue = Issue {
+        level: Level::Warning,
+        spread: None,
+        cover: true,
+        element: Some(4),
+        photo: None,
+        problem: Problem::SpineText,
+    };
+    assert_eq!(
+        issue.message(),
+        "Cover: text on the spine runs over its edges"
+    );
+    let wrap = Issue {
+        photo: Some(7),
+        problem: Problem::OnWrap,
+        ..issue
+    };
+    assert_eq!(wrap.problem.brief(), "frame on the wrap");
 }

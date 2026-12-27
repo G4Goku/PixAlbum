@@ -1,4 +1,8 @@
 {
+  "cover": {
+    "album": "cover.json",
+    "golden": "cover.png"
+  },
   "goldens": [
     "spread-01-shapes.png",
     "spread-02-gradient.png",

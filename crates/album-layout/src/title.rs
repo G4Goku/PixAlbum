@@ -85,7 +85,14 @@ pub fn title_elements(
     out
 }
 
-fn text_box(id: u32, rect: Rect, text: &str, font: &str, size_mm: f64, tokens: &Tokens) -> TextBox {
+pub(crate) fn text_box(
+    id: u32,
+    rect: Rect,
+    text: &str,
+    font: &str,
+    size_mm: f64,
+    tokens: &Tokens,
+) -> TextBox {
     let size_pt = (size_mm * PT_PER_MM * 10.0).round() / 10.0;
     let mut t = TextBox::new(id, rect, text, font, size_pt);
     t.align = TextAlign::Center;

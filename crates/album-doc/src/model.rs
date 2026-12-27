@@ -10,6 +10,7 @@ use std::collections::HashSet;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::cover::Cover;
 pub use crate::element::{
     Crop, Element, PhotoFrame, PhotoRef, Rect, Shadow, Shape, ShapeKind, Stroke, TextAlign, TextBox,
 };
@@ -37,6 +38,9 @@ pub struct Album {
     /// A full copy, so editing or deleting a preset never moves a designed album.
     pub preset: Preset,
     pub spreads: Vec<Spread>,
+    /// The photo-wrap cover, if the album has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover: Option<Cover>,
     /// The id the next spread or element gets.
     pub next_id: u32,
     /// Counts changes; the saved undo history records the revision it belongs to.
@@ -191,6 +195,7 @@ impl Album {
             preset: spec.preset,
             next_id: spec.spreads + 1,
             spreads,
+            cover: None,
             revision: 0,
             created_ms: now_ms,
             modified_ms: now_ms,
@@ -218,10 +223,12 @@ impl Album {
                 self.spreads.len()
             )));
         }
+        if let Some(cover) = &self.cover {
+            cover.spec.check().map_err(DocError::damaged)?;
+        }
         let mut seen = HashSet::new();
         let ids = self
-            .spreads
-            .iter()
+            .all_spreads()
             .flat_map(|s| std::iter::once(s.id).chain(s.elements.iter().map(Element::id)));
         for id in ids {
             if id == 0 || id >= self.next_id || !seen.insert(id) {

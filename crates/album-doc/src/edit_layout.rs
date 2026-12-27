@@ -16,6 +16,11 @@ pub fn set_layout(
     template: Option<String>,
     elements: &[Element],
 ) -> Result<Option<Applied>> {
+    if album.is_cover(spread) {
+        return Err(DocError::Invalid(
+            "Layouts are for spreads, not the cover.".into(),
+        ));
+    }
     let Some(i) = album.spread_index(spread) else {
         return Err(DocError::Invalid(format!("No spread with id {spread}.")));
     };
@@ -41,6 +46,10 @@ pub fn set_layout(
             std::iter::once(s.id).chain(s.elements.iter().filter(move |_| !own).map(Element::id))
         })
         .collect();
+    if let Some(cover) = &album.cover {
+        used.insert(cover.spread.id);
+        used.extend(cover.spread.elements.iter().map(Element::id));
+    }
     let mut highest = 0;
     for e in elements {
         e.check()?;

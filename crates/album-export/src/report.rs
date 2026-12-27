@@ -9,6 +9,7 @@ use album_doc::Album;
 use serde::Serialize;
 
 use crate::Error;
+use crate::cover::spread_number;
 use crate::encode::TiffCompression;
 use crate::manifest::FileEntry;
 use crate::profiles::Intent;
@@ -46,7 +47,7 @@ struct Report<'a> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ReportFile<'a> {
-    /// 1-based, as in the editor.
+    /// 1-based, as in the editor; 0 is the cover.
     spread: usize,
     #[serde(flatten)]
     file: &'a FileEntry,
@@ -74,7 +75,7 @@ pub fn write_report(
         .photos
         .iter()
         .map(|(i, p)| ReportPhoto {
-            spread: i + 1,
+            spread: spread_number(*i),
             frame: p.frame,
             photo: p.photo,
             ppi: p.ppi.round(),
@@ -91,7 +92,7 @@ pub fn write_report(
             .files
             .iter()
             .map(|(i, f)| ReportFile {
-                spread: i + 1,
+                spread: spread_number(*i),
                 file: f,
             })
             .collect(),
@@ -168,10 +169,14 @@ fn text(r: &Report) -> String {
         let place = p
             .frame
             .map_or_else(|| "background".to_owned(), |f| format!("frame {f}"));
+        let spread = match p.spread {
+            0 => "Cover".to_owned(),
+            n => format!("Spread {n}"),
+        };
         let _ = writeln!(
             out,
-            "  Spread {}, {place}, photo {}: {} PPI\r",
-            p.spread, p.photo, p.ppi
+            "  {spread}, {place}, photo {}: {} PPI\r",
+            p.photo, p.ppi
         );
     }
     if r.photos.is_empty() {

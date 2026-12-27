@@ -4,7 +4,7 @@
 
 use album_catalog::fingerprints;
 use album_core::{Error, IpcError};
-use album_doc::{Album, AlbumStore, AlbumSummary, Edit, NewAlbum, now_ms};
+use album_doc::{Album, AlbumStore, AlbumSummary, CoverBox, Edit, NewAlbum, Preset, now_ms};
 use serde::Serialize;
 use specta::Type;
 use tauri::State;
@@ -25,6 +25,39 @@ pub struct AlbumView {
     pub message: Option<String>,
     /// Something the user should know about the album, such as a recovery from a version.
     pub notice: Option<String>,
+    /// The cover's sheet and parts, when the album has a cover.
+    pub cover: Option<CoverView>,
+}
+
+/// What the editor needs to draw the cover: the cover view's preset (trim = the visible cover,
+/// bleed = the wrap), where the parts are, and the spine the paper gives.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CoverView {
+    pub preset: Preset,
+    pub parts: CoverBox,
+    pub estimate_mm: f64,
+}
+
+fn cover_view(album: &Album) -> Option<CoverView> {
+    let view = album.cover_view()?;
+    let cover = album.cover.as_ref()?;
+    Some(CoverView {
+        preset: view.preset,
+        parts: album.cover_box()?,
+        estimate_mm: cover.spec.estimate(album.spreads.len()),
+    })
+}
+
+/// Gives the open album a cover: its background, and its name on the front and the spine in
+/// the style's title font. One undo step.
+#[tauri::command]
+pub async fn album_add_cover(state: State<'_, AppState>) -> Result<AlbumView, IpcError> {
+    Ok(with_album(&state, |open| {
+        let edit = album_library::new_cover(open.session.album());
+        let message = open.session.edit(&[edit], None, now_ms())?;
+        Ok(changed(&state, open, message))
+    })?)
 }
 
 /// The project's albums, last changed first.
@@ -200,6 +233,7 @@ pub(crate) fn changed(state: &AppState, open: &OpenAlbum, message: Option<String
 pub(crate) fn view(open: &OpenAlbum, message: Option<String>, notice: Option<String>) -> AlbumView {
     let session = &open.session;
     AlbumView {
+        cover: cover_view(session.album()),
         album: session.album().clone(),
         undo: session.undo_label().map(str::to_owned),
         redo: session.redo_label().map(str::to_owned),

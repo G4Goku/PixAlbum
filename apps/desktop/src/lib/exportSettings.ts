@@ -180,8 +180,11 @@ export function groupIssues(issues: readonly Issue[]) {
   };
 }
 
-/** Where an issue is: "Spread 3", "Spread 3 background" or "Album". */
+/** Where an issue is: "Spread 3", "Spread 3 background", "Cover" or "Album". */
 export function issueWhere(issue: Issue): string {
+  if (issue.cover) {
+    return issue.element === null && issue.photo !== null ? "Cover background" : "Cover";
+  }
   if (issue.spread === null) return "Album";
   const where = `Spread ${issue.spread + 1}`;
   return issue.element === null && issue.photo !== null ? `${where} background` : where;
@@ -217,6 +220,10 @@ export function issueWhat(issue: Issue): string {
       return "Text reaches past the safe area, where trimming can cut it.";
     case "inGutter":
       return "Text sits in the gutter, where the fold hides it.";
+    case "spineText":
+      return "Text on the spine runs over its edges, onto the hinges. Make it smaller.";
+    case "onWrap":
+      return "The frame lies mostly on the wrap, which folds round the board. Move it onto the cover.";
     case "repeated":
       return `The photo is printed ${p.uses} times; it is first on spread ${p.first + 1}.`;
     case "spreadCount": {

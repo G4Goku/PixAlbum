@@ -4,6 +4,7 @@
 mod blueprint;
 mod build;
 mod chapters;
+mod cover;
 mod crop;
 mod free;
 mod geometry;
@@ -30,6 +31,7 @@ pub use chapters::{
     ChapterPlan, Chapters, MIN_BREAK_MS, MIN_CHAPTER, auto_spreads, share_spreads, spaced,
     time_order,
 };
+pub use cover::{SPINE_TITLE_MM, new_cover};
 pub use crop::{Area, CropChoice, Keep, Region, judge, placement, smart_crop};
 pub use free::{Side, free_space};
 pub use geometry::{SlotRect, place, place_page, signature, usable};

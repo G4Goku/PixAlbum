@@ -15,11 +15,20 @@ fn invalid<T>(message: impl Into<String>) -> Result<T> {
     Err(DocError::Invalid(message.into()))
 }
 
-fn spread_at(album: &Album, spread: u32) -> Result<usize> {
-    match album.spread_index(spread) {
-        Some(i) => Ok(i),
+/// Checks the spread (or the cover's) is there.
+fn spread_at(album: &Album, spread: u32) -> Result<()> {
+    match album.spread_by_id(spread) {
+        Some(_) => Ok(()),
         None => invalid(format!("No spread with id {spread}.")),
     }
+}
+
+/// The elements of a spread `spread_at` found.
+fn stack(album: &mut Album, spread: u32) -> &mut Vec<Element> {
+    &mut album
+        .spread_by_id_mut(spread)
+        .expect("checked by spread_at")
+        .elements
 }
 
 /// "a photo frame" for one element, "3 elements" for more.
@@ -40,14 +49,14 @@ fn the_things(elements: &[&Element]) -> String {
 
 /// Adds the elements on top of the spread's others, with new ids.
 pub fn add(album: &mut Album, spread: u32, elements: &[Element]) -> Result<Option<Applied>> {
-    let i = spread_at(album, spread)?;
+    spread_at(album, spread)?;
     if elements.is_empty() {
         return Ok(None);
     }
     for e in elements {
         e.check()?;
     }
-    if album.spreads[i].elements.len() + elements.len() > MAX_ELEMENTS {
+    if stack(album, spread).len() + elements.len() > MAX_ELEMENTS {
         return invalid(format!("A spread holds at most {MAX_ELEMENTS} elements."));
     }
     let fresh: Vec<Element> = elements
@@ -59,7 +68,7 @@ pub fn add(album: &mut Album, spread: u32, elements: &[Element]) -> Result<Optio
         })
         .collect();
     let label = format!("Added {}", things(&elements.iter().collect::<Vec<_>>()));
-    let at = album.spreads[i].elements.len() as u32;
+    let at = stack(album, spread).len() as u32;
     insert(album, spread, at, fresh).map(|a| a.map(|a| Applied { label, ..a }))
 }
 
@@ -70,16 +79,15 @@ pub fn insert(
     at: u32,
     elements: Vec<Element>,
 ) -> Result<Option<Applied>> {
-    let i = spread_at(album, spread)?;
+    spread_at(album, spread)?;
     if elements.is_empty() {
         return Ok(None);
     }
-    if album.spreads[i].elements.len() + elements.len() > MAX_ELEMENTS {
+    if stack(album, spread).len() + elements.len() > MAX_ELEMENTS {
         return invalid(format!("A spread holds at most {MAX_ELEMENTS} elements."));
     }
     let mut used: HashSet<u32> = album
-        .spreads
-        .iter()
+        .all_spreads()
         .flat_map(|s| std::iter::once(s.id).chain(s.elements.iter().map(Element::id)))
         .collect();
     let mut highest = 0;
@@ -92,7 +100,7 @@ pub fn insert(
         highest = highest.max(id);
     }
     album.next_id = album.next_id.max(highest + 1);
-    let stack = &mut album.spreads[i].elements;
+    let stack = stack(album, spread);
     let at = (at as usize).min(stack.len());
     let ids: Vec<u32> = elements.iter().map(Element::id).collect();
     let label = format!("Inserted {}", things(&elements.iter().collect::<Vec<_>>()));
@@ -129,8 +137,8 @@ fn positions(stack: &[Element], ids: &[u32]) -> Result<Vec<usize>> {
 }
 
 pub fn remove(album: &mut Album, spread: u32, ids: &[u32]) -> Result<Option<Applied>> {
-    let i = spread_at(album, spread)?;
-    let stack = &mut album.spreads[i].elements;
+    spread_at(album, spread)?;
+    let stack = stack(album, spread);
     let at = positions(stack, ids)?;
     let label = format!(
         "Deleted {}",
@@ -159,12 +167,12 @@ pub fn remove(album: &mut Album, spread: u32, ids: &[u32]) -> Result<Option<Appl
 
 /// Replaces elements by id, keeping their place in the stack.
 pub fn update(album: &mut Album, spread: u32, elements: &[Element]) -> Result<Option<Applied>> {
-    let i = spread_at(album, spread)?;
+    spread_at(album, spread)?;
     let ids: Vec<u32> = elements.iter().map(Element::id).collect();
     if ids.iter().collect::<HashSet<_>>().len() != ids.len() {
         return invalid("Each element can be changed once per edit.");
     }
-    let stack = &mut album.spreads[i].elements;
+    let stack = stack(album, spread);
     let at = positions(stack, &ids)?;
     for e in elements {
         e.check()?;
@@ -204,8 +212,8 @@ pub fn update(album: &mut Album, spread: u32, elements: &[Element]) -> Result<Op
 
 /// Puts the spread's elements in this stacking order, bottom first.
 pub fn arrange(album: &mut Album, spread: u32, order: &[u32]) -> Result<Option<Applied>> {
-    let i = spread_at(album, spread)?;
-    let stack = &mut album.spreads[i].elements;
+    spread_at(album, spread)?;
+    let stack = stack(album, spread);
     let old: Vec<u32> = stack.iter().map(Element::id).collect();
     let same_set = order.len() == old.len()
         && order.iter().copied().collect::<HashSet<_>>() == old.iter().copied().collect();

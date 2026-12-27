@@ -122,6 +122,20 @@ fn srgb_exports_match_their_goldens() {
 }
 
 #[test]
+fn the_cover_exports_at_its_sheet_size_like_its_golden() {
+    let (album, fonts) = (album(), fonts());
+    let view = album.cover_view().unwrap();
+    let srgb = RgbSpace::Srgb.profile();
+    let cover = export(&view, 0, &srgb, false, &fonts);
+    let sheet = view.preset.spread_with_bleed();
+    assert_eq!(
+        cover[0].width,
+        (sheet.w * f64::from(PX_PER_MM)).round() as u32
+    );
+    check("export-cover.png", &round_trip(&cover[0], srgb.icc()));
+}
+
+#[test]
 fn an_adobe_rgb_export_matches_its_golden() {
     let (album, fonts) = (album(), fonts());
     let adobe = RgbSpace::AdobeRgb.profile();

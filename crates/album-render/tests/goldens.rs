@@ -202,6 +202,7 @@ fn write_fixtures() {
             make_photo(400, 600, ["#5B3E7A", "#F28C6D"], (120.0, 200.0, 70.0)),
         ),
         ("album.json", album_to_json(&scenes::album())),
+        ("cover.json", album_to_json(&cover_view())),
         (
             "crop-cases.json",
             serde_json::to_vec_pretty(&crop_cases()).unwrap(),
@@ -216,6 +217,7 @@ fn write_fixtures() {
                 "pxPerMm": PX_PER_MM,
                 "photos": { "1": "photo-1.png", "2": "photo-2.png" },
                 "goldens": (0..scenes::NAMES.len()).map(golden_name).collect::<Vec<_>>(),
+                "cover": { "album": "cover.json", "golden": COVER_GOLDEN },
             }))
             .unwrap(),
         ),
@@ -233,6 +235,12 @@ fn the_committed_album_matches_the_scenes() {
         album_from_json(&committed).unwrap(),
         scenes::album(),
         "the scenes changed: run with UPDATE_GOLDENS=1 and review the new goldens"
+    );
+    let cover = std::fs::read(dir().join("cover.json")).expect("fixtures/render/cover.json");
+    assert_eq!(
+        album_from_json(&cover).unwrap(),
+        cover_view(),
+        "the cover changed: run with UPDATE_GOLDENS=1 and review cover.png"
     );
 }
 
@@ -281,15 +289,29 @@ fn text_cases_match_the_layout_code() {
     }
 }
 
+/// The parity album's cover as both renderers draw it.
+fn cover_view() -> album_doc::Album {
+    scenes::album()
+        .cover_view()
+        .expect("the parity album has a cover")
+}
+
+const COVER_GOLDEN: &str = "cover.png";
+
 #[test]
 fn skia_matches_the_goldens() {
     refresh();
     let album = scenes::album();
+    let cover = cover_view();
     let photos = photos();
     let fonts = fonts();
-    for index in 0..album.spreads.len() {
-        let image = render_spread(&album, index, PX_PER_MM, &photos, &fonts).unwrap();
-        let path = dir().join(golden_name(index));
+    let mut drawn: Vec<(&album_doc::Album, usize, String)> = (0..album.spreads.len())
+        .map(|i| (&album, i, golden_name(i)))
+        .collect();
+    drawn.push((&cover, 0, COVER_GOLDEN.into()));
+    for (album, index, name) in drawn {
+        let image = render_spread(album, index, PX_PER_MM, &photos, &fonts).unwrap();
+        let path = dir().join(name);
         if updating() {
             std::fs::write(&path, encode_png(&image).unwrap()).unwrap();
         }

@@ -23,7 +23,19 @@ impl Edit {
                 for spread in &mut album.spreads {
                     in_spread(spread, &mut out);
                 }
+                if let Some(cover) = &mut album.cover {
+                    in_spread(&mut cover.spread, &mut out);
+                }
             }
+            Edit::AddCover {
+                background,
+                elements,
+                ..
+            } => {
+                in_background(background, &mut out);
+                in_elements(elements, &mut out);
+            }
+            Edit::SetCover { cover: Some(cover) } => in_spread(&mut cover.spread, &mut out),
             _ => {}
         }
         out

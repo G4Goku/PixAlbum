@@ -108,6 +108,11 @@ export const commands = {
 	albumClose: (options?: InvokeOptions) => __TAURI_INVOKE<null>("album_close", undefined, options),
 	/** Applies `edits` as one undoable step, named `label` or after the first edit. */
 	albumEdit: (edits: Edit_Deserialize[], label: string | null, options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_edit", { edits, label }, options),
+	/**
+	 * Gives the open album a cover: its background, and its name on the front and the spine in
+	 * the style's title font. One undo step.
+	 */
+	albumAddCover: (options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_add_cover", undefined, options),
 	albumUndo: (options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_undo", undefined, options),
 	albumRedo: (options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_redo", undefined, options),
 	/** Deletes an album. A last version stays in the project, so it can be recovered. */
@@ -150,12 +155,12 @@ export const commands = {
 	albumBuildPreview: (choice: BuildChoice_Deserialize, spec: NewAlbum_Deserialize | null, options?: InvokeOptions) => __TAURI_INVOKE<BuildPreview_Serialize>("album_build_preview", { choice, spec }, options),
 	/** Lays the open album out from the chosen photos, replacing its spreads, as one step to undo. */
 	albumBuild: (choice: BuildChoice_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("album_build", { choice }, options),
-	exportSetup: (album: string, options?: InvokeOptions) => __TAURI_INVOKE<ExportSetup>("export_setup", { album }, options),
-	exportSettingsSave: (album: string, settings: ExportSettings, options?: InvokeOptions) => __TAURI_INVOKE<null>("export_settings_save", { album, settings }, options),
+	exportSetup: (album: string, options?: InvokeOptions) => __TAURI_INVOKE<ExportSetup_Serialize>("export_setup", { album }, options),
+	exportSettingsSave: (album: string, settings: ExportSettings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("export_settings_save", { album, settings }, options),
 	/** What would print wrong with these settings: errors stop an export, warnings do not. */
-	exportPreflight: (album: string, settings: ExportSettings, options?: InvokeOptions) => __TAURI_INVOKE<Issue_Serialize[]>("export_preflight", { album, settings }, options),
+	exportPreflight: (album: string, settings: ExportSettings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<Issue_Serialize[]>("export_preflight", { album, settings }, options),
 	/** Saves the settings and starts the export job. `folder` overrides the default folder. */
-	exportStart: (album: string, settings: ExportSettings, folder: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ExportStarted>("export_start", { album, settings, folder }, options),
+	exportStart: (album: string, settings: ExportSettings_Deserialize, folder: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ExportStarted>("export_start", { album, settings, folder }, options),
 	/** Shows an export folder in the file manager. */
 	exportOpenFolder: (folder: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("export_open_folder", { folder }, options),
 };
@@ -355,6 +360,8 @@ export type AlbumView_Deserialize = {
 	message?: string | null,
 	/**  Something the user should know about the album, such as a recovery from a version. */
 	notice?: string | null,
+	/**  The cover's sheet and parts, when the album has a cover. */
+	cover?: CoverView_Deserialize | null,
 };
 
 /**  The open album and what Undo and Redo would do next. */
@@ -371,6 +378,8 @@ export type AlbumView_Serialize = {
 	message: string | null,
 	/**  Something the user should know about the album, such as a recovery from a version. */
 	notice: string | null,
+	/**  The cover's sheet and parts, when the album has a cover. */
+	cover: CoverView_Serialize | null,
 };
 
 export type Album_Deserialize = {
@@ -384,6 +393,8 @@ export type Album_Deserialize = {
 	/**  A full copy, so editing or deleting a preset never moves a designed album. */
 	preset: Preset_Deserialize,
 	spreads: Spread_Deserialize[],
+	/**  The photo-wrap cover, if the album has one. */
+	cover?: Cover_Deserialize | null,
 	/**  The id the next spread or element gets. */
 	nextId: number,
 	/**  Counts changes; the saved undo history records the revision it belongs to. */
@@ -403,6 +414,8 @@ export type Album_Serialize = {
 	/**  A full copy, so editing or deleting a preset never moves a designed album. */
 	preset: Preset_Serialize,
 	spreads: Spread_Serialize[],
+	/**  The photo-wrap cover, if the album has one. */
+	cover?: Cover_Serialize,
 	/**  The id the next spread or element gets. */
 	nextId: number,
 	/**  Counts changes; the saved undo history records the revision it belongs to. */
@@ -597,6 +610,97 @@ export type CameraInfo_Serialize = {
 
 export type ColorSpace = "srgb" | "adobeRgb";
 
+/**  The album's cover: its design and the lab's sizes. */
+export type Cover = Cover_Serialize | Cover_Deserialize;
+
+/**  Where the cover's parts are, in mm from the back board's left edge (the trim, inside the wrap). */
+export type CoverBox = {
+	/**  Each board's width. */
+	board: number | null,
+	joint: number | null,
+	spine: number | null,
+	h: number | null,
+};
+
+/**  The lab's sizes for the cover. */
+export type CoverSpec = CoverSpec_Serialize | CoverSpec_Deserialize;
+
+/**  The lab's sizes for the cover. */
+export type CoverSpec_Deserialize = {
+	/**  A paper id from `papers()`. */
+	paper: string,
+	/**  The lab's spine width; `None` works it out from the spreads and the paper. */
+	spineMm?: number | null,
+	/**  Printed past the boards' edges, to fold round them. */
+	wrapMm: number | null,
+	/**  The hinge between the spine and each board. */
+	jointMm: number | null,
+	/**  How far the boards stand out past the pages, at the head, tail and fore-edge. */
+	overhangMm: number | null,
+	/**  Added to the spine for the two boards. */
+	boardsMm: number | null,
+};
+
+/**  The lab's sizes for the cover. */
+export type CoverSpec_Serialize = {
+	/**  A paper id from `papers()`. */
+	paper: string,
+	/**  The lab's spine width; `None` works it out from the spreads and the paper. */
+	spineMm?: number | null,
+	/**  Printed past the boards' edges, to fold round them. */
+	wrapMm: number | null,
+	/**  The hinge between the spine and each board. */
+	jointMm: number | null,
+	/**  How far the boards stand out past the pages, at the head, tail and fore-edge. */
+	overhangMm: number | null,
+	/**  Added to the spine for the two boards. */
+	boardsMm: number | null,
+};
+
+/**
+ *  What the editor needs to draw the cover: the cover view's preset (trim = the visible cover,
+ *  bleed = the wrap), where the parts are, and the spine the paper gives.
+ */
+export type CoverView = CoverView_Serialize | CoverView_Deserialize;
+
+/**
+ *  What the editor needs to draw the cover: the cover view's preset (trim = the visible cover,
+ *  bleed = the wrap), where the parts are, and the spine the paper gives.
+ */
+export type CoverView_Deserialize = {
+	preset: Preset_Deserialize,
+	parts: CoverBox,
+	estimateMm: number | null,
+};
+
+/**
+ *  What the editor needs to draw the cover: the cover view's preset (trim = the visible cover,
+ *  bleed = the wrap), where the parts are, and the spine the paper gives.
+ */
+export type CoverView_Serialize = {
+	preset: Preset_Serialize,
+	parts: CoverBox,
+	estimateMm: number | null,
+};
+
+/**  The album's cover: its design and the lab's sizes. */
+export type Cover_Deserialize = {
+	/**  Background and elements, in mm from the back board's top-left corner. */
+	spread: Spread_Deserialize,
+	spec: CoverSpec_Deserialize,
+	/**  The parts the elements are placed for; `refit` moves them when the cover changes. */
+	laid: CoverBox,
+};
+
+/**  The album's cover: its design and the lab's sizes. */
+export type Cover_Serialize = {
+	/**  Background and elements, in mm from the back board's top-left corner. */
+	spread: Spread_Serialize,
+	spec: CoverSpec_Serialize,
+	/**  The parts the elements are placed for; `refit` moves them when the cover changes. */
+	laid: CoverBox,
+};
+
 /**
  *  Which part of the upright photo shows: the centre (0–1 across and down) and the zoom
  *  (1 = just fills the frame; below 1 the whole photo fits, with empty bands).
@@ -637,7 +741,19 @@ export type Edit_Deserialize = { op: "rename"; name: string } |
  *  Puts these elements (bottom first) in place of the spread's and records the layout they
  *  came from. Id 0 gets a new id; other ids must be the spread's own or unused.
  */
-{ op: "setLayout"; spread: number; template?: string | null; elements: Element_Deserialize[] };
+{ op: "setLayout"; spread: number; template?: string | null; elements: Element_Deserialize[] } | 
+/**
+ *  Gives the album a cover (it must have none) with this background and these elements, in
+ *  mm from the back board's top-left; they get new ids.
+ */
+{ op: "addCover"; spec: CoverSpec_Deserialize; background: Background; elements: Element_Deserialize[] } | 
+/**
+ *  Puts in or takes away the whole cover, ids and all (how adding and removing one redo and
+ *  undo).
+ */
+{ op: "setCover"; cover?: Cover_Deserialize | null } | { op: "removeCover" } | 
+/**  Changes the lab's sizes: paper, spine, wrap, joint, overhang, boards. */
+{ op: "setCoverSpec"; spec: CoverSpec_Deserialize };
 
 export type Edit_Serialize = { op: "rename"; name: string } | 
 /**  Adds `count` blank spreads before position `at` (0-based; past the end appends). */
@@ -667,7 +783,19 @@ export type Edit_Serialize = { op: "rename"; name: string } |
  *  Puts these elements (bottom first) in place of the spread's and records the layout they
  *  came from. Id 0 gets a new id; other ids must be the spread's own or unused.
  */
-{ op: "setLayout"; spread: number; template: string | null; elements: Element_Serialize[] };
+{ op: "setLayout"; spread: number; template: string | null; elements: Element_Serialize[] } | 
+/**
+ *  Gives the album a cover (it must have none) with this background and these elements, in
+ *  mm from the back board's top-left; they get new ids.
+ */
+{ op: "addCover"; spec: CoverSpec_Serialize; background: Background; elements: Element_Serialize[] } | 
+/**
+ *  Puts in or takes away the whole cover, ids and all (how adding and removing one redo and
+ *  undo).
+ */
+{ op: "setCover"; cover: Cover_Serialize | null } | { op: "removeCover" } | 
+/**  Changes the lab's sizes: paper, spine, wrap, joint, overhang, boards. */
+{ op: "setCoverSpec"; spec: CoverSpec_Serialize };
 
 export type Element = Element_Serialize | Element_Deserialize;
 
@@ -700,7 +828,9 @@ export type EventType = {
 	name: string,
 };
 
-export type ExportSettings = {
+export type ExportSettings = ExportSettings_Serialize | ExportSettings_Deserialize;
+
+export type ExportSettings_Deserialize = {
 	format: FileKind,
 	profile: ProfileChoice,
 	intent: Intent,
@@ -712,11 +842,39 @@ export type ExportSettings = {
 	zip: boolean,
 	/**  The ids of the spreads to export; empty for all. */
 	spreads: number[],
+	/**  Also export the cover, when the album has one. */
+	cover?: boolean,
+};
+
+export type ExportSettings_Serialize = {
+	format: FileKind,
+	profile: ProfileChoice,
+	intent: Intent,
+	dpi: number,
+	split: Split,
+	/**  File names: `{album}`, `{spread}`, `{page}` with an optional width (`{spread:02}`). */
+	naming: string,
+	/**  Also put every file in one zip. */
+	zip: boolean,
+	/**  The ids of the spreads to export; empty for all. */
+	spreads: number[],
+	/**  Also export the cover, when the album has one. */
+	cover: boolean,
 };
 
 /**  An album's export settings and where its files go by default. */
-export type ExportSetup = {
-	settings: ExportSettings,
+export type ExportSetup = ExportSetup_Serialize | ExportSetup_Deserialize;
+
+/**  An album's export settings and where its files go by default. */
+export type ExportSetup_Deserialize = {
+	settings: ExportSettings_Deserialize,
+	/**  `<home>\PixAlbum Exports\<project>\<album>`; a folder holding other files gets " (2)". */
+	folder: string,
+};
+
+/**  An album's export settings and where its files go by default. */
+export type ExportSetup_Serialize = {
+	settings: ExportSettings_Serialize,
 	/**  `<home>\PixAlbum Exports\<project>\<album>`; a folder holding other files gets " (2)". */
 	folder: string,
 };
@@ -783,30 +941,34 @@ export type IpcError = {
 };
 
 /**
- *  One thing preflight found. `spread` is an index (None for the whole album), `element` an
- *  element id (None for the spread's background).
+ *  One thing preflight found. `spread` is an index (None for the whole album or the cover),
+ *  `element` an element id (None for the spread's background).
  */
 export type Issue = Issue_Serialize | Issue_Deserialize;
 
 /**
- *  One thing preflight found. `spread` is an index (None for the whole album), `element` an
- *  element id (None for the spread's background).
+ *  One thing preflight found. `spread` is an index (None for the whole album or the cover),
+ *  `element` an element id (None for the spread's background).
  */
 export type Issue_Deserialize = {
 	level: Level,
 	spread?: number | null,
+	/**  On the cover. */
+	cover: boolean,
 	element?: number | null,
 	photo?: number | null,
 	problem: Problem_Deserialize,
 };
 
 /**
- *  One thing preflight found. `spread` is an index (None for the whole album), `element` an
- *  element id (None for the spread's background).
+ *  One thing preflight found. `spread` is an index (None for the whole album or the cover),
+ *  `element` an element id (None for the spread's background).
  */
 export type Issue_Serialize = {
 	level: Level,
 	spread: number | null,
+	/**  On the cover. */
+	cover: boolean,
 	element: number | null,
 	photo: number | null,
 	problem: Problem_Serialize,
@@ -1328,6 +1490,10 @@ export type Problem_Deserialize =
  *  the spread: `by` is how far (b* or L*) from their median.
  */
 { kind: "tone"; shift: ToneShift; by: number | null } | 
+/**  Text on the spine runs over its edges, onto the joints. */
+{ kind: "spineText" } | 
+/**  A photo frame lies mostly on the cover's wrap, which folds round the board. */
+{ kind: "onWrap" } | 
 /**  The album has fewer or more spreads than the print allows. */
 { kind: "spreadCount"; count: number; min?: number | null; max?: number | null };
 
@@ -1354,6 +1520,10 @@ export type Problem_Serialize =
  *  the spread: `by` is how far (b* or L*) from their median.
  */
 { kind: "tone"; shift: ToneShift; by: number | null } | 
+/**  Text on the spine runs over its edges, onto the joints. */
+{ kind: "spineText" } | 
+/**  A photo frame lies mostly on the cover's wrap, which folds round the board. */
+{ kind: "onWrap" } | 
 /**  The album has fewer or more spreads than the print allows. */
 { kind: "spreadCount"; count: number; min: number | null; max: number | null };
 

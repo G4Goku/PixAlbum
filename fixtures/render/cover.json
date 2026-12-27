@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "id": "parity01",
+  "name": "Parity",
+  "event": "other",
+  "style": "minimal-classic",
+  "preset": {
+    "id": "cover",
+    "name": "Cover",
+    "group": "square",
+    "binding": "layflat",
+    "page": {
+      "w": 182.5,
+      "h": 64.0
+    },
+    "pagesPerSpread": 1,
+    "bleedMm": 6.0,
+    "safeMm": 5.0,
+    "gutterMm": 4.0,
+    "dpi": 300,
+    "color": "srgb",
+    "file": {
+      "kind": "jpeg",
+      "quality": 98
+    },
+    "naming": "{album}_{spread:02}",
+    "unit": "in"
+  },
+  "spreads": [
+    {
+      "id": 110,
+      "background": {
+        "kind": "image",
+        "photo": {
+          "id": 1,
+          "fp": "parity-photo-1"
+        },
+        "crop": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.0
+        },
+        "opacity": 0.8,
+        "color": "#151417"
+      },
+      "elements": [
+        {
+          "kind": "photo",
+          "id": 111,
+          "rect": {
+            "x": 14.0,
+            "y": 12.0,
+            "w": 52.0,
+            "h": 38.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 2,
+            "fp": "parity-photo-2"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.4,
+            "zoom": 1.0
+          },
+          "border": {
+            "widthMm": 0.8,
+            "color": "#F7F1EB"
+          },
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "text",
+          "id": 112,
+          "rect": {
+            "x": 69.25,
+            "y": 29.0,
+            "w": 44.0,
+            "h": 6.0
+          },
+          "rotation": 90.0,
+          "text": "Parity",
+          "font": "Lora",
+          "sizePt": 12.0,
+          "color": "#F7F1EB",
+          "align": "center",
+          "weight": 400,
+          "italic": false,
+          "lineHeight": 1.2,
+          "letterSpacing": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "text",
+          "id": 113,
+          "rect": {
+            "x": 108.5,
+            "y": 14.0,
+            "w": 66.0,
+            "h": 10.0
+          },
+          "rotation": 0.0,
+          "text": "Parity album",
+          "font": "Playfair Display",
+          "sizePt": 20.0,
+          "color": "#F7F1EB",
+          "align": "center",
+          "weight": 400,
+          "italic": false,
+          "lineHeight": 1.2,
+          "letterSpacing": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "shape",
+          "id": 114,
+          "rect": {
+            "x": 130.5,
+            "y": 30.0,
+            "w": 22.0,
+            "h": 22.0
+          },
+          "rotation": 0.0,
+          "shape": "ornament",
+          "fill": "#C9A24A",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "ornament": "lotus-mandala",
+          "foil": "gold"
+        }
+      ]
+    }
+  ],
+  "nextId": 115,
+  "revision": 0,
+  "createdMs": 1798000000000.0,
+  "modifiedMs": 1798000000000.0
+}

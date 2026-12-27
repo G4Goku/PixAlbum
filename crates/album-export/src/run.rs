@@ -14,6 +14,7 @@ use album_render::{Fonts, WithLooks};
 use crate::Error;
 use crate::budget::{Budget, estimate, lock};
 use crate::compose::device;
+use crate::cover::{COVER, cover_name};
 use crate::encode::{Format, encode};
 use crate::folder::{make_zip, remove_files};
 use crate::manifest::{FileEntry, Manifest, PrintedPhoto, SpreadDone, checksum, spread_key};
@@ -97,12 +98,35 @@ pub fn run(export: &Export, progress: &dyn Progress) -> Result<Outcome, Error> {
     let selected: Vec<usize> = (0..album.spreads.len())
         .filter(|&i| settings.spreads.is_empty() || settings.spreads.contains(&album.spreads[i].id))
         .collect();
-    if selected.is_empty() {
+    let cover_view = settings.cover.then(|| album.cover_view()).flatten();
+    if selected.is_empty() && cover_view.is_none() {
         return Err(Error::Settings("there are no spreads to export".into()));
     }
     std::fs::create_dir_all(folder)
         .map_err(|e| Error::Write(format!("{}: {e}", folder.display())))?;
-    let names = file_names(album, settings, format);
+    let (names, cover_name) = file_names(album, settings, format);
+    let split = settings.split == Split::Pages;
+    let mut items: Vec<Item> = selected
+        .iter()
+        .map(|&i| Item {
+            album,
+            index: i,
+            id: album.spreads[i].id,
+            at: i,
+            names: names[i].clone(),
+            split,
+        })
+        .collect();
+    if let Some(view) = &cover_view {
+        items.push(Item {
+            album: view,
+            index: 0,
+            id: view.spreads[0].id,
+            at: COVER,
+            names: vec![cover_name],
+            split: false,
+        });
+    }
     let mut manifest = Manifest::load(folder)
         .filter(|m| m.album == album.id)
         .unwrap_or_else(|| Manifest {
@@ -116,7 +140,7 @@ pub fn run(export: &Export, progress: &dyn Progress) -> Result<Outcome, Error> {
             .spreads
             .keys()
             .copied()
-            .filter(|id| !album.spreads.iter().any(|s| s.id == *id))
+            .filter(|id| !album.spreads.iter().any(|s| s.id == *id) && !album.is_cover(*id))
             .collect();
         for id in gone {
             let done = manifest.spreads.remove(&id).expect("listed");
@@ -124,21 +148,15 @@ pub fn run(export: &Export, progress: &dyn Progress) -> Result<Outcome, Error> {
         }
     }
 
-    let keys: Vec<String> = selected
-        .iter()
-        .map(|&i| spread_key(album, i, settings, export.looks))
-        .collect();
     let mut todo = Vec::new();
     let mut reused = 0;
-    for (&i, key) in selected.iter().zip(&keys) {
-        if manifest
-            .reusable(folder, album.spreads[i].id, key)
-            .is_some()
-        {
+    for (n, item) in items.iter().enumerate() {
+        let key = spread_key(item.album, item.index, settings, export.looks);
+        if manifest.reusable(folder, item.id, &key).is_some() {
             reused += 1;
             progress.spread_done();
         } else {
-            todo.push((i, key.clone()));
+            todo.push((n, key));
         }
     }
 
@@ -155,7 +173,7 @@ pub fn run(export: &Export, progress: &dyn Progress) -> Result<Outcome, Error> {
         target: &target,
         format,
         depth,
-        names: &names,
+        items: &items,
         conversions: &conversions,
     };
     let workers = export.limits.threads.clamp(1, todo.len().max(1));
@@ -183,10 +201,10 @@ pub fn run(export: &Export, progress: &dyn Progress) -> Result<Outcome, Error> {
 
     let mut files = Vec::new();
     let mut photos = Vec::new();
-    for &i in &selected {
-        let done = &manifest.spreads[&album.spreads[i].id];
-        files.extend(done.files.iter().map(|f| (i, f.clone())));
-        photos.extend(done.photos.iter().map(|p| (i, p.clone())));
+    for item in &items {
+        let done = &manifest.spreads[&item.id];
+        files.extend(done.files.iter().map(|f| (item.at, f.clone())));
+        photos.extend(done.photos.iter().map(|p| (item.at, p.clone())));
     }
     let old_zip = manifest.zip.take();
     if let Some(z) = &old_zip {
@@ -212,8 +230,12 @@ pub fn run(export: &Export, progress: &dyn Progress) -> Result<Outcome, Error> {
 }
 
 /// Every spread's file names, in album order (whole album, so names do not depend on the
-/// selection).
-fn file_names(album: &Album, settings: &ExportSettings, format: Format) -> Vec<Vec<String>> {
+/// selection), and the cover's.
+fn file_names(
+    album: &Album,
+    settings: &ExportSettings,
+    format: Format,
+) -> (Vec<Vec<String>>, String) {
     let pages = if settings.split == Split::Pages {
         usize::from(album.preset.pages_per_spread)
     } else {
@@ -237,8 +259,22 @@ fn file_names(album: &Album, settings: &ExportSettings, format: Format) -> Vec<V
             ));
         }
     }
-    let flat = unique(flat);
-    flat.chunks(pages).map(<[String]>::to_vec).collect()
+    flat.push(cover_name(album, format.extension()));
+    let mut flat = unique(flat);
+    let cover = flat.pop().expect("the cover's name is last");
+    (flat.chunks(pages).map(<[String]>::to_vec).collect(), cover)
+}
+
+/// One file set to make: a spread, or the cover drawn from the cover view.
+struct Item<'a> {
+    album: &'a Album,
+    index: usize,
+    /// The spread's id, its key in the manifest.
+    id: u32,
+    /// Its place in the outcome: the spread's index, or `COVER`.
+    at: usize,
+    names: Vec<String>,
+    split: bool,
 }
 
 struct Shared {
@@ -254,12 +290,13 @@ struct Job<'a> {
     target: &'a Target,
     format: Format,
     depth: Depth,
-    names: &'a [Vec<String>],
+    items: &'a [Item<'a>],
     conversions: &'a Conversions,
 }
 
 impl Job<'_> {
     /// One worker: takes spreads until none are left, one fails or the export is cancelled.
+    /// `todo` holds (item, key) pairs.
     fn work(&self, todo: &[(usize, String)], shared: &Shared, progress: &dyn Progress) {
         let mut fonts = None;
         loop {
@@ -267,9 +304,10 @@ impl Job<'_> {
             if stop() {
                 return;
             }
-            let Some((index, key)) = todo.get(shared.next.fetch_add(1, Ordering::Relaxed)) else {
+            let Some((n, key)) = todo.get(shared.next.fetch_add(1, Ordering::Relaxed)) else {
                 return;
             };
+            let item = &self.items[*n];
             let fonts = fonts.get_or_insert_with(|| {
                 self.export
                     .fonts_dir
@@ -277,8 +315,8 @@ impl Job<'_> {
                     .unwrap_or_else(Fonts::none)
             });
             let bytes = estimate(
-                self.export.album,
-                *index,
+                item.album,
+                item.index,
                 self.export.settings,
                 self.depth,
                 self.export.limits.band_bytes,
@@ -287,12 +325,12 @@ impl Job<'_> {
             let result = if stop() {
                 Ok(None)
             } else {
-                self.spread(*index, key, fonts).map(Some)
+                self.spread(item, key, fonts).map(Some)
             };
             shared.budget.release(bytes);
             match result {
                 Ok(Some(done)) => {
-                    let id = self.export.album.spreads[*index].id;
+                    let id = item.id;
                     let mut manifest = lock(&shared.manifest);
                     if let Some(old) = manifest.spreads.insert(id, done) {
                         let keep: Vec<&str> = manifest.spreads[&id]
@@ -322,9 +360,9 @@ impl Job<'_> {
         }
     }
 
-    /// Renders spread `index` and writes its files.
-    fn spread(&self, index: usize, key: &str, fonts: &Fonts) -> Result<SpreadDone, Error> {
-        let (album, settings) = (self.export.album, self.export.settings);
+    /// Renders the item's spread and writes its files.
+    fn spread(&self, item: &Item, key: &str, fonts: &Fonts) -> Result<SpreadDone, Error> {
+        let (album, index, settings) = (item.album, item.index, self.export.settings);
         let px_per_mm = settings.px_per_mm();
         let d = device(album, px_per_mm);
         let layers = spread_layers(
@@ -359,13 +397,13 @@ impl Job<'_> {
             })
             .collect();
         drop(layers);
-        let pictures = if settings.split == Split::Pages {
+        let pictures = if item.split {
             pages(picture, album, px_per_mm)
         } else {
             vec![picture]
         };
         let mut files = Vec::new();
-        for (picture, name) in pictures.iter().zip(&self.names[index]) {
+        for (picture, name) in pictures.iter().zip(&item.names) {
             let path = self.export.folder.join(name);
             let part = self.export.folder.join(format!(".{name}.part"));
             let written = (|| {

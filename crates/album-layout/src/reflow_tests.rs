@@ -234,3 +234,29 @@ fn spreads_without_a_layout_and_locked_frames_are_scaled_as_they_are() {
     );
     assert_eq!(copy.album.next_id, src.next_id, "nothing new");
 }
+
+#[test]
+fn the_cover_comes_along_with_each_part_in_its_place() {
+    let photos = shoot(40);
+    let mut src = album("square-12", "royal-heritage", &photos);
+    let edit = crate::new_cover(&src);
+    album_doc::apply(&mut src, &edit).unwrap();
+    let was = src.cover_box().unwrap();
+    let to = preset("square-8-press");
+    let copy = reflow(&src, &to, &infos(&photos), Library::builtin()).album;
+    copy.check().unwrap();
+    let cover = copy.cover.as_ref().unwrap();
+    // A press book: thin photo paper now, so a thinner spine.
+    assert_eq!(cover.spec.paper, "photo-thin");
+    let now = copy.cover_box().unwrap();
+    assert_eq!(cover.laid, now);
+    assert!(now.spine < was.spine && now.w() < was.w());
+    let old = &src.cover.as_ref().unwrap().spread.elements;
+    for (a, b) in old.iter().zip(&cover.spread.elements) {
+        let (ra, rb) = (a.rect(), b.rect());
+        let (ca, cb) = (ra.x + ra.w / 2.0, rb.x + rb.w / 2.0);
+        assert_eq!(was.zone(ca), now.zone(cb), "each element stays on its part");
+        assert!(rb.w < ra.w, "smaller on the smaller book");
+        assert!(rb.y >= 0.0 && rb.y + rb.h <= now.h);
+    }
+}

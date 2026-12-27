@@ -3,6 +3,7 @@
 
 mod budget;
 pub mod compose;
+pub mod cover;
 pub mod encode;
 pub mod folder;
 pub mod lab;

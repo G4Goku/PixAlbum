@@ -92,6 +92,7 @@ pub fn spread_key(album: &Album, index: usize, settings: &ExportSettings, looks:
     let file_settings = ExportSettings {
         spreads: Vec::new(),
         zip: false,
+        cover: true,
         ..settings.clone()
     };
     let lab_profile = match &settings.profile {

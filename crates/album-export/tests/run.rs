@@ -27,12 +27,61 @@ fn fonts_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts")
 }
 
-/// The preset's settings at 76.2 DPI (3 px/mm), so the spreads are small.
+/// The preset's settings at 76.2 DPI (3 px/mm), so the spreads are small; the cover has its
+/// own test.
 fn settings(album: &Album) -> ExportSettings {
     ExportSettings {
         dpi: 76,
+        cover: false,
         ..ExportSettings::for_album(album)
     }
+}
+
+#[test]
+fn the_cover_is_one_more_file_at_its_sheet_size_and_resumes() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("Parity");
+    let mut album = album();
+    let s = ExportSettings {
+        cover: true,
+        ..settings(&album)
+    };
+    let n = album.spreads.len() as u32;
+    let first = export(&album, &s, &folder, &()).unwrap();
+    assert_eq!((first.written, first.reused), (n + 1, 0));
+    let (at, cover) = first.files.last().unwrap();
+    assert_eq!(*at, album_export::cover::COVER);
+    assert_eq!(cover.name, "Parity_cover.jpg");
+    let view = album.cover_view().unwrap();
+    let d = device(&view, s.px_per_mm());
+    assert_eq!((cover.width, cover.height), (d.width, d.height));
+    assert!(
+        d.width > device(&album, s.px_per_mm()).width,
+        "wider than a spread"
+    );
+    // The same again reuses everything; a new spine draws only the cover again.
+    let again = export(&album, &s, &folder, &()).unwrap();
+    assert_eq!((again.written, again.reused), (0, n + 1));
+    let mut spec = album.cover.as_ref().unwrap().spec.clone();
+    spec.spine_mm = Some(20.0);
+    album_doc::apply(&mut album, &album_doc::Edit::SetCoverSpec { spec }).unwrap();
+    let wider = export(&album, &s, &folder, &()).unwrap();
+    assert_eq!((wider.written, wider.reused), (1, n));
+    let (_, cover) = wider.files.last().unwrap();
+    assert!(cover.width > d.width);
+    // Spreads only: the cover's file stays where it is.
+    let spreads_only = export(&album, &settings(&album), &folder, &()).unwrap();
+    assert_eq!(spreads_only.files.len(), n as usize);
+    assert!(folder.join("Parity_cover.jpg").exists());
+    // A removed cover is cleared from the folder on the next whole export.
+    album_doc::apply(&mut album, &album_doc::Edit::RemoveCover).unwrap();
+    let removed = export(&album, &s, &folder, &()).unwrap();
+    assert!(
+        removed.removed.iter().any(|f| f == "Parity_cover.jpg"),
+        "{:?}",
+        removed.removed
+    );
+    assert!(!folder.join("Parity_cover.jpg").exists());
 }
 
 fn export(

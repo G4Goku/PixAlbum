@@ -81,6 +81,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             albums::album_current,
             albums::album_close,
             albums::album_edit,
+            albums::album_add_cover,
             albums::album_undo,
             albums::album_redo,
             albums::album_delete,
