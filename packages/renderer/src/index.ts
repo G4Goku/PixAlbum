@@ -15,8 +15,11 @@ export {
   filesFor,
   fontFamily,
   fontStack,
+  ownFonts,
   resolveFamily,
   type StyleKey,
+  setOwnFonts,
+  textFaces,
 } from "./fonts";
 export { gradientPoints, num, spreadBox, spreadPixels } from "./geometry";
 export {

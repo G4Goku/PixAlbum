@@ -3,10 +3,12 @@
 //! waits until everything queued is on disk.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::custom_fonts::keep_used_fonts;
 use crate::error::Result;
 use crate::history::History;
 use crate::model::Album;
@@ -36,6 +38,8 @@ struct Queue {
 }
 
 struct Shared {
+    /// The app's own fonts: those a saved album uses are copied into its project.
+    fonts: Option<PathBuf>,
     queue: Mutex<Queue>,
     /// Signalled when work arrives, when the worker goes idle and on stop.
     changed: Condvar,
@@ -59,8 +63,9 @@ pub struct Saver {
 }
 
 impl Saver {
-    pub fn start(on_saved: OnSaved) -> std::io::Result<Self> {
+    pub fn start(on_saved: OnSaved, fonts: Option<PathBuf>) -> std::io::Result<Self> {
         let shared = Arc::new(Shared {
+            fonts,
             queue: Mutex::new(Queue::default()),
             changed: Condvar::new(),
         });
@@ -130,6 +135,9 @@ fn run(shared: &Shared, on_saved: &OnSaved) {
                 let result = job.store.write(&job.album, &job.history);
                 if let Err(err) = &result {
                     tracing::warn!(album = %job.album.id, %err, "could not save the album");
+                }
+                if let Some(fonts) = &shared.fonts {
+                    keep_used_fonts(job.store.root(), fonts, &job.album);
                 }
                 on_saved(&job.album.id, job.album.revision, &result);
             }));

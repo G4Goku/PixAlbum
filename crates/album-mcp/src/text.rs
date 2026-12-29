@@ -2,6 +2,7 @@
 //! `a|b|c` tables, one-line summaries).
 
 use album_catalog::{FAULTS, ISSUES, LibraryCounts, PhotoPage, PhotoRow, PhotoSort, format_ms};
+use album_doc::CustomFonts;
 use album_jobs::{JobKind, JobProgress, JobState};
 
 pub const DEFAULT_LIMIT: u32 = 50;
@@ -297,6 +298,23 @@ pub fn status(
         ));
     }
     out
+}
+
+/// Own fonts named in `status`.
+const MAX_FONTS: usize = 20;
+
+/// The user's own fonts, as a line of `status`; empty when there are none.
+pub fn own_fonts(fonts: &CustomFonts) -> String {
+    let names: Vec<&str> = fonts.own().map(|f| f.family.as_str()).collect();
+    if names.is_empty() {
+        return String::new();
+    }
+    let more = match names.len().saturating_sub(MAX_FONTS) {
+        0 => String::new(),
+        n => format!(", +{n} more"),
+    };
+    let shown = &names[..names.len().min(MAX_FONTS)];
+    format!("\nown fonts: {}{more}", shown.join(", "))
 }
 
 /// `checked 480/500 · soft 12 · dark 3 · extra burst shots 40`; counts of 0 are left out.

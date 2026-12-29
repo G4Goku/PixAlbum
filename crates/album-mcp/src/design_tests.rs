@@ -1,3 +1,4 @@
+use album_doc::testkit::renamed_font;
 use std::sync::Arc;
 
 use super::*;
@@ -247,4 +248,27 @@ fn a_project_look_is_taken_and_an_unknown_one_lists_them_all() {
     assert!(out.starts_with("Adjusted the photos of spread 2"), "{out}");
     let e = edit_ops(&host, &["adjust s2 look=teal"], false).unwrap_err();
     assert!(e.contains("sepia, night, or none."), "{e}");
+}
+
+#[test]
+fn text_takes_the_users_own_fonts() {
+    let host = FakeHost::wedding();
+    built(&host);
+    let root = host
+        .project
+        .as_ref()
+        .unwrap()
+        .catalog
+        .parent()
+        .unwrap()
+        .to_owned();
+    std::fs::create_dir_all(root.join("fonts")).unwrap();
+    let assets = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/fonts/");
+    let lora = std::fs::read(format!("{assets}lora/Lora-Regular.ttf")).unwrap();
+    let font = renamed_font(&lora, "Nila Script", "Regular", (false, false));
+    std::fs::write(root.join("fonts/nila.ttf"), font).unwrap();
+    let op = "text s2 add \"Our day\" at=bottom on=photos font=\"Nila Script\"";
+    edit_ops(&host, &[op], false).unwrap();
+    let e = edit_ops(&host, &["text s2 font=Gone"], false).unwrap_err();
+    assert!(e.contains("Lora") && e.contains("Nila Script"), "{e}");
 }

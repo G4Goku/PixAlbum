@@ -14,7 +14,7 @@ use album_proof::{
     ProofError, ProofJob, ProofProgress, ProofRound, load_book, make, page_count, proof_id,
     save_book,
 };
-use album_render::{Fonts, WithLooks};
+use album_render::WithLooks;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager, State};
@@ -23,6 +23,7 @@ use tauri_plugin_opener::OpenerExt;
 use crate::commands::export::{
     album_now, default_base, fonts_dir, project_of, refuse_library_folder,
 };
+use crate::commands::fonts::drawing_fonts;
 use crate::commands::looks::looks_of;
 use crate::protocol::make_again;
 use crate::sheet::album_previews;
@@ -183,7 +184,7 @@ impl Made {
             ));
             return;
         }
-        let fonts = match Fonts::load(&self.fonts) {
+        let fonts = match drawing_fonts(&state, &self.fonts, &self.album) {
             Ok(fonts) => fonts,
             Err(e) => return job.fail(format!("Proof failed: {e}")),
         };

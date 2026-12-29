@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::Instant;
 
-use album_doc::{Album, Looks};
+use album_doc::{Album, CustomFonts, Looks};
 use album_render::{Fonts, WithLooks};
 
 use crate::Error;
@@ -54,6 +54,8 @@ pub struct Export<'a> {
     pub fonts_dir: Option<&'a Path>,
     /// The looks frames can name: the built-ins and the project's own.
     pub looks: &'a Looks,
+    /// The fonts text can name: the bundled ones and the user's own.
+    pub fonts: &'a CustomFonts,
     pub limits: Limits,
 }
 
@@ -160,7 +162,7 @@ pub fn run(export: &Export, progress: &dyn Progress) -> Result<Outcome, Error> {
     let mut todo = Vec::new();
     let mut reused = 0;
     for (n, item) in items.iter().enumerate() {
-        let key = spread_key(item.album, item.index, settings, export.looks);
+        let key = spread_key(item.album, item.index, settings, export.looks, export.fonts);
         if manifest.reusable(folder, item.id, &key).is_some() {
             reused += 1;
             progress.spread_done();
@@ -287,6 +289,7 @@ impl Job<'_> {
     /// `todo` holds (item, key) pairs.
     fn work(&self, todo: &[(usize, String)], shared: &Shared, progress: &dyn Progress) {
         let mut fonts = None;
+        let own = self.export.fonts.clone().for_album(self.export.album);
         loop {
             let stop = || progress.is_cancelled() || lock(&shared.failed).is_some();
             if stop() {
@@ -299,7 +302,7 @@ impl Job<'_> {
             let fonts = fonts.get_or_insert_with(|| {
                 self.export
                     .fonts_dir
-                    .and_then(|d| Fonts::load(d).ok())
+                    .and_then(|d| Fonts::load_with(d, &own).ok())
                     .unwrap_or_else(Fonts::none)
             });
             let bytes = estimate(

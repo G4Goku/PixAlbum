@@ -35,7 +35,7 @@ pub use auto_build::{
     BuildRequest, BuildSummary, PhotoChoice, Planned, build_edit, plan as plan_build,
 };
 pub use cache::{CachedImage, cache_path};
-pub use design::{Designed, OpFailed, design_edits};
+pub use design::{Choices, Designed, OpFailed, design_edits};
 pub use design_ops::{
     AdjustSet, AdjustTarget, CropSet, DesignOp, FrameLook, LayoutPick, OPS_HELP, Spreads, TextLook,
     TextTarget, parse_op,

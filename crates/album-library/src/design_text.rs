@@ -3,7 +3,7 @@
 //! reads on the background.
 
 use album_doc::{
-    Background, Edit, Element, PhotoFrame, Preset, Rect, Shadow, TextAlign, TextBox, fonts,
+    Background, CustomFonts, Edit, Element, PhotoFrame, Preset, Rect, Shadow, TextAlign, TextBox,
 };
 use album_layout::{Side, Title, free_space, title_elements, tokens_for};
 
@@ -28,7 +28,7 @@ impl Work<'_> {
         look: &TextLook,
     ) -> Result<String> {
         if let Some(font) = &look.font {
-            check_font(font)?;
+            check_font(self.fonts, font)?;
         }
         let s = self.spread_at(spread)?;
         let id = self.album.spreads[s].id;
@@ -254,14 +254,17 @@ fn restyle(t: &mut TextBox, look: &TextLook) {
     }
 }
 
-fn check_font(font: &str) -> Result<()> {
-    let catalog = fonts();
+/// Own fonts named in an error; a studio may have added hundreds.
+const MAX_NAMED: usize = 30;
+
+fn check_font(fonts: &CustomFonts, font: &str) -> Result<()> {
+    let catalog = fonts.catalog();
     if catalog.family(font).is_some() {
         return Ok(());
     }
-    let names: Vec<&str> = catalog
-        .families
-        .iter()
+    let bundled = catalog.families.iter().filter(|f| !f.is_own());
+    let names: Vec<&str> = bundled
+        .chain(fonts.own().take(MAX_NAMED))
         .map(|f| f.family.as_str())
         .filter(|f| !catalog.fallbacks.iter().any(|b| b == f))
         .collect();

@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
-use album_doc::{Album, Background, Element, Looks, Rect};
+use album_doc::{Album, Background, CustomFonts, Element, Looks, Rect};
 use serde::Serialize;
 use specta::Type;
 
@@ -47,6 +47,8 @@ pub enum Problem {
     /// The photo's look is neither built in nor in the project (or cannot be read): it prints
     /// without it.
     MissingLook { id: String },
+    /// The text's font is neither bundled nor among the user's own: it prints in the default one.
+    MissingFont { family: String },
     /// The photo, as it prints, is clearly warmer, cooler, brighter or darker than the others on
     /// the spread: `by` is how far (b* or L*) from their median.
     Tone { shift: ToneShift, by: f64 },
@@ -107,6 +109,11 @@ impl Issue {
                 out,
                 "{photo}'s look \"{id}\" is not in this project; it prints without it"
             ),
+            Problem::MissingFont { family } => write!(
+                out,
+                "the font \"{family}\" is not installed; the text prints in {}",
+                album_doc::fonts().default
+            ),
             Problem::Tone { shift, .. } => write!(
                 out,
                 "{photo} is much {} than the other photos on the spread",
@@ -151,6 +158,7 @@ impl Problem {
             Problem::LowResolution { ppi, dpi } => format!("{} ppi < {dpi} dpi", ppi.round()),
             Problem::EmptyFrame => "empty frame".into(),
             Problem::MissingLook { id } => format!("look {id} missing"),
+            Problem::MissingFont { family } => format!("font {family} missing"),
             Problem::Tone { shift, .. } => format!("{} than the spread", shift.word()),
             Problem::OutsideSafeArea => "text past safe area".into(),
             Problem::InGutter => "text in gutter".into(),
@@ -201,6 +209,7 @@ pub fn preflight(
     dpi: u32,
     facts: &HashMap<u32, PhotoFacts>,
     looks: &Looks,
+    fonts: &CustomFonts,
 ) -> Vec<Issue> {
     let mut issues = Vec::new();
     let preset = &album.preset;
@@ -281,6 +290,8 @@ pub fn preflight(
         if let Background::Image { photo, crop, .. } = &spread.background {
             photo_checks(None, photo.id, bleed_box, *crop, &mut issues);
         }
+        // Once a spread for each font, on the first text box in it.
+        let mut missing_fonts: Vec<&str> = Vec::new();
         for e in &spread.elements {
             match e {
                 Element::Photo(f) if !f.hidden => match &f.photo {
@@ -297,6 +308,12 @@ pub fn preflight(
                     }
                 },
                 Element::Text(t) if t.prints() => {
+                    if !fonts.has(&t.font) && !missing_fonts.contains(&t.font.as_str()) {
+                        missing_fonts.push(&t.font);
+                        let family = t.font.clone();
+                        let problem = Problem::MissingFont { family };
+                        issues.push(issue(Level::Warning, Some(t.id), None, problem));
+                    }
                     let b = bounds(t.rect, t.rotation);
                     let inside = b.x >= safe - EPS
                         && b.y >= safe - EPS

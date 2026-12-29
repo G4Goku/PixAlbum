@@ -1,13 +1,13 @@
 /**
  * Text boxes, as `crates/album-render/src/text.rs` draws them: Skia Paragraph with only the
- * bundled fonts, laid out in tenths of a millimetre, wrapped to the box width, drawn from the
- * box's top-left and never clipped.
+ * bundled fonts and the user's own, laid out in hundredths of a millimetre, wrapped to the box
+ * width, drawn from the box's top-left and never clipped.
  */
 
 import type { Element_Serialize as Element, Shadow } from "@pixalbum/bindings";
 import type { Canvas, CanvasKit, Paragraph } from "canvaskit-wasm";
 import { rgba } from "./color";
-import { type FontSet, faceStyle, fontStack, resolveFamily } from "./fonts";
+import { type FontSet, textFaces } from "./fonts";
 import { num } from "./geometry";
 
 export type TextElement = Extract<Element, { kind: "text" }>;
@@ -20,11 +20,14 @@ export const UNITS_PER_MM = 100;
 /** Millimetres in a typographic point. */
 export const MM_PER_PT = 25.4 / 72;
 
+const facesOf = (t: TextElement) => textFaces(t.font, num(t.weight, 400), Boolean(t.italic));
+
 /** What changes a paragraph's look; the cache key. */
 function key(t: TextElement, shadow: Shadow | null): string {
   return JSON.stringify([
     t.text,
-    t.font,
+    // Not its name: an own font can be added, changed or removed.
+    facesOf(t).families[0],
     t.sizePt,
     t.color,
     t.align,
@@ -49,12 +52,11 @@ export function paragraph(
 }
 
 function build(ck: CanvasKit, fonts: FontSet, t: TextElement, shadow: Shadow | null): Paragraph {
-  const family = resolveFamily(t.font);
-  const face = faceStyle(family, num(t.weight, 400), Boolean(t.italic));
+  const { face, families } = facesOf(t);
   const k = UNITS_PER_MM;
   const textStyle = new ck.TextStyle({
     color: ck.Color4f(...rgba(t.color)),
-    fontFamilies: fontStack(family.family),
+    fontFamilies: families,
     fontSize: num(t.sizePt) * MM_PER_PT * k,
     fontStyle: {
       weight: face.weight === 700 ? ck.FontWeight.Bold : ck.FontWeight.Normal,

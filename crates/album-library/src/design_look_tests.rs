@@ -3,7 +3,7 @@
 use album_doc::{AlbumSession, History, PhotoFrame, Rect, TextBox};
 use album_layout::tokens_for;
 
-use super::tests::{applied, blank, catalog, failed, filled, no_colors, photos_of, run};
+use super::tests::{applied, blank, catalog, choices, failed, filled, no_colors, photos_of, run};
 use super::*;
 use crate::design_ops::parse_op;
 
@@ -224,9 +224,7 @@ fn text_add_finds_free_space_and_keeps_clear_of_photos() {
         let Ok(designed) = design_edits(
             &catalog,
             &album,
-            &[],
-            &album_doc::Looks::builtin(),
-            &no_colors(),
+            &choices(&no_colors()),
             &[parse_op(&op).unwrap()],
             false,
         ) else {

@@ -46,7 +46,7 @@ pub use sheet::{
     spread_sheet,
 };
 pub use sheet_tags::{SheetTag, Tags, spread_tags};
-pub use text::{Fonts, MM_PER_PT, TextMetrics, UNITS_PER_MM};
+pub use text::{Fonts, MM_PER_PT, TextMetrics, UNITS_PER_MM, font_opens};
 
 #[derive(Debug, thiserror::Error)]
 pub enum RenderError {

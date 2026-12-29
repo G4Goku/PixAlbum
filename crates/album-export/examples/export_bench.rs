@@ -248,6 +248,7 @@ fn main() {
         sources: &sources,
         fonts_dir: Some(&fonts),
         looks: &album_doc::Looks::builtin(),
+        fonts: &album_doc::CustomFonts::bundled(),
         limits,
     };
     println!(

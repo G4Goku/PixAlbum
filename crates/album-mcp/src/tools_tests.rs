@@ -1,3 +1,4 @@
+use album_doc::testkit::renamed_font;
 use album_jobs::{JobKind, JobProgress};
 
 use super::*;
@@ -65,6 +66,21 @@ async fn status_with_and_without_a_project() {
         .await
         .unwrap();
     assert!(text.ends_with("\nproject looks: film-400 night"), "{text}");
+
+    std::fs::create_dir_all(root.join("fonts")).unwrap();
+    let assets = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/fonts/");
+    let lora = std::fs::read(format!("{assets}lora/Lora-Regular.ttf")).unwrap();
+    for i in 1..=22 {
+        let name = format!("Nila {i:02}");
+        let font = renamed_font(&lora, &name, "Regular", (false, false));
+        std::fs::write(root.join(format!("fonts/nila-{i}.ttf")), font).unwrap();
+    }
+    let text = tools(&host)
+        .status(Parameters(StatusArgs::default()))
+        .await
+        .unwrap();
+    assert!(text.contains("\nown fonts: Nila 01, Nila 02, "), "{text}");
+    assert!(text.ends_with("Nila 20, +2 more"), "{text}");
 
     let none = tools(&FakeHost::empty())
         .status(Parameters(StatusArgs { wait_s: Some(5) }))

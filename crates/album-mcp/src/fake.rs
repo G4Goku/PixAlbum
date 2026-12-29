@@ -317,6 +317,11 @@ impl Host for FakeHost {
         }
     }
 
+    fn fonts(&self) -> album_doc::CustomFonts {
+        let root = self.project.as_ref().and_then(|p| p.catalog.parent());
+        album_doc::CustomFonts::load(root, std::path::Path::new("no-fonts"))
+    }
+
     fn colors(&self) -> Arc<SpreadColors> {
         Arc::new(SpreadColors::new("no-previews".into()))
     }

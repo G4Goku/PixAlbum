@@ -22,6 +22,7 @@ use crate::commands::carousel::chosen;
 use crate::commands::export::{
     album_now, fonts_dir, project_base, project_of, refuse_library_folder,
 };
+use crate::commands::fonts::drawing_fonts;
 use crate::commands::looks::looks_of;
 use crate::protocol::make_again;
 use crate::sheet::{OneByOne, album_previews};
@@ -243,7 +244,13 @@ impl Work {
 
     fn write(&self, app: &AppHandle, job: &JobHandle, images: &dyn Images) {
         let started = std::time::Instant::now();
-        let fonts = match Fonts::load(&self.fonts) {
+        let fonts = match &self.what {
+            What::Spreads { album, .. } => {
+                drawing_fonts(&app.state::<AppState>(), &self.fonts, album)
+            }
+            What::Photos(_) => Fonts::load(&self.fonts),
+        };
+        let fonts = match fonts {
             Ok(fonts) => fonts,
             Err(e) => return job.fail(format!("Contact sheet failed: {e}")),
         };

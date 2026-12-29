@@ -14,6 +14,7 @@ use specta::Type;
 use tauri::{AppHandle, Manager};
 
 use crate::commands::export::{album_now, fonts_dir, project_of};
+use crate::commands::fonts::drawing_fonts;
 use crate::commands::looks::looks_of;
 use crate::commands::proof::{MAX_WIDTH, MIN_WIDTH};
 use crate::protocol::make_again;
@@ -116,12 +117,10 @@ fn compare(app: &AppHandle, album_id: &str, spread: u32, width: u32) -> Result<C
         .ok_or_else(|| Error::NotFound("The album has no such spread.".into()))?;
 
     let width = width.clamp(MIN_WIDTH, MAX_WIDTH);
-    let fonts = fonts_dir(app)
-        .ok()
-        .and_then(|dir| Fonts::load(&dir).ok())
-        .unwrap_or_else(Fonts::none);
+    let fonts_dir = fonts_dir(app)?;
     let looks = looks_of(&state);
     let draw = |(album, index): &(Album, usize)| -> Result<(Vec<u8>, u32, u32), Error> {
+        let fonts = drawing_fonts(&state, &fonts_dir, album).unwrap_or_else(|_| Fonts::none());
         let ppm = f64::from(width) / album.preset.spread().w;
         let images = previews(&state, album, &[*index], ppm);
         if !images.missing.is_empty() {

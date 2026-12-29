@@ -1,10 +1,11 @@
-//! Text boxes: Skia Paragraph with only the bundled fonts (`assets/fonts/fonts.json`), wrapped to
-//! the box width and drawn from its top-left, never clipped. `packages/renderer/src/text.ts`
+//! Text boxes: Skia Paragraph with the bundled fonts (`assets/fonts/fonts.json`) and the user's
+//! own, never those installed on the computer; wrapped to the box width and drawn from its
+//! top-left, never clipped. `packages/renderer/src/text.ts`
 //! builds the same paragraph with CanvasKit.
 
 use std::path::Path;
 
-use album_doc::{TextAlign, TextBox, fonts};
+use album_doc::{CustomFonts, FontCatalog, FontFamily, TextAlign, TextBox, fonts, prepare_font};
 use skia_safe::font::Edging;
 use skia_safe::font_style::{Slant, Weight, Width};
 use skia_safe::textlayout::{
@@ -22,18 +23,40 @@ pub const UNITS_PER_MM: f32 = 100.0;
 /// Millimetres in a typographic point.
 pub const MM_PER_PT: f64 = 25.4 / 72.0;
 
-/// The bundled fonts, ready for Paragraph. With none loaded, text is left out of the picture.
+/// The fonts ready for Paragraph. With none loaded, text is left out of the picture.
 pub struct Fonts {
     collection: Option<FontCollection>,
+    catalog: FontCatalog,
+}
+
+/// Whether Skia can draw the font file `bytes`: it opens and has glyphs for a letter of Latin or
+/// of a script the bundled fallbacks cover.
+pub fn font_opens(bytes: &[u8]) -> bool {
+    let Some(face) = FontMgr::new().new_from_data(Data::new_copy(bytes), None) else {
+        return false;
+    };
+    ['a', 'A', 'അ', 'அ', 'अ', 'అ', 'ಅ', 'অ', 'અ', 'ਅ', '&']
+        .iter()
+        .any(|&c| face.unichar_to_glyph(c as i32) != 0)
 }
 
 impl Fonts {
     pub fn none() -> Self {
-        Self { collection: None }
+        Self {
+            collection: None,
+            catalog: fonts().clone(),
+        }
     }
 
     /// Reads every bundled font from `dir` (`assets/fonts` in the repository or the app).
     pub fn load(dir: &Path) -> Result<Self, RenderError> {
+        Self::load_with(dir, &CustomFonts::bundled())
+    }
+
+    /// Reads the bundled fonts from `dir` and every own font of `custom`
+    /// (`CustomFonts::for_album` leaves only those an album needs). An own font that cannot be
+    /// read is left out: its text draws in the default font.
+    pub fn load_with(dir: &Path, custom: &CustomFonts) -> Result<Self, RenderError> {
         skia_safe::icu::init();
         let mgr = FontMgr::new();
         let mut provider = TypefaceFontProvider::new();
@@ -47,10 +70,15 @@ impl Fonts {
                 provider.register_typeface(face, family.family.as_str());
             }
         }
+        let mut catalog = custom.catalog().clone();
+        catalog.families.retain(|family| {
+            !family.is_own() || add_own(&mgr, &mut provider, family, custom).is_some()
+        });
         let mut collection = FontCollection::new();
         collection.set_default_font_manager(Some(provider.into()), None);
         Ok(Self {
             collection: Some(collection),
+            catalog,
         })
     }
 
@@ -122,16 +150,14 @@ impl Fonts {
         if t.text.is_empty() {
             return None;
         }
-        let catalog = fonts();
-        let family = catalog.resolve(&t.font);
-        let face = family.style(t.weight, t.italic);
+        let (face, families) = self.catalog.faces(&t.font, t.weight, t.italic);
         let k = f64::from(UNITS_PER_MM);
         let mut ts = TextStyle::new();
         ts.set_color(color4f(&t.color, 1.0).to_color());
         if let Some(paint) = paint {
             ts.set_foreground_paint(paint);
         }
-        ts.set_font_families(&catalog.stack(&family.family));
+        ts.set_font_families(&families);
         ts.set_font_size((t.size_pt * MM_PER_PT * k) as f32);
         ts.set_font_style(FontStyle::new(
             Weight::from(i32::from(face.weight)),
@@ -187,6 +213,26 @@ impl Fonts {
             lines: p.line_number(),
         })
     }
+}
+
+/// Gives Skia the files of an own `family`, each under its own name (`FontFamily::face_name`);
+/// `None` when one cannot be read.
+fn add_own(
+    mgr: &FontMgr,
+    provider: &mut TypefaceFontProvider,
+    family: &FontFamily,
+    custom: &CustomFonts,
+) -> Option<()> {
+    let mut faces = Vec::new();
+    for id in family.files.values() {
+        let mut bytes = std::fs::read(custom.path(id)?).ok()?;
+        prepare_font(&mut bytes);
+        faces.push((mgr.new_from_data(Data::new_copy(&bytes), None)?, id));
+    }
+    for (face, id) in faces {
+        provider.register_typeface(face, id.as_str());
+    }
+    Some(())
 }
 
 /// What a laid-out text box measures; the editor checks its layout against these.

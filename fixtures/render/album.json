@@ -3176,6 +3176,146 @@
           }
         }
       ]
+    },
+    {
+      "id": 130,
+      "background": {
+        "kind": "color",
+        "color": "#F7F1EB"
+      },
+      "elements": [
+        {
+          "kind": "text",
+          "id": 131,
+          "rect": {
+            "x": 8.0,
+            "y": 6.0,
+            "w": 64.0,
+            "h": 14.0
+          },
+          "rotation": 0.0,
+          "text": "Asha & Nila",
+          "font": "Nila Test",
+          "sizePt": 28.0,
+          "color": "#151417",
+          "align": "left",
+          "weight": 400,
+          "italic": false,
+          "lineHeight": 1.2,
+          "letterSpacing": 0.0,
+          "opacity": 1.0,
+          "shadow": {
+            "dxMm": 1.2,
+            "dyMm": 1.6,
+            "blurMm": 1.0,
+            "color": "#1E1408",
+            "opacity": 0.45
+          },
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "text",
+          "id": 132,
+          "rect": {
+            "x": 8.0,
+            "y": 24.0,
+            "w": 64.0,
+            "h": 20.0
+          },
+          "rotation": 0.0,
+          "text": "Bold, wrapped over two lines",
+          "font": "Nila Test",
+          "sizePt": 18.0,
+          "color": "#151417",
+          "align": "center",
+          "weight": 700,
+          "italic": false,
+          "lineHeight": 1.2,
+          "letterSpacing": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "text",
+          "id": 133,
+          "rect": {
+            "x": 88.0,
+            "y": 6.0,
+            "w": 64.0,
+            "h": 12.0
+          },
+          "rotation": 0.0,
+          "text": "The day വിവാഹം 2026",
+          "font": "Nila Test",
+          "sizePt": 16.0,
+          "color": "#151417",
+          "align": "left",
+          "weight": 400,
+          "italic": false,
+          "lineHeight": 1.2,
+          "letterSpacing": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "text",
+          "id": 134,
+          "rect": {
+            "x": 88.0,
+            "y": 22.0,
+            "w": 64.0,
+            "h": 12.0
+          },
+          "rotation": 0.0,
+          "text": "It has no italic",
+          "font": "Nila Test",
+          "sizePt": 16.0,
+          "color": "#151417",
+          "align": "left",
+          "weight": 400,
+          "italic": true,
+          "lineHeight": 1.2,
+          "letterSpacing": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "text",
+          "id": 135,
+          "rect": {
+            "x": 88.0,
+            "y": 38.0,
+            "w": 64.0,
+            "h": 12.0
+          },
+          "rotation": 0.0,
+          "text": "A missing font",
+          "font": "Gone Test",
+          "sizePt": 16.0,
+          "color": "#151417",
+          "align": "left",
+          "weight": 400,
+          "italic": false,
+          "lineHeight": 1.2,
+          "letterSpacing": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        }
+      ]
     }
   ],
   "cover": {
@@ -3315,7 +3455,7 @@
       "h": 64.0
     }
   },
-  "nextId": 130,
+  "nextId": 136,
   "revision": 0,
   "createdMs": 1798000000000.0,
   "modifiedMs": 1798000000000.0

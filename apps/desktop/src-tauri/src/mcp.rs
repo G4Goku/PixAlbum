@@ -253,6 +253,10 @@ impl Host for AppHost {
         crate::commands::looks::looks_of(&self.0.state::<AppState>())
     }
 
+    fn fonts(&self) -> album_doc::CustomFonts {
+        crate::commands::fonts::fonts_of(&self.0.state::<AppState>())
+    }
+
     fn colors(&self) -> Arc<SpreadColors> {
         self.0.state::<AppState>().colors().clone()
     }

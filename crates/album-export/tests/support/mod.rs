@@ -5,7 +5,8 @@ pub mod pdfx;
 
 use std::path::{Path, PathBuf};
 
-use album_doc::{Album, album_from_json};
+use album_doc::testkit::renamed_font;
+use album_doc::{Album, CustomFonts, album_from_json};
 use album_export::source::{Source, Sources};
 use album_render::Fonts;
 
@@ -48,6 +49,20 @@ pub fn album() -> Album {
     album_from_json(&std::fs::read(fixtures().join("album.json")).unwrap()).unwrap()
 }
 
+/// The bundled fonts and the parity album's own family (as `album-render`'s goldens have it).
 pub fn fonts() -> Fonts {
-    Fonts::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts")).unwrap()
+    let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts");
+    let dir = tempfile::tempdir().unwrap();
+    for (style, bold) in [("Regular", false), ("Bold", true)] {
+        let file = format!("playfairdisplay/PlayfairDisplay-{style}.ttf");
+        let own = renamed_font(
+            &std::fs::read(assets.join(file)).unwrap(),
+            "Nila Test",
+            style,
+            (bold, false),
+        );
+        let id = format!("nila-{}.ttf", style.to_lowercase());
+        std::fs::write(dir.path().join(id), own).unwrap();
+    }
+    Fonts::load_with(&assets, &CustomFonts::load(None, dir.path())).unwrap()
 }

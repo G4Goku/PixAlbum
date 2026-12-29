@@ -13,12 +13,12 @@ mod state;
 use std::sync::Arc;
 
 use album_catalog::{RecentList, SettingsFile};
-use album_doc::{Saver, UserPresets};
+use album_doc::{FONTS_DIR, Saver, UserPresets};
 use album_jobs::{Jobs, Pool, default_threads};
 use album_library::{Analysis, Previews, SavedLayouts, SidecarWriter};
 use commands::{
     album_versions, albums, app as app_cmd, build, cameras, carousel, client_comments,
-    client_proof, contact_sheet, export, files, jobs, layouts, library, looks, marks,
+    client_proof, contact_sheet, export, files, fonts, jobs, layouts, library, looks, marks,
     mcp as mcp_cmd, photos, project, proof, proof_compare, reflow, sample, share,
 };
 use events::{
@@ -91,6 +91,9 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             looks::looks_list,
             looks::look_import,
             looks::look_remove,
+            fonts::fonts_list,
+            fonts::fonts_add,
+            fonts::font_remove,
             album_versions::album_versions,
             album_versions::album_version_save,
             album_versions::album_version_restore,
@@ -263,25 +266,29 @@ fn app_state(app: &AppHandle) -> tauri::Result<AppState> {
         }
     }))?;
     let handle = app.clone();
-    let saver = Saver::start(Arc::new(
-        move |id: &str, revision: u32, result: &album_doc::Result<()>| {
-            if result.is_ok()
-                && let Some(state) = handle.try_state::<AppState>()
-                && let Some(open) = state.album().as_mut()
-                && open.session.album().id == id
-            {
-                open.session.mark_saved(revision);
-            }
-            let event = AlbumSavedEvent {
-                id: id.to_owned(),
-                revision,
-                problem: result.as_ref().err().map(ToString::to_string),
-            };
-            if let Err(err) = event.emit(&handle) {
-                tracing::warn!(%err, "could not tell the UI an album was saved");
-            }
-        },
-    ))?;
+    let own_fonts = config_dir.join(FONTS_DIR);
+    let saver = Saver::start(
+        Arc::new(
+            move |id: &str, revision: u32, result: &album_doc::Result<()>| {
+                if result.is_ok()
+                    && let Some(state) = handle.try_state::<AppState>()
+                    && let Some(open) = state.album().as_mut()
+                    && open.session.album().id == id
+                {
+                    open.session.mark_saved(revision);
+                }
+                let event = AlbumSavedEvent {
+                    id: id.to_owned(),
+                    revision,
+                    problem: result.as_ref().err().map(ToString::to_string),
+                };
+                if let Err(err) = event.emit(&handle) {
+                    tracing::warn!(%err, "could not tell the UI an album was saved");
+                }
+            },
+        ),
+        Some(own_fonts.clone()),
+    )?;
     Ok(AppState::new(
         RecentList::load(recent_file),
         SettingsFile::load(config_dir.join("settings.json")),
@@ -289,6 +296,7 @@ fn app_state(app: &AppHandle) -> tauri::Result<AppState> {
         PhotoServices { previews, analysis },
         sidecars,
         AlbumServices {
+            fonts_dir: own_fonts,
             saver,
             presets: UserPresets::new(config_dir.join("presets.json")),
             layouts: SavedLayouts::new(config_dir.join("layouts.json")),

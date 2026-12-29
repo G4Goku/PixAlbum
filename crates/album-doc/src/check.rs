@@ -2,6 +2,7 @@
 
 use crate::element::{Element, Rect, ShapeKind, Stroke};
 use crate::error::{DocError, Result};
+use crate::sfnt::{MAX_FAMILY, usable};
 
 /// Largest coordinate or size, in mm (a 1,500 mm page with room to drag things off it).
 const MAX_MM: f64 = 10_000.0;
@@ -49,8 +50,10 @@ impl Element {
                 if e.text.chars().count() > MAX_TEXT {
                     return invalid(format!("A text box holds at most {MAX_TEXT} characters."));
                 }
-                if crate::fonts().family(&e.font).is_none() {
-                    return invalid("Choose one of the bundled fonts.");
+                // Any name: an own font may be missing here, and then draws in the default.
+                let long = e.font.chars().count() > MAX_FAMILY;
+                if e.font.trim().is_empty() || long || !e.font.chars().all(usable) {
+                    return invalid("Choose a font from the list.");
                 }
                 within("Text size", e.size_pt, 1.0, 500.0)?;
                 within("Line spacing", e.line_height, 0.5, 4.0)?;

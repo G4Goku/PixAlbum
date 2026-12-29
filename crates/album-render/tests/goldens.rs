@@ -6,13 +6,18 @@
 #[path = "support/scenes.rs"]
 mod scenes;
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
-use album_doc::{Crop, Element, Rect as MmRect, TextBox, album_from_json, album_to_json};
-use album_render::{
-    Fonts, Images, MM_PER_PT, encode_png, photo_placement, render_spread, rgba_pixels, ssim::ssim,
+use album_doc::testkit::renamed_font;
+use album_doc::{
+    Crop, CustomFonts, Element, Rect as MmRect, TextBox, album_from_json, album_to_json,
 };
+use album_render::{
+    Fonts, Images, MM_PER_PT, encode_png, font_opens, photo_placement, render_spread, rgba_pixels,
+    ssim::ssim,
+};
+use scenes::scenes_fonts::OWN_FAMILY;
 use serde_json::json;
 use skia_safe::{
     Color, Color4f, Data, Image, Paint, Point, Rect, TileMode,
@@ -24,6 +29,12 @@ use skia_safe::{
 const PX_PER_MM: f32 = 3.0;
 /// skia-safe against its own goldens: only float differences between machines.
 const MIN_SSIM: f64 = 0.995;
+
+/// Style key of the scene's own family → bundled file it is made from.
+const OWN_FILES: [(&str, &str); 2] = [
+    ("400", "playfairdisplay/PlayfairDisplay-Regular.ttf"),
+    ("700", "playfairdisplay/PlayfairDisplay-Bold.ttf"),
+];
 
 fn dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/render")
@@ -144,8 +155,64 @@ fn photos() -> Photos {
     Photos(map)
 }
 
+/// The bundled fonts and the own-fonts scene's: bundled files under another name, in a folder.
 fn fonts() -> Fonts {
-    Fonts::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts")).unwrap()
+    let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts");
+    let dir = tempfile::tempdir().unwrap();
+    for (key, file) in OWN_FILES {
+        let bytes = std::fs::read(assets.join(file)).unwrap();
+        let (style, bits) = match key {
+            "700" => ("Bold", (true, false)),
+            _ => ("Regular", (false, false)),
+        };
+        let own = renamed_font(&bytes, OWN_FAMILY, style, bits);
+        assert!(font_opens(&own));
+        std::fs::write(dir.path().join(format!("nila-{key}.ttf")), own).unwrap();
+    }
+    Fonts::load_with(&assets, &CustomFonts::load(None, dir.path())).unwrap()
+}
+
+#[test]
+fn an_own_font_draws_like_the_file_it_is() {
+    let fonts = fonts();
+    let mut t = TextBox::new(
+        1,
+        MmRect {
+            x: 0.0,
+            y: 0.0,
+            w: 200.0,
+            h: 10.0,
+        },
+        "Our day",
+        "Playfair Display",
+        18.0,
+    );
+    for weight in [400, 700] {
+        t.weight = weight;
+        t.font = "Playfair Display".into();
+        let bundled = fonts.measure(&t).unwrap();
+        t.font = OWN_FAMILY.into();
+        assert_eq!(fonts.measure(&t).unwrap(), bundled, "{weight}");
+    }
+    t.font = "Gone Test".into();
+    let missing = fonts.measure(&t).unwrap();
+    t.font = "Poppins".into();
+    assert_eq!(missing, fonts.measure(&t).unwrap());
+}
+
+#[test]
+fn files_that_are_not_fonts_do_not_open() {
+    assert!(!font_opens(b"") && !font_opens(b"\0\x01\0\0 not a font at all"));
+    let dir = tempfile::tempdir().unwrap();
+    let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts");
+    let lora = std::fs::read(assets.join("lora/Lora-Regular.ttf")).unwrap();
+    let own = renamed_font(&lora, "Half", "Regular", (false, false));
+    std::fs::write(dir.path().join("half.ttf"), &own).unwrap();
+    let custom = CustomFonts::load(None, dir.path());
+    assert!(custom.has("Half"));
+    // Damaged after it was listed: the rest still loads.
+    std::fs::write(dir.path().join("half.ttf"), b"gone").unwrap();
+    assert!(Fonts::load_with(&assets, &custom).is_ok());
 }
 
 #[test]
@@ -216,6 +283,7 @@ fn write_fixtures() {
             serde_json::to_vec_pretty(&json!({
                 "pxPerMm": PX_PER_MM,
                 "photos": { "1": "photo-1.png", "2": "photo-2.png" },
+                "ownFonts": { "family": OWN_FAMILY, "files": OWN_FILES.into_iter().collect::<BTreeMap<_, _>>() },
                 "goldens": (0..scenes::NAMES.len()).map(golden_name).collect::<Vec<_>>(),
                 "cover": { "album": "cover.json", "golden": COVER_GOLDEN },
             }))

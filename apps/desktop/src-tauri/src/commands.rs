@@ -12,6 +12,7 @@ pub mod client_status;
 pub mod contact_sheet;
 pub mod export;
 pub mod files;
+pub mod fonts;
 pub mod jobs;
 pub mod layouts;
 pub mod library;

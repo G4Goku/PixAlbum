@@ -103,12 +103,13 @@ pub(crate) fn issues(
     settings.check().map_err(invalid)?;
     let (facts, sources) = photos_of(state, album)?;
     let looks = super::looks::looks_of(state);
-    let mut all = preflight(album, settings.dpi, &facts, &looks);
+    let fonts = super::fonts::fonts_of(state);
+    let mut all = preflight(album, settings.dpi, &facts, &looks, &fonts);
     all.extend(tone_issues(state, album, &settings.spreads, &looks));
     if settings.cover
         && let Some(view) = album.cover_view()
     {
-        let mut found = preflight(&view, settings.dpi, &facts, &looks);
+        let mut found = preflight(&view, settings.dpi, &facts, &looks, &fonts);
         found.extend(tone_issues(state, &view, &[], &looks));
         all.extend(on_cover(found));
         all.extend(cover_checks(album));
@@ -182,6 +183,7 @@ pub(crate) fn start(
     }
     let fonts = fonts_dir(app)?;
     let looks = album_library::project_looks(&root);
+    let own_fonts = album_doc::CustomFonts::load(Some(&root), state.own_fonts_dir());
     let selected = album
         .spreads
         .iter()
@@ -204,7 +206,7 @@ pub(crate) fn start(
     thread::Builder::new()
         .name("pixalbum-export".into())
         .spawn(move || {
-            let export = Export { album: &album, settings: &settings, folder: &folder, sources: &sources, fonts_dir: Some(&fonts), looks: &looks, limits: Limits::default() };
+            let export = Export { album: &album, settings: &settings, folder: &folder, sources: &sources, fonts_dir: Some(&fonts), looks: &looks, fonts: &own_fonts, limits: Limits::default() };
             let result = run(&export, &JobProgress(&job)).and_then(|outcome| {
                 write_report(&folder, &album, &settings, &outcome, &warnings, &Made { app: &made_by, at_ms: now_ms() })?;
                 Ok(outcome)

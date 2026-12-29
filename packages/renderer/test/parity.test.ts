@@ -11,7 +11,7 @@ import type { Album_Serialize as Album } from "@pixalbum/bindings";
 import type { CanvasKit, Image } from "canvaskit-wasm";
 import { describe, expect, it } from "vitest";
 import { drawSpread } from "../src/draw";
-import { allFiles, FontSet } from "../src/fonts";
+import { allFiles, FontSet, type StyleKey, setOwnFonts } from "../src/fonts";
 import { spreadPixels } from "../src/geometry";
 import { type LookImage, lutImage, parseCube } from "../src/looks";
 import { textMetrics } from "../src/text";
@@ -31,6 +31,8 @@ interface Manifest {
   pxPerMm: number;
   photos: Record<string, string>;
   goldens: string[];
+  /** An own family for the tests, each file a bundled one under another name. */
+  ownFonts: { family: string; files: Partial<Record<StyleKey, string>> };
   /** The cover view (an album of one spread on the cover sheet) and its golden. */
   cover: { album: string; golden: string };
 }
@@ -98,10 +100,18 @@ interface TextCase {
 
 function loadFonts(ck: CanvasKit): FontSet {
   const fonts = new FontSet(ck);
-  for (const file of allFiles()) {
+  const add = (id: string, file: string) => {
     const bytes = readFileSync(join(resolve(FIXTURES, "../../assets/fonts"), file));
-    fonts.add(file, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
-  }
+    fonts.add(id, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+  };
+  for (const file of allFiles()) add(file, file);
+  const { ownFonts } = JSON.parse(fixture("manifest.json").toString("utf8")) as Manifest;
+  const id = (key: string) => `nila-${key}.ttf`;
+  const made = Object.entries(ownFonts.files);
+  setOwnFonts([
+    { family: ownFonts.family, files: Object.fromEntries(made.map(([key]) => [key, id(key)])) },
+  ]);
+  for (const [key, file] of made) add(id(key), file);
   return fonts;
 }
 

@@ -98,6 +98,7 @@ fn export(
         sources: &Fixture,
         fonts_dir: Some(&fonts),
         looks: &album_doc::Looks::builtin(),
+        fonts: &album_doc::CustomFonts::bundled(),
         limits: LIMITS,
     };
     run(&job, progress)
@@ -197,6 +198,7 @@ fn a_cancelled_export_keeps_its_finished_spreads() {
         sources: &Fixture,
         fonts_dir: Some(&fonts),
         looks: &album_doc::Looks::builtin(),
+        fonts: &album_doc::CustomFonts::bundled(),
         limits: one,
     };
     let cancel = CancelAfter {
@@ -298,6 +300,7 @@ fn a_missing_original_stops_the_export_and_keeps_what_was_done() {
         sources: &WithoutTwo,
         fonts_dir: Some(&fonts),
         looks: &album_doc::Looks::builtin(),
+        fonts: &album_doc::CustomFonts::bundled(),
         limits: one,
     };
     assert!(matches!(run(&job, &()), Err(Error::Missing(2))));

@@ -3,7 +3,8 @@
 //! While a thumbnail or preview is still being made, a smaller image stands in for it, marked
 //! uncacheable so the UI gets the real one when it asks again. Only cache files are served.
 //! A thumbnail or preview that was made but has since been deleted from the cache is made again.
-//! `/look/<id>` serves the text of one of the project's own looks (`looks/<id>.cube`).
+//! `/look/<id>` serves the text of one of the project's own looks (`looks/<id>.cube`), and
+//! `/font/<id>` the file of one of the user's own fonts.
 
 use std::fs;
 
@@ -38,6 +39,41 @@ fn look_path(path: &str) -> Option<&str> {
     album_doc::check_look_id(id).is_ok().then_some(id)
 }
 
+/// `/font/nila-0f.ttf` → its id, for a font id only.
+fn font_path(path: &str) -> Option<&str> {
+    let id = path.trim_start_matches('/').strip_prefix("font/")?;
+    album_doc::is_font_id(id).then_some(id)
+}
+
+/// The file of the own font `id`: the open project's copy or the app's. Its id changes with its
+/// content, so it can be cached for good.
+fn font(app: &AppHandle, id: &str) -> Response<Vec<u8>> {
+    let state = app.state::<AppState>();
+    let fonts = crate::commands::fonts::fonts_of(&state);
+    match fonts.path(id).and_then(|p| fs::read(p).ok()) {
+        // As export reads it, so that both draw the same.
+        Some(mut bytes) => {
+            album_doc::prepare_font(&mut bytes);
+            for_editor(bytes, "font/sfnt", "max-age=31536000, immutable")
+        }
+        None => status(StatusCode::NOT_FOUND),
+    }
+}
+
+/// A file the editor reads with fetch from the app's own origin, as it does photos.
+fn for_editor(bytes: Vec<u8>, kind: &'static str, cache: &'static str) -> Response<Vec<u8>> {
+    let mut response = Response::new(bytes);
+    let headers = response.headers_mut();
+    for (name, value) in [
+        (header::CONTENT_TYPE, kind),
+        (header::CACHE_CONTROL, cache),
+        (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*"),
+    ] {
+        headers.insert(name, header::HeaderValue::from_static(value));
+    }
+    response
+}
+
 /// The text of the open project's look `id`.
 fn look(app: &AppHandle, id: &str) -> Response<Vec<u8>> {
     let state = app.state::<AppState>();
@@ -47,24 +83,7 @@ fn look(app: &AppHandle, id: &str) -> Response<Vec<u8>> {
             .join(format!("{id}.cube"))
     });
     match path.and_then(|p| fs::read(p).ok()) {
-        Some(bytes) => {
-            let mut response = Response::new(bytes);
-            let headers = response.headers_mut();
-            headers.insert(
-                header::CONTENT_TYPE,
-                header::HeaderValue::from_static("text/plain; charset=utf-8"),
-            );
-            headers.insert(
-                header::CACHE_CONTROL,
-                header::HeaderValue::from_static("no-store"),
-            );
-            // The editor reads it with fetch from the app's own origin, as it does photos.
-            headers.insert(
-                header::ACCESS_CONTROL_ALLOW_ORIGIN,
-                header::HeaderValue::from_static("*"),
-            );
-            response
-        }
+        Some(bytes) => for_editor(bytes, "text/plain; charset=utf-8", "no-store"),
         None => status(StatusCode::NOT_FOUND),
     }
 }
@@ -80,15 +99,13 @@ fn parse(path: &str) -> Option<(&str, i64)> {
 }
 
 pub fn respond(app: &AppHandle, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
-    if request
-        .uri()
-        .path()
-        .trim_start_matches('/')
-        .starts_with("look/")
-    {
-        return match look_path(request.uri().path()) {
-            Some(id) => look(app, id),
-            None => status(StatusCode::BAD_REQUEST),
+    let path = request.uri().path();
+    let kind = path.trim_start_matches('/').split('/').next();
+    if let Some("look" | "font") = kind {
+        return match (look_path(path), font_path(path)) {
+            (Some(id), _) => look(app, id),
+            (_, Some(id)) => font(app, id),
+            _ => status(StatusCode::BAD_REQUEST),
         };
     }
     let Some((kind, id)) = parse(request.uri().path()) else {
@@ -243,6 +260,21 @@ mod tests {
             "/t/4",
         ] {
             assert_eq!(look_path(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn font_paths_name_font_files_only() {
+        assert_eq!(font_path("/font/nila-0f.ttf"), Some("nila-0f.ttf"));
+        for bad in [
+            "/font/../mcp.json",
+            "/font/a/b.ttf",
+            "/font/mcp.json",
+            "/font/",
+            "/font",
+            "/look/a.ttf",
+        ] {
+            assert_eq!(font_path(bad), None, "{bad}");
         }
     }
 }

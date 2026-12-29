@@ -128,7 +128,7 @@ pub struct TextBox {
     #[serde(default)]
     pub rotation: f64,
     pub text: String,
-    /// A family from the bundled fonts (`assets/fonts/fonts.json`).
+    /// A bundled family (`assets/fonts/fonts.json`) or one of the user's own (`CustomFonts`).
     pub font: String,
     pub size_pt: f64,
     pub color: String,

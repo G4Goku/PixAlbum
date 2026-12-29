@@ -116,6 +116,11 @@ impl AppState {
     pub fn cache_dir(&self) -> &Path {
         &self.cache_dir
     }
+
+    /// The user's own fonts, for every project (`<app config>/fonts`).
+    pub fn own_fonts_dir(&self) -> &Path {
+        &self.albums.fonts_dir
+    }
 }
 
 /// The album saver, the user's print sizes and their saved layouts.
@@ -126,6 +131,7 @@ pub struct PhotoServices {
 }
 
 pub struct AlbumServices {
+    pub fonts_dir: PathBuf,
     pub saver: Saver,
     pub presets: UserPresets,
     pub layouts: SavedLayouts,

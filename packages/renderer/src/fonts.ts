@@ -1,13 +1,14 @@
 /**
- * The bundled fonts (`assets/fonts/fonts.json`), resolved like `album-doc`'s `fonts.rs`, and a
- * CanvasKit font set that takes font files as they arrive (the editor loads them on demand).
+ * The bundled fonts (`assets/fonts/fonts.json`) and the user's own (`setOwnFonts`), resolved like
+ * `album-doc`'s `fonts.rs`, and a CanvasKit font set that takes font files as they arrive (the editor loads them on demand).
  */
 
 import type { CanvasKit, FontCollection, Paragraph, TypefaceFontProvider } from "canvaskit-wasm";
 import catalogJson from "../../../assets/fonts/fonts.json";
 
 export type StyleKey = "400" | "400i" | "700" | "700i";
-export type FontGroup = "serif" | "sans" | "script" | "indic";
+/** `own`: one of the user's own fonts. */
+export type FontGroup = "serif" | "sans" | "script" | "indic" | "own";
 
 export interface FontFamily {
   family: string;
@@ -16,7 +17,7 @@ export interface FontFamily {
   sample: string;
   /** Unicode ranges (`"0D00-0D7F"`) of a fallback family's script. */
   ranges?: string[];
-  /** Style key → file under `assets/fonts/`. */
+  /** Style key → file under `assets/fonts/`, or an own font's id. */
   files: Partial<Record<StyleKey, string>>;
 }
 
@@ -28,11 +29,27 @@ export interface FontCatalog {
 
 export const FONTS = catalogJson as FontCatalog;
 
-export function fontFamily(name: string): FontFamily | undefined {
-  return FONTS.families.find((f) => f.family === name);
+let own: readonly FontFamily[] = [];
+
+/** The user's own families, by name. */
+export function ownFonts(): readonly FontFamily[] {
+  return own;
 }
 
-/** The family a text box is drawn in: its own when bundled, else the default. */
+/**
+ * Sets the user's own families. Their files are named by their content, so a changed font has
+ * another id; text laid out before is laid out again when its font now resolves differently.
+ */
+export function setOwnFonts(families: readonly Pick<FontFamily, "family" | "files">[]): void {
+  own = families.map((f) => ({ ...f, group: "own", sample: f.family }));
+}
+
+export function fontFamily(name: string): FontFamily | undefined {
+  const is = (f: FontFamily) => f.family === name;
+  return FONTS.families.find(is) ?? own.find(is);
+}
+
+/** The family a text box is drawn in: its own when there is one, else the default. */
 export function resolveFamily(name: string): FontFamily {
   const family = fontFamily(name) ?? fontFamily(FONTS.default);
   if (!family) throw new Error("The default font is not bundled.");
@@ -58,6 +75,22 @@ export function fontStack(name: string): string[] {
   const stack = [resolveFamily(name).family];
   for (const f of [...FONTS.fallbacks, FONTS.default]) if (!stack.includes(f)) stack.push(f);
   return stack;
+}
+
+/**
+ * The style a text draws in, and the names Paragraph tries for it. An own font's files each have
+ * a name of their own (their id): the weights such files claim are not always right.
+ */
+export function textFaces(
+  name: string,
+  weight: number,
+  italic: boolean,
+): { face: FaceStyle; families: string[] } {
+  const family = resolveFamily(name);
+  const face = faceStyle(family, weight, italic);
+  const families = fontStack(family.family);
+  if (family.group === "own") families[0] = family.files[face.key] ?? family.family;
+  return { face, families };
 }
 
 function parseRanges(f: FontFamily): [number, number][] {
@@ -110,6 +143,12 @@ const FAMILY_OF_FILE = new Map(
   FONTS.families.flatMap((f) => Object.values(f.files).map((file) => [file, f.family] as const)),
 );
 
+/** The name Paragraph finds `file` by: its family's, or its own id. */
+function faceName(file: string): string | undefined {
+  const isOwn = own.some((f) => Object.values(f.files).includes(file));
+  return FAMILY_OF_FILE.get(file) ?? (isOwn ? file : undefined);
+}
+
 /** How many laid-out paragraphs to keep for redraws. */
 const CACHE_SIZE = 300;
 
@@ -137,7 +176,7 @@ export class FontSet {
   }
 
   add(file: string, bytes: ArrayBuffer): void {
-    const family = FAMILY_OF_FILE.get(file);
+    const family = faceName(file);
     if (!family || this.loaded.has(file)) return;
     this.provider.registerFont(bytes, family);
     this.loaded.add(file);

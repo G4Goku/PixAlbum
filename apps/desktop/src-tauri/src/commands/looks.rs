@@ -11,7 +11,7 @@ use tauri::State;
 use crate::state::AppState;
 
 /// The open project's bundle folder.
-fn root_of(state: &AppState, doing: &str) -> Result<PathBuf, Error> {
+pub(crate) fn root_of(state: &AppState, doing: &str) -> Result<PathBuf, Error> {
     let guard = state.project();
     let project = guard
         .as_ref()

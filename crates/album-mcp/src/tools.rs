@@ -121,6 +121,7 @@ impl Tools {
             if !own.is_empty() {
                 out.push_str(&format!("\nproject looks: {}", own.join(" ")));
             }
+            out.push_str(&text::own_fonts(&host.fonts()));
             Ok(out)
         })
         .await

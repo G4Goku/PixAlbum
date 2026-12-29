@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use album_catalog::{Catalog, MarkSet};
-use album_doc::{Album, Edit, Looks, NewAlbum, Preset};
+use album_doc::{Album, CustomFonts, Edit, Looks, NewAlbum, Preset};
 use album_jobs::JobProgress;
 use album_library::{LayoutSpec, SpreadColors};
 
@@ -207,6 +207,11 @@ pub trait Host: Send + Sync + 'static {
     /// The looks photos can take: the built-ins and the open project's own.
     fn looks(&self) -> Looks {
         Looks::builtin()
+    }
+
+    /// The fonts text can take: the bundled ones and the user's own.
+    fn fonts(&self) -> CustomFonts {
+        CustomFonts::bundled()
     }
 
     /// Colours of spreads' photos, for album designs.

@@ -92,14 +92,29 @@ fn a_clean_album_has_no_issues() {
         1,
         vec![frame(10, 1), text(11, rect(10.0, 45.0, 50.0, 8.0))],
     )]);
-    assert_eq!(preflight(&a, 300, &facts(), &Looks::builtin()), vec![]);
+    assert_eq!(
+        preflight(
+            &a,
+            300,
+            &facts(),
+            &Looks::builtin(),
+            &album_doc::CustomFonts::bundled()
+        ),
+        vec![]
+    );
 }
 
 #[test]
 fn missing_originals_are_errors() {
     let mut s = spread(1, vec![frame(10, 4), frame(11, 9)]);
     s.background = background(4);
-    let issues = preflight(&album(vec![s]), 300, &facts(), &Looks::builtin());
+    let issues = preflight(
+        &album(vec![s]),
+        300,
+        &facts(),
+        &Looks::builtin(),
+        &album_doc::CustomFonts::bundled(),
+    );
     let missing: Vec<_> = issues
         .iter()
         .filter(|i| i.problem == Problem::Missing)
@@ -134,15 +149,21 @@ fn low_resolution_warns_below_two_thirds_and_stops_below_half() {
             Element::Photo(zoomed),
         ],
     )]);
-    let low: Vec<_> = preflight(&a, 300, &facts(), &Looks::builtin())
-        .into_iter()
-        .filter_map(|i| match i.problem {
-            Problem::LowResolution { ppi, dpi } => {
-                Some((i.element.unwrap(), i.level, ppi.round(), dpi))
-            }
-            _ => None,
-        })
-        .collect();
+    let low: Vec<_> = preflight(
+        &a,
+        300,
+        &facts(),
+        &Looks::builtin(),
+        &album_doc::CustomFonts::bundled(),
+    )
+    .into_iter()
+    .filter_map(|i| match i.problem {
+        Problem::LowResolution { ppi, dpi } => {
+            Some((i.element.unwrap(), i.level, ppi.round(), dpi))
+        }
+        _ => None,
+    })
+    .collect();
     assert_eq!(
         low,
         vec![
@@ -153,9 +174,15 @@ fn low_resolution_warns_below_two_thirds_and_stops_below_half() {
     );
     // At 190 DPI every one of them is fine.
     assert!(
-        preflight(&a, 190, &facts(), &Looks::builtin())
-            .iter()
-            .all(|i| !matches!(i.problem, Problem::LowResolution { .. }))
+        preflight(
+            &a,
+            190,
+            &facts(),
+            &Looks::builtin(),
+            &album_doc::CustomFonts::bundled()
+        )
+        .iter()
+        .all(|i| !matches!(i.problem, Problem::LowResolution { .. }))
     );
     // Exactly two thirds is enough: photo 2 gives 200 PPI in a 35.56 mm wide frame.
     let mut exact = PhotoFrame::new(20, rect(10.0, 10.0, 35.56, 26.67));
@@ -165,7 +192,8 @@ fn low_resolution_warns_below_two_thirds_and_stops_below_half() {
             &album(vec![spread(1, vec![Element::Photo(exact)])]),
             300,
             &facts(),
-            &Looks::builtin()
+            &Looks::builtin(),
+            &album_doc::CustomFonts::bundled()
         ),
         vec![]
     );
@@ -183,7 +211,13 @@ fn empty_frames_warn_unless_hidden() {
         ],
     )]);
     assert_eq!(
-        problems(&preflight(&a, 300, &facts(), &Looks::builtin())),
+        problems(&preflight(
+            &a,
+            300,
+            &facts(),
+            &Looks::builtin(),
+            &album_doc::CustomFonts::bundled()
+        )),
         vec![(Level::Warning, Some(0), Some(10), Problem::EmptyFrame)]
     );
 }
@@ -212,7 +246,13 @@ fn text_past_the_safe_area_warns() {
     )]);
     assert_eq!(
         elements_with(
-            preflight(&a, 300, &facts(), &Looks::builtin()),
+            preflight(
+                &a,
+                300,
+                &facts(),
+                &Looks::builtin(),
+                &album_doc::CustomFonts::bundled()
+            ),
             Problem::OutsideSafeArea
         ),
         vec![11, 12, 13]
@@ -229,7 +269,13 @@ fn text_in_the_gutter_warns_on_two_page_spreads() {
     let a = album(vec![spread(1, elements.clone())]);
     assert_eq!(
         elements_with(
-            preflight(&a, 300, &facts(), &Looks::builtin()),
+            preflight(
+                &a,
+                300,
+                &facts(),
+                &Looks::builtin(),
+                &album_doc::CustomFonts::bundled()
+            ),
             Problem::InGutter
         ),
         vec![11, 12]
@@ -243,7 +289,13 @@ fn text_in_the_gutter_warns_on_two_page_spreads() {
     for a in [single, none] {
         assert_eq!(
             elements_with(
-                preflight(&a, 300, &facts(), &Looks::builtin()),
+                preflight(
+                    &a,
+                    300,
+                    &facts(),
+                    &Looks::builtin(),
+                    &album_doc::CustomFonts::bundled()
+                ),
                 Problem::InGutter
             ),
             Vec::<u32>::new()
@@ -260,11 +312,17 @@ fn photos_printed_more_than_once_warn_at_each_later_use() {
     hidden.hidden = true;
     s2.elements.push(Element::Photo(hidden));
     let a = album(vec![spread(1, vec![frame(10, 1), frame(11, 2)]), s2]);
-    let repeated: Vec<_> = preflight(&a, 300, &facts(), &Looks::builtin())
-        .into_iter()
-        .filter(|i| matches!(i.problem, Problem::Repeated { .. }))
-        .map(|i| (i.spread, i.element, i.problem))
-        .collect();
+    let repeated: Vec<_> = preflight(
+        &a,
+        300,
+        &facts(),
+        &Looks::builtin(),
+        &album_doc::CustomFonts::bundled(),
+    )
+    .into_iter()
+    .filter(|i| matches!(i.problem, Problem::Repeated { .. }))
+    .map(|i| (i.spread, i.element, i.problem))
+    .collect();
     // The hidden frame does not print, so photo 1 prints three times.
     assert_eq!(
         repeated,
@@ -288,14 +346,26 @@ fn spread_count_outside_the_presets_limits_warns_first() {
         spread(2, vec![]),
     ]);
     assert!(
-        preflight(&a, 300, &facts(), &Looks::builtin())
-            .iter()
-            .all(|i| !matches!(i.problem, Problem::SpreadCount { .. })),
+        preflight(
+            &a,
+            300,
+            &facts(),
+            &Looks::builtin(),
+            &album_doc::CustomFonts::bundled()
+        )
+        .iter()
+        .all(|i| !matches!(i.problem, Problem::SpreadCount { .. })),
         "no limits set"
     );
     a.preset.min_spreads = Some(3);
     a.preset.max_spreads = Some(10);
-    let issues = preflight(&a, 300, &facts(), &Looks::builtin());
+    let issues = preflight(
+        &a,
+        300,
+        &facts(),
+        &Looks::builtin(),
+        &album_doc::CustomFonts::bundled(),
+    );
     assert_eq!(
         issues[0].problem,
         Problem::SpreadCount {
@@ -308,14 +378,27 @@ fn spread_count_outside_the_presets_limits_warns_first() {
     assert_eq!(issues[1].problem, Problem::EmptyFrame);
     a.preset.min_spreads = Some(2);
     assert!(
-        preflight(&a, 300, &facts(), &Looks::builtin())
-            .iter()
-            .all(|i| !matches!(i.problem, Problem::SpreadCount { .. }))
+        preflight(
+            &a,
+            300,
+            &facts(),
+            &Looks::builtin(),
+            &album_doc::CustomFonts::bundled()
+        )
+        .iter()
+        .all(|i| !matches!(i.problem, Problem::SpreadCount { .. }))
     );
     a.preset.max_spreads = Some(1);
     a.preset.min_spreads = None;
     assert_eq!(
-        preflight(&a, 300, &facts(), &Looks::builtin())[0].problem,
+        preflight(
+            &a,
+            300,
+            &facts(),
+            &Looks::builtin(),
+            &album_doc::CustomFonts::bundled()
+        )[0]
+        .problem,
         Problem::SpreadCount {
             count: 2,
             min: None,
@@ -362,7 +445,7 @@ fn a_look_the_project_does_not_have_warns() {
         vec![looked(10, "sepia"), looked(11, "night"), looked(12, "gone")],
     )]);
     let missing = |looks: &Looks| {
-        preflight(&a, 300, &facts(), looks)
+        preflight(&a, 300, &facts(), looks, &album_doc::CustomFonts::bundled())
             .into_iter()
             .filter(|i| matches!(i.problem, Problem::MissingLook { .. }))
             .collect::<Vec<_>>()

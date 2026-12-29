@@ -47,7 +47,7 @@ fn flush_waits_until_the_newest_state_is_on_disk() {
     let store = AlbumStore::new(dir.path());
     let mut session = session(&store);
     let (on_saved, seen) = recorder();
-    let saver = Saver::start(on_saved).unwrap();
+    let saver = Saver::start(on_saved, None).unwrap();
     for _ in 0..5 {
         grow(&mut session);
         let (album, history) = session.to_save();
@@ -74,14 +74,15 @@ fn states_queued_during_a_write_are_coalesced() {
     let (seen_tx, seen_rx) = mpsc::channel::<u32>();
     let gate = Mutex::new(gate_rx);
     let seen_tx = Mutex::new(seen_tx);
-    let saver = Saver::start(Arc::new(
-        move |_id: &str, revision: u32, _r: &Result<()>| {
+    let saver = Saver::start(
+        Arc::new(move |_id: &str, revision: u32, _r: &Result<()>| {
             seen_tx.lock().unwrap().send(revision).unwrap();
             if revision == 1 {
                 gate.lock().unwrap().recv().unwrap();
             }
-        },
-    ))
+        }),
+        None,
+    )
     .unwrap();
     grow(&mut session);
     let (album, history) = session.to_save();
@@ -108,7 +109,7 @@ fn dropping_the_saver_writes_what_is_queued() {
     let store = AlbumStore::new(dir.path());
     let mut session = session(&store);
     let (on_saved, _seen) = recorder();
-    let saver = Saver::start(on_saved).unwrap();
+    let saver = Saver::start(on_saved, None).unwrap();
     grow(&mut session);
     let (album, history) = session.to_save();
     saver.queue(&store, album, history);
@@ -125,7 +126,7 @@ fn a_failed_write_is_reported_and_saving_goes_on() {
     let blocked = dir.path().join("not-a-folder");
     std::fs::write(&blocked, b"x").unwrap();
     let (on_saved, seen) = recorder();
-    let saver = Saver::start(on_saved).unwrap();
+    let saver = Saver::start(on_saved, None).unwrap();
     grow(&mut session);
     let (album, history) = session.to_save();
     saver.queue(&AlbumStore::new(&blocked), album.clone(), history.clone());

@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use album_doc::{Album, Element, Looks, builtin_lut};
+use album_doc::{Album, CustomFonts, Element, Looks, builtin_lut};
 use serde::{Deserialize, Serialize};
 
 use crate::Error;
@@ -94,7 +94,13 @@ pub fn still_there(folder: &Path, f: &FileEntry) -> bool {
 /// What a spread's files depend on: the pipeline, the spread itself (photos by fingerprint),
 /// the preset, the album's name and the spread's place (both in file names), and every
 /// setting but the spread selection and the zip.
-pub fn spread_key(album: &Album, index: usize, settings: &ExportSettings, looks: &Looks) -> String {
+pub fn spread_key(
+    album: &Album,
+    index: usize,
+    settings: &ExportSettings,
+    looks: &Looks,
+    fonts: &CustomFonts,
+) -> String {
     let file_settings = ExportSettings {
         spreads: Vec::new(),
         zip: false,
@@ -107,7 +113,7 @@ pub fn spread_key(album: &Album, index: usize, settings: &ExportSettings, looks:
             .ok(),
         _ => None,
     };
-    let what = serde_json::json!({
+    let mut what = serde_json::json!({
         "pipeline": PIPELINE,
         "spread": album.spreads.get(index),
         "index": index,
@@ -117,6 +123,11 @@ pub fn spread_key(album: &Album, index: usize, settings: &ExportSettings, looks:
         "labProfile": lab_profile,
         "looks": project_looks(album, index, looks),
     });
+    // Only where there are some, so that other spreads keep the keys they had.
+    let own = own_fonts(album, index, fonts);
+    if !own.is_empty() {
+        what["fonts"] = serde_json::json!(own);
+    }
     blake3::hash(what.to_string().as_bytes())
         .to_hex()
         .to_string()
@@ -148,6 +159,31 @@ fn project_looks(album: &Album, index: usize, looks: &Looks) -> BTreeMap<String,
     out
 }
 
+/// The own fonts spread `index` names, each with its files (named by their content), or null when
+/// it is missing.
+fn own_fonts<'a>(
+    album: &'a Album,
+    index: usize,
+    fonts: &'a CustomFonts,
+) -> BTreeMap<&'a str, Option<&'a BTreeMap<String, String>>> {
+    let elements = album
+        .spreads
+        .get(index)
+        .into_iter()
+        .flat_map(|s| &s.elements);
+    elements
+        .filter_map(|e| match e {
+            Element::Text(t) if t.prints() => Some(t.font.as_str()),
+            _ => None,
+        })
+        .filter_map(|name| match fonts.catalog().family(name) {
+            Some(f) if f.is_own() => Some((name, Some(&f.files))),
+            Some(_) => None,
+            None => Some((name, None)),
+        })
+        .collect()
+}
+
 /// Checksums a written file.
 pub fn checksum(path: &Path) -> Result<String, Error> {
     let file =
@@ -173,9 +209,33 @@ mod tests {
     fn keys_change_with_what_the_files_show() {
         let a = album();
         let s = ExportSettings::for_album(&a);
-        let key = spread_key(&a, 2, &s, &Looks::builtin());
-        assert_eq!(key, spread_key(&a, 2, &s, &Looks::builtin()));
-        assert_ne!(key, spread_key(&a, 3, &s, &Looks::builtin()));
+        let key = spread_key(
+            &a,
+            2,
+            &s,
+            &Looks::builtin(),
+            &album_doc::CustomFonts::bundled(),
+        );
+        assert_eq!(
+            key,
+            spread_key(
+                &a,
+                2,
+                &s,
+                &Looks::builtin(),
+                &album_doc::CustomFonts::bundled()
+            )
+        );
+        assert_ne!(
+            key,
+            spread_key(
+                &a,
+                3,
+                &s,
+                &Looks::builtin(),
+                &album_doc::CustomFonts::bundled()
+            )
+        );
         let picked = ExportSettings {
             spreads: vec![1],
             zip: true,
@@ -183,7 +243,13 @@ mod tests {
         };
         assert_eq!(
             key,
-            spread_key(&a, 2, &picked, &Looks::builtin()),
+            spread_key(
+                &a,
+                2,
+                &picked,
+                &Looks::builtin(),
+                &album_doc::CustomFonts::bundled()
+            ),
             "selection and zip do not change a spread"
         );
         assert_ne!(
@@ -195,18 +261,49 @@ mod tests {
                     dpi: 240,
                     ..s.clone()
                 },
-                &Looks::builtin()
+                &Looks::builtin(),
+                &album_doc::CustomFonts::bundled()
             )
         );
         let mut renamed = a.clone();
         renamed.name = "Other".into();
-        assert_ne!(key, spread_key(&renamed, 2, &s, &Looks::builtin()));
+        assert_ne!(
+            key,
+            spread_key(
+                &renamed,
+                2,
+                &s,
+                &Looks::builtin(),
+                &album_doc::CustomFonts::bundled()
+            )
+        );
         let mut edited = a.clone();
         edited.spreads[2].elements.pop();
-        assert_ne!(key, spread_key(&edited, 2, &s, &Looks::builtin()));
+        assert_ne!(
+            key,
+            spread_key(
+                &edited,
+                2,
+                &s,
+                &Looks::builtin(),
+                &album_doc::CustomFonts::bundled()
+            )
+        );
         assert_eq!(
-            spread_key(&edited, 3, &s, &Looks::builtin()),
-            spread_key(&a, 3, &s, &Looks::builtin()),
+            spread_key(
+                &edited,
+                3,
+                &s,
+                &Looks::builtin(),
+                &album_doc::CustomFonts::bundled()
+            ),
+            spread_key(
+                &a,
+                3,
+                &s,
+                &Looks::builtin(),
+                &album_doc::CustomFonts::bundled()
+            ),
             "other spreads keep theirs"
         );
     }
@@ -224,13 +321,30 @@ mod tests {
             panic!("a photo frame")
         };
         f.adjust.as_mut().unwrap().look = Some("night".into());
-        let key = spread_key(&a, 15, &s, &one);
-        assert_eq!(key, spread_key(&a, 15, &s, &one));
-        assert_ne!(key, spread_key(&a, 15, &s, &two), "other colours");
-        assert_ne!(key, spread_key(&a, 15, &s, &Looks::builtin()), "gone");
+        let key = spread_key(&a, 15, &s, &one, &album_doc::CustomFonts::bundled());
         assert_eq!(
-            spread_key(&a, 14, &s, &one),
-            spread_key(&a, 14, &s, &two),
+            key,
+            spread_key(&a, 15, &s, &one, &album_doc::CustomFonts::bundled())
+        );
+        assert_ne!(
+            key,
+            spread_key(&a, 15, &s, &two, &album_doc::CustomFonts::bundled()),
+            "other colours"
+        );
+        assert_ne!(
+            key,
+            spread_key(
+                &a,
+                15,
+                &s,
+                &Looks::builtin(),
+                &album_doc::CustomFonts::bundled()
+            ),
+            "gone"
+        );
+        assert_eq!(
+            spread_key(&a, 14, &s, &one, &album_doc::CustomFonts::bundled()),
+            spread_key(&a, 14, &s, &two, &album_doc::CustomFonts::bundled()),
             "spreads without it keep theirs"
         );
     }
@@ -270,5 +384,42 @@ mod tests {
             m.reusable(dir.path(), 7, "k").is_none(),
             "a changed file is redone"
         );
+    }
+
+    #[test]
+    fn an_own_font_counts_in_the_spreads_that_use_it() {
+        use album_doc::{CustomFonts, testkit::renamed_font};
+        let assets = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/fonts/lora/");
+        let file = std::fs::read(format!("{assets}Lora-Regular.ttf")).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let named = |id: &str| {
+            let _ = std::fs::remove_file(dir.path().join("nila-1.ttf"));
+            let font = renamed_font(&file, "Nila", "Regular", (false, false));
+            std::fs::write(dir.path().join(id), font).unwrap();
+            CustomFonts::load(None, dir.path())
+        };
+        let (one, two) = (named("nila-1.ttf"), named("nila-2.ttf"));
+        let mut a = album();
+        let s = ExportSettings::for_album(&a);
+        let key = |a: &Album, i: usize, fonts: &CustomFonts| {
+            spread_key(a, i, &s, &Looks::builtin(), fonts)
+        };
+        let none = CustomFonts::bundled();
+        assert_eq!(key(&a, 9, &none), key(&a, 9, &one), "bundled fonts only");
+        let Some(Element::Text(t)) = a.spreads[9]
+            .elements
+            .iter_mut()
+            .find(|e| matches!(e, Element::Text(_)))
+        else {
+            panic!("a text box")
+        };
+        t.font = "Nila".into();
+        assert_ne!(key(&a, 9, &one), key(&a, 9, &two), "another file");
+        assert_ne!(
+            key(&a, 9, &one),
+            key(&a, 9, &none),
+            "added after an export without it"
+        );
+        assert_eq!(key(&a, 10, &one), key(&a, 10, &two));
     }
 }

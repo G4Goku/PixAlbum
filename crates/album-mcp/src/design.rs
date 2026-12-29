@@ -6,7 +6,7 @@
 use album_catalog::Catalog;
 use album_doc::{Album, Element, NewAlbum, events};
 use album_library::{
-    BuildRequest, BuildSummary, DesignOp, OPS_HELP, PhotoChoice, TITLE, blueprint,
+    BuildRequest, BuildSummary, Choices, DesignOp, OPS_HELP, PhotoChoice, TITLE, blueprint,
     blueprint_for_event, blueprints, build_edit, design_edits, parse_op, plan_build,
     styles_with_tokens,
 };
@@ -179,9 +179,18 @@ pub(crate) fn edit(host: &dyn Host, args: EditArgs) -> Result<String, String> {
     let confirm = args.confirm == Some(true);
     let mut failed = None;
     let mut touched = Vec::new();
-    let (looks, colors) = (host.looks(), host.colors());
+    let (looks, fonts, colors) = (host.looks(), host.fonts(), host.colors());
     let result = host.change(&id, &mut |album, catalog, saved| match design_edits(
-        catalog, album, saved, &looks, &colors, &ops, confirm,
+        catalog,
+        album,
+        &Choices {
+            saved,
+            looks: &looks,
+            fonts: &fonts,
+            colors: &colors,
+        },
+        &ops,
+        confirm,
     ) {
         Ok(designed) => {
             touched = designed.spreads.clone();

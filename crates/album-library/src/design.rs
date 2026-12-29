@@ -4,7 +4,9 @@
 //! frame; spreads that gain or lose photos are laid out again with their best layout.
 
 use album_catalog::Catalog;
-use album_doc::{Album, Background, Edit, Element, Looks, PhotoFrame, apply as apply_edit};
+use album_doc::{
+    Album, Background, CustomFonts, Edit, Element, Looks, PhotoFrame, apply as apply_edit,
+};
 use album_layout::LayoutSpec;
 
 use crate::design_ops::{DesignOp, LayoutPick};
@@ -30,23 +32,33 @@ pub struct OpFailed {
     pub error: LibraryError,
 }
 
+/// What ops can choose from beside what is built in.
+pub struct Choices<'a> {
+    /// The user's saved layouts.
+    pub saved: &'a [LayoutSpec],
+    /// The looks photos can take: the built-ins and the project's own.
+    pub looks: &'a Looks,
+    /// The fonts text can take: the bundled ones and the user's own.
+    pub fonts: &'a CustomFonts,
+    /// Colours of spreads' photos, for album designs.
+    pub colors: &'a SpreadColors,
+}
+
 /// Works out the edits for `ops` on `album`. Nothing is changed: the caller applies the edits.
-/// `looks` are the looks photos can take (built in and the project's); `confirm` allows
-/// deleting spreads.
+/// `confirm` allows deleting spreads.
 pub fn design_edits(
     catalog: &Catalog,
     album: &Album,
-    saved: &[LayoutSpec],
-    looks: &Looks,
-    colors: &SpreadColors,
+    choices: &Choices,
     ops: &[DesignOp],
     confirm: bool,
 ) -> std::result::Result<Designed, OpFailed> {
     let mut work = Work {
         catalog,
-        saved,
-        looks,
-        colors,
+        saved: choices.saved,
+        looks: choices.looks,
+        fonts: choices.fonts,
+        colors: choices.colors,
         album: album.clone(),
         edits: Vec::new(),
         touched: Vec::new(),
@@ -81,6 +93,7 @@ struct Work<'a> {
     saved: &'a [LayoutSpec],
     colors: &'a SpreadColors,
     looks: &'a Looks,
+    fonts: &'a CustomFonts,
     album: Album,
     edits: Vec<Edit>,
     touched: Vec<u32>,

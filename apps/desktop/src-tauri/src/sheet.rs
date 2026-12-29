@@ -18,6 +18,7 @@ use album_render::{
 use tauri::{AppHandle, Manager};
 
 use crate::commands::export::fonts_dir;
+use crate::commands::fonts::drawing_fonts;
 use crate::protocol::make_again;
 use crate::state::AppState;
 
@@ -31,7 +32,10 @@ pub fn sheet(app: &AppHandle, of: &SheetOf, width: u32) -> Result<Sheet, String>
     let cache = state.cache_dir();
     let fonts = fonts_dir(app)
         .ok()
-        .and_then(|dir| Fonts::load(&dir).ok())
+        .and_then(|dir| match of {
+            SheetOf::Spreads { album, .. } => drawing_fonts(&state, &dir, album).ok(),
+            SheetOf::Photos(_) => Fonts::load(&dir).ok(),
+        })
         .unwrap_or_else(Fonts::none);
     let tag = |id: u32| photo_id(i64::from(id));
     let (drawn, layout, missing, soft) = match of {

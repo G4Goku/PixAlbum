@@ -1,3 +1,5 @@
+use std::sync::LazyLock;
+
 use album_catalog::{NewPhoto, PhotoWriter};
 use album_doc::{AlbumSession, History, NewAlbum, Texture, builtin_presets};
 
@@ -52,17 +54,20 @@ pub(super) fn no_colors() -> SpreadColors {
     SpreadColors::new("no-previews".into())
 }
 
+/// The built-in choices only.
+pub(super) fn choices(colors: &SpreadColors) -> Choices<'_> {
+    static LOOKS: LazyLock<Looks> = LazyLock::new(Looks::builtin);
+    static FONTS: LazyLock<CustomFonts> = LazyLock::new(CustomFonts::bundled);
+    Choices {
+        saved: &[],
+        looks: &LOOKS,
+        fonts: &FONTS,
+        colors,
+    }
+}
+
 pub(super) fn run(catalog: &Catalog, album: &Album, lines: &[&str]) -> Designed {
-    design_edits(
-        catalog,
-        album,
-        &[],
-        &album_doc::Looks::builtin(),
-        &no_colors(),
-        &ops(lines),
-        true,
-    )
-    .unwrap_or_else(|f| {
+    design_edits(catalog, album, &choices(&no_colors()), &ops(lines), true).unwrap_or_else(|f| {
         panic!("op {}: {}", f.index, f.error);
     })
 }
@@ -73,16 +78,7 @@ pub(super) fn failed(
     lines: &[&str],
     confirm: bool,
 ) -> (usize, String) {
-    let f = design_edits(
-        catalog,
-        album,
-        &[],
-        &album_doc::Looks::builtin(),
-        &no_colors(),
-        &ops(lines),
-        confirm,
-    )
-    .unwrap_err();
+    let f = design_edits(catalog, album, &choices(&no_colors()), &ops(lines), confirm).unwrap_err();
     (f.index, f.error.to_string())
 }
 

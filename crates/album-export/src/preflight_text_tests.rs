@@ -158,7 +158,13 @@ fn only_the_spreads_exported_are_checked() {
         spread(3, vec![frame(30, 3)]),
     ]);
     a.preset.min_spreads = Some(5);
-    let all = preflight(&a, 300, &facts(), &album_doc::Looks::builtin());
+    let all = preflight(
+        &a,
+        300,
+        &facts(),
+        &album_doc::Looks::builtin(),
+        &album_doc::CustomFonts::bundled(),
+    );
     assert_eq!(all.len(), 3);
     let wheres = |spreads: &[u32]| -> Vec<Option<u32>> {
         selected(all.clone(), &a, spreads)
@@ -191,4 +197,47 @@ fn cover_issues_say_cover() {
         ..issue
     };
     assert_eq!(wrap.problem.brief(), "frame on the wrap");
+}
+
+#[test]
+fn a_font_that_is_missing_warns_once_a_spread() {
+    let text = |id: u32, font: &str| {
+        let r = Rect {
+            x: 40.0,
+            y: 40.0,
+            w: 60.0,
+            h: 12.0,
+        };
+        Element::Text(TextBox::new(id, r, "Our day", font, 18.0))
+    };
+    let mut sample = text(14, "Gone Two");
+    if let Element::Text(t) = &mut sample {
+        t.sample = true;
+    }
+    let boxes = vec![text(10, "Lora"), text(11, "Gone"), text(12, "Gone"), sample];
+    let a = album(vec![spread(1, boxes), spread(2, vec![text(13, "Gone")])]);
+    let all = preflight(
+        &a,
+        300,
+        &facts(),
+        &album_doc::Looks::builtin(),
+        &album_doc::CustomFonts::bundled(),
+    );
+    let missing: Vec<_> = all
+        .iter()
+        .filter(|i| matches!(i.problem, Problem::MissingFont { .. }))
+        .collect();
+    assert_eq!(
+        missing
+            .iter()
+            .map(|i| (i.spread, i.element))
+            .collect::<Vec<_>>(),
+        [(Some(0), Some(11)), (Some(1), Some(13))]
+    );
+    assert_eq!(missing[0].level, Level::Warning);
+    assert_eq!(
+        missing[0].message(),
+        "Spread 1: the font \"Gone\" is not installed; the text prints in Poppins"
+    );
+    assert_eq!(missing[0].problem.brief(), "font Gone missing");
 }

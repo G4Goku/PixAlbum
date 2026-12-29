@@ -125,6 +125,18 @@ export const commands = {
 	lookImport: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<LookEntry>("look_import", { path }, options),
 	/** Removes project look `id`, unless photos use it (the open album with its latest edits). */
 	lookRemove: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("look_remove", { id }, options),
+	/** The user's own fonts, by name. */
+	fontsList: (options?: InvokeOptions) => __TAURI_INVOKE<FontEntry[]>("fonts_list", undefined, options),
+	/**
+	 * Adds the font files at `paths` (chosen in the file dialog); those that cannot be used are
+	 * named with the reason, and the others still added.
+	 */
+	fontsAdd: (paths: string[], options?: InvokeOptions) => __TAURI_INVOKE<FontsAdded>("fonts_add", { paths }, options),
+	/**
+	 * Takes an own font out of the app's list. Returns the open project's albums that use it: they
+	 * keep their copy, so nothing in them changes.
+	 */
+	fontRemove: (family: string, options?: InvokeOptions) => __TAURI_INVOKE<string[]>("font_remove", { family }, options),
 	/** Saved versions of the open album, newest first. */
 	albumVersions: (options?: InvokeOptions) => __TAURI_INVOKE<VersionInfo[]>("album_versions", undefined, options),
 	/** Saves the open album as a named version; returns the versions, newest first. */
@@ -1110,6 +1122,25 @@ export type FilesCheckedEvent = {
 /**  A metal foil, in place of a shape's fill colour (a line's stroke colour). */
 export type Foil = "gold" | "roseGold" | "silver";
 
+/**  One of the user's own families, as the editor lists it. */
+export type FontEntry = {
+	family: string,
+	/**  Style key (`400`, `400i`, `700`, `700i`) → file id. There is always a `400`. */
+	files: { [key in string]: string },
+	/**  In the app's list, for every project (else only this project has it). */
+	inApp: boolean,
+};
+
+/**  What adding font files did. */
+export type FontsAdded = {
+	/**  Families added or given another style, in the order of the files. */
+	families: string[],
+	/**  Those that are variable fonts: only their default weight is drawn. */
+	variable: string[],
+	/**  Files left out, each with why: "Old.ttc: it is a font collection…". */
+	refused: string[],
+};
+
 /**  How a photo frame is cut: its shape, an optional fade and an optional brush edge. */
 export type FrameMask = FrameMask_Serialize | FrameMask_Deserialize;
 
@@ -1788,6 +1819,8 @@ export type Problem_Deserialize =
  *  without it.
  */
 { kind: "missingLook"; id: string } | 
+/**  The text's font is neither bundled nor among the user's own: it prints in the default one. */
+{ kind: "missingFont"; family: string } | 
 /**
  *  The photo, as it prints, is clearly warmer, cooler, brighter or darker than the others on
  *  the spread: `by` is how far (b* or L*) from their median.
@@ -1818,6 +1851,8 @@ export type Problem_Serialize =
  *  without it.
  */
 { kind: "missingLook"; id: string } | 
+/**  The text's font is neither bundled nor among the user's own: it prints in the default one. */
+{ kind: "missingFont"; family: string } | 
 /**
  *  The photo, as it prints, is clearly warmer, cooler, brighter or darker than the others on
  *  the spread: `by` is how far (b* or L*) from their median.
@@ -2086,7 +2121,7 @@ export type TextBox_Deserialize = {
 	rect: Rect,
 	rotation?: number | null,
 	text: string,
-	/**  A family from the bundled fonts (`assets/fonts/fonts.json`). */
+	/**  A bundled family (`assets/fonts/fonts.json`) or one of the user's own (`CustomFonts`). */
 	font: string,
 	sizePt: number | null,
 	color: string,
@@ -2117,7 +2152,7 @@ export type TextBox_Serialize = {
 	rect: Rect,
 	rotation: number | null,
 	text: string,
-	/**  A family from the bundled fonts (`assets/fonts/fonts.json`). */
+	/**  A bundled family (`assets/fonts/fonts.json`) or one of the user's own (`CustomFonts`). */
 	font: string,
 	sizePt: number | null,
 	color: string,

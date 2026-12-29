@@ -16,6 +16,7 @@ use specta::Type;
 use tauri::{AppHandle, Manager};
 
 use crate::commands::export::{fonts_dir, project_of};
+use crate::commands::fonts::drawing_fonts;
 use crate::commands::looks::looks_of;
 use crate::protocol::make_again;
 use crate::sheet::previews;
@@ -143,7 +144,7 @@ fn proof(
     let looks = looks_of(&state);
     let fonts = fonts_dir(app)
         .ok()
-        .and_then(|dir| Fonts::load(&dir).ok())
+        .and_then(|dir| drawing_fonts(&state, &dir, &shown).ok())
         .unwrap_or_else(Fonts::none);
     let with = WithLooks {
         images: &images,

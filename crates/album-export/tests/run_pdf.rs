@@ -36,6 +36,7 @@ fn export(
             sources: &Fixture,
             fonts_dir: Some(&fonts),
             looks: &album_doc::Looks::builtin(),
+            fonts: &album_doc::CustomFonts::bundled(),
             limits: LIMITS,
         },
         progress,

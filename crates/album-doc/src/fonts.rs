@@ -9,6 +9,9 @@ use serde::Deserialize;
 
 const FONTS_JSON: &str = include_str!("../../../assets/fonts/fonts.json");
 
+/// The group of the user's own families (`CustomFonts`).
+pub(crate) const OWN_GROUP: &str = "own";
+
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FontCatalog {
@@ -23,14 +26,14 @@ pub struct FontCatalog {
 #[serde(rename_all = "camelCase")]
 pub struct FontFamily {
     pub family: String,
-    /// serif, sans, script or indic.
+    /// serif, sans, script or indic; own for the user's.
     pub group: String,
     /// A word in the family's own script, for the font picker.
     pub sample: String,
     /// Unicode ranges (`"0D00-0D7F"`) of a fallback family's script.
     #[serde(default)]
     pub ranges: Vec<String>,
-    /// Style key (`400`, `400i`, `700`, `700i`) → file under `assets/fonts/`.
+    /// Style key (`400`, `400i`, `700`, `700i`) → file under `assets/fonts/`, or an own font's id.
     pub files: BTreeMap<String, String>,
 }
 
@@ -43,6 +46,20 @@ pub struct FontStyle {
 }
 
 impl FontFamily {
+    /// One of the user's own fonts, not bundled.
+    pub fn is_own(&self) -> bool {
+        self.group == OWN_GROUP
+    }
+
+    /// The name its `key` style has in Skia. An own font's files each have their own: the
+    /// weights such files claim are not always right, and Skia would pick by them.
+    pub fn face_name(&self, key: &str) -> &str {
+        match self.files.get(key) {
+            Some(file) if self.is_own() => file,
+            _ => &self.family,
+        }
+    }
+
     /// The closest style the family has: bold from weight 600, italic only where it exists.
     pub fn style(&self, weight: u16, italic: bool) -> FontStyle {
         let bold = weight >= 600 && self.files.contains_key("700");
@@ -65,7 +82,7 @@ impl FontCatalog {
         self.families.iter().find(|f| f.family == name)
     }
 
-    /// The family a text box is drawn in: its own when bundled, else the default.
+    /// The family a text box is drawn in: its own when there is one, else the default.
     pub fn resolve(&self, name: &str) -> &FontFamily {
         self.family(name)
             .or_else(|| self.family(&self.default))
@@ -74,14 +91,20 @@ impl FontCatalog {
 
     /// The families Paragraph tries, in order: the chosen one, the script fallbacks, the default.
     pub fn stack(&self, name: &str) -> Vec<&str> {
-        let first = self.resolve(name).family.as_str();
-        let mut stack = vec![first];
+        self.faces(name, 400, false).1
+    }
+
+    /// The style text in `name` draws in, and the names Paragraph tries for it, as `stack`.
+    pub fn faces(&self, name: &str, weight: u16, italic: bool) -> (FontStyle, Vec<&str>) {
+        let family = self.resolve(name);
+        let style = family.style(weight, italic);
+        let mut stack = vec![family.face_name(style.key)];
         for f in self.fallbacks.iter().chain([&self.default]) {
             if !stack.contains(&f.as_str()) {
                 stack.push(f);
             }
         }
-        stack
+        (style, stack)
     }
 }
 

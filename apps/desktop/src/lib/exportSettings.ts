@@ -245,6 +245,8 @@ export function issueWhat(issue: Issue): string {
       return "The frame has no photo.";
     case "missingLook":
       return `The photo's look "${p.id}" is not in this project, so it prints without it. Import it again or pick another look.`;
+    case "missingFont":
+      return `The font ${p.family} is not installed, so the text prints in Poppins. Add the font again or pick another.`;
     case "tone":
       return TONE_FIX[p.shift];
     case "outsideSafeArea":
