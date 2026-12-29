@@ -1,7 +1,7 @@
 import type { LayoutItem_Serialize as LayoutItem } from "@pixalbum/bindings";
 import { X } from "lucide-react";
 import type { Card, Percent } from "../../../lib/layouts";
-import { cardText } from "../../../lib/layouts";
+import { cardText, designText } from "../../../lib/layouts";
 import { pxaUrl } from "../../../lib/pxa";
 
 const at = (p: Percent) => ({
@@ -11,12 +11,13 @@ const at = (p: Percent) => ({
   height: `${p.height}%`,
 });
 
-/** One suggested layout: the trimmed spread with its frames and photos, and what it costs. */
+/** One suggested layout or album design: the trimmed spread with its frames and photos, and what it costs. */
 export function LayoutCard({
   item,
   card,
   current,
   busy,
+  design,
   onApply,
   onRemove,
 }: {
@@ -24,11 +25,16 @@ export function LayoutCard({
   card: Card;
   current: boolean;
   busy: boolean;
+  /** An album design: its words say how many photos it holds. */
+  design?: boolean;
   onApply: () => void;
   onRemove?: () => void;
 }) {
-  const text = cardText(item);
-  const name = item.saved ? "saved layout" : "layout";
+  const text = design ? designText(item) : cardText(item);
+  const name = design ? "design" : item.saved ? "saved layout" : "layout";
+  // A design's photos touch or overlap: each gets an edge, or they would merge into one block.
+  const edge = design ? "outline-1 outline-canvas -outline-offset-1" : "";
+  const empty = design ? "bg-dim" : "bg-line/70";
   return (
     <div className="group relative">
       <button
@@ -37,7 +43,7 @@ export function LayoutCard({
         onClick={onApply}
         aria-label={`Use this ${name}${current ? " (in use)" : ""}: ${text}`}
         aria-current={current || undefined}
-        title={`${text}. Scores ${item.score} of 100.`}
+        title={design ? text : `${text}. Scores ${item.score} of 100.`}
         className={`w-full rounded-md p-1 text-left hover:bg-raised disabled:cursor-wait ${current ? "bg-raised" : ""}`}
       >
         <div
@@ -49,7 +55,7 @@ export function LayoutCard({
               // biome-ignore lint/suspicious/noArrayIndexKey: frames have no ids until placed, and a card never reorders them.
               key={i}
               style={at(f.box)}
-              className={`absolute overflow-hidden ${f.photo === null ? "bg-line/70" : "bg-raised"}`}
+              className={`absolute overflow-hidden ${f.photo === null ? empty : "bg-raised"} ${edge}`}
             >
               {f.photo !== null && (
                 <img

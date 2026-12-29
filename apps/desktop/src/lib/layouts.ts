@@ -17,6 +17,9 @@ export const PAGE_SIZE = 8;
 export const MAX_BLANK = 12;
 export const DEFAULT_BLANK = 4;
 
+/** Which layouts the tab lists: suggestions for the photos, or designs of finished albums. */
+export type LayoutList = "suggested" | "designs";
+
 /** The unlocked photo frames a layout replaces, as the server picks them. */
 export function layoutFrames(elements: readonly Element[]) {
   return elements.filter(isPhotoFrame).filter((e) => !e.locked);
@@ -30,6 +33,16 @@ export function suggestionKey(elements: readonly Element[], count: number): stri
   const frames = layoutFrames(elements);
   if (frames.length === 0) return `blank:${count}`;
   return frames.map((e) => `${e.id}:${e.photo?.id ?? "-"}`).join(",");
+}
+
+/**
+ * What the list showing depends on. Designs follow only which photos are on the spread, so the
+ * list stays where it is while one design after another is tried.
+ */
+export function listKey(list: LayoutList, elements: readonly Element[], count: number): string {
+  if (list === "suggested") return suggestionKey(elements, count);
+  const photos = layoutFrames(elements).flatMap((e) => (e.photo ? [e.photo.id] : []));
+  return `designs:${photos.sort((a, b) => a - b).join(",")}`;
 }
 
 /** The cards on `page`, which wraps round; Shuffle steps it. */
@@ -99,6 +112,14 @@ export function cardOf(item: LayoutItem, preset: Preset): Card {
 export function cardText(item: LayoutItem): string {
   if (!item.reason) return "Fits well";
   return item.reason.charAt(0).toUpperCase() + item.reason.slice(1);
+}
+
+/** A design's words: "5 photos", or "3 of 8 empty" when the spread has fewer photos. */
+export function designText(item: LayoutItem): string {
+  const n = item.frames.length;
+  const empty = item.frames.filter((f) => f.photo === null).length;
+  if (empty === 0 || empty === n) return n === 1 ? "1 photo" : `${n} photos`;
+  return `${empty} of ${n} empty`;
 }
 
 /** "4 photos", "1 photo", "3 empty frames". */

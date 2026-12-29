@@ -6,7 +6,7 @@
 import { commands, type LayoutItem_Serialize as LayoutItem } from "@pixalbum/bindings";
 import { create } from "zustand";
 import { errorMessage, inApp } from "../lib/app";
-import { DEFAULT_BLANK, layoutFrames, MAX_BLANK } from "../lib/layouts";
+import { DEFAULT_BLANK, type LayoutList, layoutFrames, MAX_BLANK } from "../lib/layouts";
 import { useAlbum } from "./album";
 import { useEditor } from "./editor";
 import { openSpread } from "./elements";
@@ -15,7 +15,8 @@ export type RightTab = "arrange" | "layouts" | "comments";
 
 interface LayoutsState {
   tab: RightTab;
-  /** The spread and key the suggestions are for; see `suggestionKey`. */
+  list: LayoutList;
+  /** The spread and key the suggestions are for; see `listKey`. */
   spread: number | null;
   key: string | null;
   items: LayoutItem[] | null;
@@ -27,12 +28,14 @@ interface LayoutsState {
   /** A layout is being applied, saved or removed. */
   busy: boolean;
   setTab: (tab: RightTab) => void;
+  setList: (list: LayoutList) => void;
   setCount: (count: number) => void;
   shuffle: () => void;
 }
 
 export const useLayouts = create<LayoutsState>()((set) => ({
   tab: "arrange",
+  list: "suggested",
   spread: null,
   key: null,
   items: null,
@@ -41,6 +44,7 @@ export const useLayouts = create<LayoutsState>()((set) => ({
   count: DEFAULT_BLANK,
   busy: false,
   setTab: (tab) => set({ tab }),
+  setList: (list) => set({ list }),
   setCount: (count) => set({ count: Math.min(Math.max(Math.round(count), 1), MAX_BLANK) }),
   shuffle: () => set((s) => ({ page: s.page + 1 })),
 }));
@@ -58,7 +62,7 @@ function blankCount(): number | null {
 
 let asked = 0;
 
-/** Fetches suggestions for `spread` unless those for `key` are already there. */
+/** Fetches the list showing for `spread` unless those for `key` are already there. */
 export async function loadLayouts(spread: number, key: string, force = false): Promise<void> {
   const s = useLayouts.getState();
   if (!inApp || (!force && s.spread === spread && s.key === key)) return;
@@ -66,7 +70,9 @@ export async function loadLayouts(spread: number, key: string, force = false): P
   const fresh = s.spread !== spread || s.key !== key;
   useLayouts.setState({ spread, key, error: null, ...(fresh ? { items: null, page: 0 } : {}) });
   try {
-    const got = await commands.layoutSuggest(spread, blankCount());
+    const got = await (s.list === "designs"
+      ? commands.layoutDesigns(spread)
+      : commands.layoutSuggest(spread, blankCount()));
     if (ask === asked) useLayouts.setState({ items: got.items });
   } catch (err) {
     if (ask === asked) useLayouts.setState({ items: [], error: errorMessage(err) });
@@ -83,7 +89,7 @@ async function busy(work: () => Promise<void>): Promise<void> {
   }
 }
 
-/** Lays the open spread out with `layout`, as one step to undo. */
+/** Lays the open spread out with `layout` (or an album design), as one step to undo. */
 export async function applyLayout(layout: string): Promise<void> {
   const spread = openSpread();
   if (!spread) return;

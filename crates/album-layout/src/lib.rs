@@ -48,6 +48,7 @@ pub use template::{Bleed, FreeSlot, Layout, LayoutSpec, Node, Part, Parts, Role,
 pub use title::{Title, title_elements};
 
 const LAYOUTS_JSON: &str = include_str!("../../../assets/templates/layouts.json");
+const DESIGNS_JSON: &str = include_str!("../../../assets/templates/album_designs.json");
 
 /// The most photo slots one layout may have.
 pub const MAX_SLOTS: usize = 24;
@@ -86,7 +87,17 @@ static BUILTIN: LazyLock<Library> = LazyLock::new(|| {
     Library::from_json(LAYOUTS_JSON).expect("assets/templates/layouts.json is valid (tested)")
 });
 
+static DESIGNS: LazyLock<Library> = LazyLock::new(|| {
+    Library::from_json(DESIGNS_JSON).expect("assets/templates/album_designs.json is valid (tested)")
+});
+
 impl Library {
+    /// The spreads of finished albums as free-form layouts (photo places only), to pick by hand.
+    /// Kept apart from `builtin`, so suggestions, Auto Build and re-flow do not use them.
+    pub fn album_designs() -> &'static Library {
+        &DESIGNS
+    }
+
     /// The seed library that ships with PixAlbum.
     pub fn builtin() -> &'static Library {
         &BUILTIN

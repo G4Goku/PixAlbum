@@ -99,6 +99,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             album_versions::preset_delete,
             album_versions::album_catalog,
             layouts::layout_suggest,
+            layouts::layout_designs,
             layouts::layout_apply,
             layouts::layout_save,
             layouts::layout_remove,

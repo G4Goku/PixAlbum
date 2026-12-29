@@ -141,6 +141,8 @@ export const commands = {
 	albumCatalog: (options?: InvokeOptions) => __TAURI_INVOKE<AlbumCatalog>("album_catalog", undefined, options),
 	/** Layouts for the spread's unlocked photo frames, or for `count` empty frames when it has none. */
 	layoutSuggest: (spread: number, count: number | null, options?: InvokeOptions) => __TAURI_INVOKE<LayoutSuggestions_Serialize>("layout_suggest", { spread, count }, options),
+	/** The album designs with room for the spread's photos: the closest count first. */
+	layoutDesigns: (spread: number, options?: InvokeOptions) => __TAURI_INVOKE<LayoutSuggestions_Serialize>("layout_designs", { spread }, options),
 	/** Lays the spread out with `layout`, as one step to undo. */
 	layoutApply: (spread: number, layout: string, count: number | null, options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("layout_apply", { spread, layout, count }, options),
 	/** Keeps the spread's photo frames as a layout of the user's own. Returns what to tell them. */

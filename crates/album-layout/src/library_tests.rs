@@ -268,3 +268,47 @@ fn styles_shape_what_is_offered() {
             .all(|f| !f.layout.fold)
     );
 }
+
+#[test]
+fn the_album_designs_load_beside_the_seed_library() {
+    let designs = Library::album_designs();
+    assert_eq!(designs.layouts().len(), 58);
+    let p = builtin_presets()
+        .iter()
+        .find(|p| p.id == "square-12")
+        .unwrap();
+    let t = tokens_for("editorial", p);
+    for l in designs.layouts() {
+        assert!(Library::builtin().get(&l.id).is_none(), "{}", l.id);
+        assert!(matches!(l.parts, Parts::Free(_)) && l.scope == Scope::Spread);
+        let slots = place(l, p, &t).unwrap();
+        let heroes = slots.iter().filter(|s| s.role == Role::Hero).count();
+        assert_eq!(heroes, 1, "{}", l.id);
+        for s in &slots {
+            assert!(s.rect.w > 10.0 && s.rect.h > 10.0, "{}: {s:?}", l.id);
+        }
+        let fold = p.fold_x().unwrap();
+        let crosses = slots
+            .iter()
+            .any(|s| s.rect.x + 0.1 < fold && fold < s.rect.x + s.rect.w - 0.1);
+        assert_eq!(l.fold, crosses, "{}", l.id);
+    }
+}
+
+#[test]
+fn design_photos_off_the_page_end_at_the_bleed() {
+    let hang = Library::album_designs().get("a03-hang-under").unwrap();
+    let mut bleeds = HashSet::new();
+    for p in builtin_presets().iter().filter(|p| p.fold_x().is_some()) {
+        let slots = place(hang, p, &tokens_for("editorial", p)).unwrap();
+        let (b, s) = (p.bleed_mm, p.spread());
+        let left: Rect = slots[0].rect;
+        assert!(slots[0].bleeds && (left.x + b).abs() < EPS && (left.y + b).abs() < EPS);
+        assert!((left.y + left.h - s.h - b).abs() < EPS, "{}", p.id);
+        let right = slots[1].rect;
+        assert!((right.x + right.w - s.w - b).abs() < EPS, "{}", p.id);
+        assert!(!slots[2].bleeds, "the pair stays inside: {}", p.id);
+        bleeds.insert(b.to_bits());
+    }
+    assert!(bleeds.len() >= 2, "presets with different bleeds");
+}

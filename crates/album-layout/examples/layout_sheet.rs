@@ -1,7 +1,7 @@
 //! A review sheet: every layout that fits a preset in a style, as wireframes on one PNG.
 //!
 //! `cargo run -p album-layout --example layout_sheet -- <out.png> [preset] [style] [id prefix]`
-//! (defaults: sheet-12x36, editorial, every layout). Prints the number on each cell and its id.
+//! (defaults: sheet-12x36, editorial, every layout). The prefix `designs` draws the album designs. Prints the number on each cell and its id.
 //! Gold slots are heroes; the red line is the fold; the dark border is the bleed.
 
 use album_doc::{Background, builtin_presets};
@@ -24,7 +24,12 @@ fn main() {
         std::process::exit(2);
     };
     let tokens = album_layout::tokens_for(style, preset);
-    let fits: Vec<_> = Library::builtin()
+    let (library, prefix) = if prefix == "designs" {
+        (Library::album_designs(), "")
+    } else {
+        (Library::builtin(), prefix)
+    };
+    let fits: Vec<_> = library
         .fitting(preset, style)
         .into_iter()
         .filter(|f| f.layout.id.starts_with(prefix))
@@ -63,12 +68,11 @@ fn main() {
             } else {
                 Rgb([122, 146, 168])
             };
-            fill(
-                &mut img,
-                to_px(r.x, r.y),
-                to_px(r.x + r.w, r.y + r.h),
-                color,
-            );
+            // A dark edge, so photos that touch or overlap stay apart.
+            let (x0, y0) = to_px(r.x, r.y);
+            let (x1, y1) = to_px(r.x + r.w, r.y + r.h);
+            fill(&mut img, (x0, y0), (x1, y1), Rgb([30, 30, 30]));
+            fill(&mut img, (x0 + 1.0, y0 + 1.0), (x1 - 1.0, y1 - 1.0), color);
         }
         if let Some(fold) = preset.fold_x() {
             fill(

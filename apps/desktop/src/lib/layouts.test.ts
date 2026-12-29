@@ -4,7 +4,16 @@ import type {
 } from "@pixalbum/bindings";
 import { describe, expect, it } from "vitest";
 import { frame, r, text } from "./editor/testElements";
-import { cardColumns, cardOf, cardText, frameCount, pageOf, suggestionKey } from "./layouts";
+import {
+  cardColumns,
+  cardOf,
+  cardText,
+  designText,
+  frameCount,
+  listKey,
+  pageOf,
+  suggestionKey,
+} from "./layouts";
 
 const book = { page: { w: 300, h: 200 }, pagesPerSpread: 2, bleedMm: 3 } as Preset;
 
@@ -33,6 +42,34 @@ describe("suggestionKey", () => {
   it("follows the count asked for when the spread has no photo frames", () => {
     expect(suggestionKey([text(3, r(0, 0, 5, 5))], 4)).toBe("blank:4");
     expect(suggestionKey([], 6)).toBe("blank:6");
+  });
+});
+
+describe("listKey", () => {
+  const photo = (id: number, photoId: number) =>
+    frame(id, r(0, 0, 10, 10), { photo: { id: photoId, fp: "" } });
+
+  it("is the suggestions' own key for that list", () => {
+    expect(listKey("suggested", [], 6)).toBe("blank:6");
+    expect(listKey("designs", [], 6)).not.toBe(listKey("suggested", [], 6));
+  });
+
+  it("follows only the photos for designs, so trying one keeps the list", () => {
+    const before = [photo(1, 40), photo(2, 7)];
+    const after = [photo(9, 7), frame(10, r(0, 0, 10, 10)), photo(11, 40)];
+    expect(listKey("designs", after, 4)).toBe(listKey("designs", before, 4));
+    expect(listKey("designs", [photo(1, 40)], 4)).not.toBe(listKey("designs", before, 4));
+    expect(listKey("designs", [], 6)).toBe(listKey("designs", [], 4));
+  });
+});
+
+describe("designText", () => {
+  it("says how many photos a design holds, and how many frames stay empty", () => {
+    const [filled, empty] = item().frames as [LayoutItem["frames"][0], LayoutItem["frames"][0]];
+    expect(designText(item())).toBe("1 of 2 empty");
+    expect(designText(item({ frames: [filled, filled] }))).toBe("2 photos");
+    expect(designText(item({ frames: [empty, empty, empty] }))).toBe("3 photos");
+    expect(designText(item({ frames: [filled] }))).toBe("1 photo");
   });
 });
 

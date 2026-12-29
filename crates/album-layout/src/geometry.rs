@@ -115,14 +115,20 @@ pub fn place_page(node: &Node, side: usize, preset: &Preset, tokens: &Tokens) ->
     out
 }
 
+/// A free-form slot, cut to the bleed: one that reaches past it fills the bleed exactly.
 fn free(s: &FreeSlot, area: Rect, preset: &Preset) -> SlotRect {
-    let rect = Rect {
-        x: area.x + s.x * area.w,
-        y: area.y + s.y * area.h,
-        w: s.w * area.w,
-        h: s.h * area.h,
-    };
     let trim = preset.spread();
+    let b = preset.bleed_mm;
+    let x0 = (area.x + s.x * area.w).max(-b);
+    let y0 = (area.y + s.y * area.h).max(-b);
+    let x1 = (area.x + (s.x + s.w) * area.w).min(trim.w + b);
+    let y1 = (area.y + (s.y + s.h) * area.h).min(trim.h + b);
+    let rect = Rect {
+        x: x0,
+        y: y0,
+        w: x1 - x0,
+        h: y1 - y0,
+    };
     let bleeds = rect.x < -EPS
         || rect.y < -EPS
         || rect.x + rect.w > trim.w + EPS

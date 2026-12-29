@@ -4,7 +4,9 @@
 use album_catalog::Catalog;
 use album_core::{Error, IpcError};
 use album_doc::{Rect, now_ms};
-use album_library::{MAX_BLANK, apply_layout, spread_layout, suggest_layouts};
+use album_library::{
+    MAX_BLANK, Suggestion, album_designs, apply_layout, spread_layout, suggest_layouts,
+};
 use serde::Serialize;
 use specta::Type;
 use tauri::State;
@@ -40,6 +42,30 @@ pub struct LayoutFrame {
     pub photo: Option<u32>,
     /// Where the photo lands, as fractions of the frame: x, y, width, height.
     pub image: [f64; 4],
+}
+
+impl LayoutSuggestions {
+    fn new(spread: u32, items: Vec<Suggestion>) -> Self {
+        let items = items
+            .into_iter()
+            .map(|s| LayoutItem {
+                id: s.id,
+                saved: s.saved,
+                score: s.score.clamp(0.0, 100.0).round() as u32,
+                reason: s.reason,
+                frames: s
+                    .frames
+                    .into_iter()
+                    .map(|f| LayoutFrame {
+                        rect: f.rect,
+                        photo: f.photo,
+                        image: f.image,
+                    })
+                    .collect(),
+            })
+            .collect();
+        Self { spread, items }
+    }
 }
 
 fn check_count(count: Option<u32>) -> Result<(), Error> {
@@ -82,27 +108,19 @@ pub async fn layout_suggest(
             count,
         )?)
     })?;
-    Ok(LayoutSuggestions {
-        spread,
-        items: items
-            .into_iter()
-            .map(|s| LayoutItem {
-                id: s.id,
-                saved: s.saved,
-                score: s.score.clamp(0.0, 100.0).round() as u32,
-                reason: s.reason,
-                frames: s
-                    .frames
-                    .into_iter()
-                    .map(|f| LayoutFrame {
-                        rect: f.rect,
-                        photo: f.photo,
-                        image: f.image,
-                    })
-                    .collect(),
-            })
-            .collect(),
-    })
+    Ok(LayoutSuggestions::new(spread, items))
+}
+
+/// The album designs with room for the spread's photos: the closest count first.
+#[tauri::command]
+pub async fn layout_designs(
+    state: State<'_, AppState>,
+    spread: u32,
+) -> Result<LayoutSuggestions, IpcError> {
+    let items = with_catalog(&state, |open, catalog| {
+        Ok(album_designs(catalog, open.session.album(), spread)?)
+    })?;
+    Ok(LayoutSuggestions::new(spread, items))
 }
 
 /// Lays the spread out with `layout`, as one step to undo.

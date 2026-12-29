@@ -8,6 +8,7 @@ use album_layout::{
     saved_spec, tokens_for,
 };
 
+use crate::album_designs;
 use crate::error::{LibraryError, Result};
 
 /// The most suggestions one call gives.
@@ -40,15 +41,20 @@ pub struct SuggestedFrame {
 }
 
 /// The spread's place, the frames a layout arranges, and the facts about their photos.
-struct Spread {
+pub(crate) struct Spread {
     index: usize,
-    group: Group,
-    photos: Vec<PhotoInfo>,
+    pub(crate) group: Group,
+    pub(crate) photos: Vec<PhotoInfo>,
     /// Layouts of the spreads just before, nearest first.
-    recent: Vec<String>,
+    pub(crate) recent: Vec<String>,
 }
 
-fn spread(catalog: &Catalog, album: &Album, id: u32, count: Option<u32>) -> Result<Spread> {
+pub(crate) fn spread(
+    catalog: &Catalog,
+    album: &Album,
+    id: u32,
+    count: Option<u32>,
+) -> Result<Spread> {
     let index = album
         .spread_index(id)
         .ok_or_else(|| LibraryError::NotFound(format!("No spread with id {id}.")))?;
@@ -56,7 +62,7 @@ fn spread(catalog: &Catalog, album: &Album, id: u32, count: Option<u32>) -> Resu
     let ids: Vec<u32> = group.photos.iter().flatten().map(|p| p.id).collect();
     let known = layout_photos(catalog.conn(), &ids)?;
     let info = photo_info;
-    let blank = info(BLANK.0, BLANK.1, 0, false);
+    let blank = blank_info();
     let photos: Vec<PhotoInfo> = if group.photos.is_empty() {
         vec![blank; count.unwrap_or(0).min(MAX_BLANK) as usize]
     } else {
@@ -83,6 +89,11 @@ fn spread(catalog: &Catalog, album: &Album, id: u32, count: Option<u32>) -> Resu
     })
 }
 
+/// An empty frame's stand-in photo.
+pub(crate) fn blank_info() -> PhotoInfo {
+    photo_info(BLANK.0, BLANK.1, 0, false)
+}
+
 /// What layouts need to know about a photo, from the catalog (faces arrive with Step 8).
 pub(crate) fn photo_info(width: u32, height: u32, rating: u8, pick: bool) -> PhotoInfo {
     PhotoInfo {
@@ -101,7 +112,7 @@ pub(crate) fn photo_info(width: u32, height: u32, rating: u8, pick: bool) -> Pho
 /// has. None for an unknown id.
 pub fn layout_shape(id: &str, saved: &[LayoutSpec]) -> Option<String> {
     let lib = library(saved);
-    let layout = lib.get(id)?;
+    let layout = lib.get(id).or_else(|| Library::album_designs().get(id))?;
     Some(match &layout.parts {
         Parts::Whole(node) => node.to_string(),
         Parts::Pages([left, right]) => {
@@ -156,36 +167,37 @@ pub fn suggest(
     let lib = library(saved);
     // Empty frames stand in for 3:2 photos: what a layout would do to photos means nothing yet.
     let no_photos = s.group.photos.iter().all(Option::is_none);
-    let photo_of = |r: &Ranked, k: usize| {
-        s.group
-            .photos
-            .get(r.photos[k])
-            .and_then(|p| p.as_ref().map(|p| p.id))
-    };
     Ok(ranked(&lib, album, &s)
         .into_iter()
         .take(MAX_SUGGESTIONS)
-        .map(|r| Suggestion {
-            id: r.layout.id.clone(),
-            saved: r.layout.id.starts_with("saved-"),
-            score: r.score,
-            reason: r
-                .reasons
-                .iter()
-                .find(|w| !(no_photos && about_photos(w.why)))
-                .map(|w| w.text.clone()),
-            frames: (0..r.slots.len())
-                .map(|k| SuggestedFrame {
-                    rect: r.slots[k].rect,
-                    photo: photo_of(&r, k),
-                    image: r.images[k],
-                })
-                .collect(),
-        })
+        .map(|r| suggestion(&r, &s.group, no_photos))
         .collect())
 }
 
-/// The edit that lays the spread out with `layout`, worked out afresh from the album as it is.
+/// A ranked layout as the app and MCP list it. `no_photos`: every frame is empty.
+pub(crate) fn suggestion(r: &Ranked, group: &Group, no_photos: bool) -> Suggestion {
+    let photo_of = |k: usize| group.photos.get(r.photos[k])?.as_ref().map(|p| p.id);
+    Suggestion {
+        id: r.layout.id.clone(),
+        saved: r.layout.id.starts_with("saved-"),
+        score: r.score,
+        reason: r
+            .reasons
+            .iter()
+            .find(|w| !(no_photos && about_photos(w.why)))
+            .map(|w| w.text.clone()),
+        frames: (0..r.slots.len())
+            .map(|k| SuggestedFrame {
+                rect: r.slots[k].rect,
+                photo: photo_of(k),
+                image: r.images[k],
+            })
+            .collect(),
+    }
+}
+
+/// The edit that lays the spread out with `layout` (an album design may have more frames than the
+/// spread has photos), worked out afresh from the album as it is.
 pub fn apply(
     catalog: &Catalog,
     album: &Album,
@@ -194,6 +206,9 @@ pub fn apply(
     saved: &[LayoutSpec],
     count: Option<u32>,
 ) -> Result<Edit> {
+    if Library::album_designs().get(layout).is_some() {
+        return album_designs::apply(catalog, album, spread_id, layout);
+    }
     let s = spread(catalog, album, spread_id, count)?;
     if s.photos.is_empty() {
         return Err(LibraryError::Invalid(
@@ -207,12 +222,17 @@ pub fn apply(
             "Layout {layout} does not fit this spread's photos."
         ))
     })?;
+    Ok(lay_out(album, &s, chosen))
+}
+
+pub(crate) fn lay_out(album: &Album, s: &Spread, chosen: &Ranked) -> Edit {
+    let spread = &album.spreads[s.index];
     let tokens = tokens_for(&album.style, &album.preset);
-    Ok(Edit::SetLayout {
-        spread: spread_id,
-        template: Some(layout.to_owned()),
-        elements: arrange(&album.spreads[s.index], chosen, &s.group, &tokens),
-    })
+    Edit::SetLayout {
+        spread: spread.id,
+        template: Some(chosen.layout.id.clone()),
+        elements: arrange(spread, chosen, &s.group, &tokens),
+    }
 }
 
 /// The spread's photo frames as a layout to save (the store gives it its id).
@@ -227,4 +247,4 @@ pub fn spread_layout(album: &Album, spread_id: u32) -> Result<LayoutSpec> {
 
 #[cfg(test)]
 #[path = "layouts_tests.rs"]
-mod tests;
+pub(crate) mod tests;

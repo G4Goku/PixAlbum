@@ -7,7 +7,7 @@ use super::*;
 use crate::SavedLayouts;
 
 /// A catalog with two landscape photos and one turned portrait. Returns their ids.
-fn catalog() -> (Catalog, Vec<u32>) {
+pub(crate) fn catalog() -> (Catalog, Vec<u32>) {
     let mut catalog = Catalog::open_in_memory().unwrap();
     let tx = catalog.begin_write().unwrap();
     let mut writer = PhotoWriter::default();
@@ -40,7 +40,7 @@ fn rect(x: f64) -> album_doc::Rect {
 }
 
 /// Two spreads; the second holds a frame for each photo under a title.
-fn album(ids: &[u32]) -> Album {
+pub(crate) fn album(ids: &[u32]) -> Album {
     let spec = NewAlbum {
         name: "Anu & Rahul".into(),
         event: "wedding-kerala".into(),

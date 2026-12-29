@@ -52,7 +52,7 @@ Priority: **P0** = MVP (M1–M3) · **P1** = v1.0 (M4–M6) · **P2** = later. �
 
 ## 6. Templates & auto design
 - P0 Template library by event × style ([events-and-templates.md](events-and-templates.md)); filter by photo count and orientation.
-- P0 Ranked layout suggestions for the current spread's photos; shuffle through variations.
+- P0 Ranked layout suggestions for the current spread's photos; shuffle through variations. Built (7B.1): Album designs, spreads of finished albums picked by hand; spare frames stay empty.
 - P0 Auto Build: timeline + chapters → full album; pacing (airy / balanced / dense); hero spreads for top shots.
 - P0 ★ Smart crop that never cuts faces; ★ keeps faces out of the gutter; respects subject position.
 - P0 Save any spread as a template; template packs (import/export).

@@ -1,0 +1,78 @@
+//! Album designs: spreads of finished albums to lay a spread out with by hand (Step 7B). Unlike a
+//! suggested layout, a design may have more frames than the spread has photos; the rest stay
+//! empty. One with too few is not offered, so no photo is ever dropped.
+
+use album_catalog::Catalog;
+use album_doc::{Album, Edit};
+use album_layout::{Library, Ranked, score, tokens_for};
+
+use crate::error::{LibraryError, Result};
+use crate::layouts::{Spread, Suggestion, blank_info, lay_out, spread, suggestion};
+
+/// The designs with room for the spread's photos, the closest count first, then the best score.
+/// On a spread without photos: all of them, fewest frames first, in the albums' order.
+pub fn album_designs(catalog: &Catalog, album: &Album, spread_id: u32) -> Result<Vec<Suggestion>> {
+    let s = filled(catalog, album, spread_id)?;
+    let empty = s.photos.is_empty();
+    let mut found = placed(album, &s, None);
+    // Stable: equal designs keep the file's order.
+    found.sort_by(|a, b| {
+        let by_score = if empty {
+            std::cmp::Ordering::Equal
+        } else {
+            b.score.total_cmp(&a.score)
+        };
+        a.slots.len().cmp(&b.slots.len()).then(by_score)
+    });
+    Ok(found
+        .iter()
+        .map(|r| suggestion(r, &s.group, empty))
+        .collect())
+}
+
+/// The edit that lays the spread out with the design `id`.
+pub(crate) fn apply(catalog: &Catalog, album: &Album, spread_id: u32, id: &str) -> Result<Edit> {
+    let s = filled(catalog, album, spread_id)?;
+    let found = placed(album, &s, Some(id));
+    let chosen = found.first().ok_or_else(|| {
+        LibraryError::NotFound(format!("Layout {id} does not fit this spread's photos."))
+    })?;
+    Ok(lay_out(album, &s, chosen))
+}
+
+/// The spread with only its filled frames as photos: a design replaces the empty ones. In id
+/// order, not stacking order, so that a list of designs stays true after one is applied.
+fn filled(catalog: &Catalog, album: &Album, spread_id: u32) -> Result<Spread> {
+    let mut s = spread(catalog, album, spread_id, None)?;
+    let mut both: Vec<_> = s.group.photos.into_iter().zip(s.photos).collect();
+    both.retain(|(photo, _)| photo.is_some());
+    both.sort_by_key(|(photo, _)| photo.as_ref().map(|p| p.id));
+    (s.group.photos, s.photos) = both.into_iter().unzip();
+    Ok(s)
+}
+
+/// The designs (or only `id`) that hold the spread's photos and print them sharp enough. Designs
+/// are two-page spreads; a single page gets none.
+fn placed(album: &Album, s: &Spread, id: Option<&str>) -> Vec<Ranked<'static>> {
+    let preset = &album.preset;
+    if preset.fold_x().is_none() {
+        return Vec::new();
+    }
+    let tokens = tokens_for(&album.style, preset);
+    let recent: Vec<&str> = s.recent.iter().map(String::as_str).collect();
+    Library::album_designs()
+        .fitting(preset, &album.style)
+        .iter()
+        .filter(|f| id.is_none_or(|id| f.layout.id == id))
+        .filter(|f| f.slots.len() >= s.photos.len())
+        .filter_map(|f| {
+            let mut photos = s.photos.clone();
+            photos.resize(f.slots.len(), blank_info());
+            score(f, &photos, preset, &tokens, &recent)
+        })
+        .collect()
+}
+
+#[cfg(test)]
+#[path = "album_designs_tests.rs"]
+mod tests;

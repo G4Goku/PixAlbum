@@ -5,11 +5,12 @@ import {
   cardColumns,
   cardOf,
   frameCount,
+  type LayoutList,
   layoutFrames,
+  listKey,
   MAX_BLANK,
   PAGE_SIZE,
   pageOf,
-  suggestionKey,
 } from "../../../lib/layouts";
 import {
   applyLayout,
@@ -25,12 +26,30 @@ const BUTTON =
 const STEP =
   "rounded-lg p-1.5 text-mist hover:bg-raised hover:text-ink disabled:cursor-not-allowed disabled:opacity-40";
 
+const NO_LAYOUT = "No layout keeps these photos sharp enough to print. Try fewer frames.";
+const NO_DESIGN =
+  "No album design holds these photos sharp enough to print. Designs are for two-page spreads.";
+
+const designCount = (n: number) => (n === 1 ? "1 design" : `${n} designs`);
+
+const LISTS: { list: LayoutList; name: string; hint: string }[] = [
+  { list: "suggested", name: "Suggested", hint: "Layouts that suit this spread's photos" },
+  {
+    list: "designs",
+    name: "Album designs",
+    hint: "Spreads from finished albums, to fill yourself",
+  },
+];
+
 /**
- * The Layouts tab: layouts that suit the spread's photos, best first, eight at a time. One click
- * lays the spread out (one undo step); text, shapes and locked frames stay where they are.
+ * The Layouts tab: layouts that suit the spread's photos, best first, eight at a time, or every
+ * album design with room for them. One click lays the spread out (one undo step); text, shapes
+ * and locked frames stay where they are.
  */
 export function LayoutsPanel({ preset, spread }: { preset: Preset; spread: Spread }) {
   const frames = useMemo(() => layoutFrames(spread.elements), [spread.elements]);
+  const list = useLayouts((s) => s.list);
+  const setList = useLayouts((s) => s.setList);
   const count = useLayouts((s) => s.count);
   const setCount = useLayouts((s) => s.setCount);
   const items = useLayouts((s) => (s.spread === spread.id ? s.items : null));
@@ -38,31 +57,58 @@ export function LayoutsPanel({ preset, spread }: { preset: Preset; spread: Sprea
   const page = useLayouts((s) => s.page);
   const shuffle = useLayouts((s) => s.shuffle);
   const busy = useLayouts((s) => s.busy);
-  const key = suggestionKey(spread.elements, count);
+  const key = listKey(list, spread.elements, count);
   const blank = frames.length === 0;
+  const designs = list === "designs";
 
   useEffect(() => {
     void loadLayouts(spread.id, key);
   }, [spread.id, key]);
 
-  const shown = useMemo(() => pageOf(items ?? [], page), [items, page]);
+  const shown = useMemo(
+    () => (designs ? (items ?? []) : pageOf(items ?? [], page)),
+    [designs, items, page],
+  );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
-      <div className="flex items-center justify-between">
+      <fieldset
+        aria-label="Layouts to show"
+        className="flex min-w-0 rounded-lg border border-line p-0.5"
+      >
+        {LISTS.map((l) => (
+          <button
+            key={l.list}
+            type="button"
+            aria-pressed={list === l.list}
+            title={l.hint}
+            onClick={() => setList(l.list)}
+            className="flex-1 whitespace-nowrap rounded-md px-2 py-1 text-mist text-xs hover:text-ink aria-pressed:bg-raised aria-pressed:text-ink"
+          >
+            {l.name}
+          </button>
+        ))}
+      </fieldset>
+      <div className="flex min-h-7 items-center justify-between">
         <p className="text-ink text-sm">{blank ? "No photo frames" : frameCount(frames)}</p>
-        <button
-          type="button"
-          onClick={shuffle}
-          disabled={(items?.length ?? 0) <= PAGE_SIZE}
-          title="Show other layouts"
-          className={BUTTON}
-        >
-          <Shuffle className="size-3.5" aria-hidden="true" />
-          Shuffle
-        </button>
+        {designs ? (
+          items !== null && (
+            <span className="shrink-0 text-dim text-xs">{designCount(items.length)}</span>
+          )
+        ) : (
+          <button
+            type="button"
+            onClick={shuffle}
+            disabled={(items?.length ?? 0) <= PAGE_SIZE}
+            title="Show other layouts"
+            className={BUTTON}
+          >
+            <Shuffle className="size-3.5" aria-hidden="true" />
+            Shuffle
+          </button>
+        )}
       </div>
-      {blank && (
+      {blank && !designs && (
         <div className="flex items-center justify-between">
           <span className="text-dim text-xs">Frames to add</span>
           <div className="flex items-center gap-1">
@@ -94,12 +140,10 @@ export function LayoutsPanel({ preset, spread }: { preset: Preset; spread: Sprea
         {items === null ? (
           <p className="px-1 text-dim text-xs">Finding layouts…</p>
         ) : shown.length === 0 ? (
-          <p className="px-1 text-dim text-xs">
-            {error ?? "No layout keeps these photos sharp enough to print. Try fewer frames."}
-          </p>
+          <p className="px-1 text-dim text-xs">{error ?? (designs ? NO_DESIGN : NO_LAYOUT)}</p>
         ) : (
           <ul
-            aria-label="Suggested layouts"
+            aria-label={designs ? "Album designs" : "Suggested layouts"}
             className={`grid gap-1 ${cardColumns(preset) === 1 ? "grid-cols-1" : "grid-cols-2"}`}
           >
             {shown.map((item) => (
@@ -109,6 +153,7 @@ export function LayoutsPanel({ preset, spread }: { preset: Preset; spread: Sprea
                   card={cardOf(item, preset)}
                   current={spread.template === item.id}
                   busy={busy}
+                  design={designs}
                   onApply={() => void applyLayout(item.id)}
                   onRemove={item.saved ? () => void removeLayout(item.id) : undefined}
                 />

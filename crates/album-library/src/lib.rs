@@ -2,6 +2,7 @@
 //! Import, previews, photo checks, marking with undo, XMP sidecar write-back, finding missing files, layout
 //! suggestions for album spreads, Auto Build, and Claude Code's edit ops.
 
+mod album_designs;
 mod analysis;
 mod analysis_shoot;
 mod auto_build;
@@ -21,6 +22,7 @@ mod saved_layouts;
 mod sidecars;
 mod walk;
 
+pub use album_designs::album_designs;
 /// Auto Build's pacing, blueprints and styles, and saved layouts, for the app and MCP.
 pub use album_layout::{
     Blueprint, Density, LayoutSpec, TITLE, blueprint, blueprints, for_event as blueprint_for_event,

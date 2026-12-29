@@ -226,6 +226,10 @@ impl Work<'_> {
 
     /// Lays the spread out again with a ranked layout.
     fn relayout(&mut self, spread: u32, pick: LayoutPick) -> Result<()> {
+        if let LayoutPick::Id(id) = &pick {
+            let edit = apply_layout(self.catalog, &self.album, spread, id, self.saved, None)?;
+            return self.push(edit);
+        }
         let ranked = suggest(self.catalog, &self.album, spread, self.saved, None)?;
         if ranked.is_empty() {
             return Err(invalid(
