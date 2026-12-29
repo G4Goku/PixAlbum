@@ -1783,7 +1783,7 @@
 {"id": "d12-colour-wave", "scope": "spread", "decor": [
   {"at": [-0.05,0.64,0.55,0.41], "over": 2, "item": {"block": {"tone": "black", "opacity": 0.55, "fade": {"edge": "top", "size": 0.95}}}},
   {"at": [0.3,0.78,0.17,0.14], "over": 2, "item": {"words": {"sample": "Two words", "face": "script", "size": 0.0347, "tone": "white", "align": "center"}}},
-  {"at": [0.7795,-0.05,0.0275,1.1], "over": 4, "item": {"block": {"tone": "ink", "opacity": 0.6}}},
+  {"at": [0.7795,-0.05,0.0275,1.1], "over": 4, "item": {"block": {"tone": "black", "opacity": 0.6}}},
   {"at": [0.783,0.28,0.02,0.44], "over": 4, "item": {"words": {"sample": "A short line", "face": "body", "size": 0.0127, "tone": "white", "align": "center", "turn": -90}}}], "free": [
   {"x": -0.05, "y": -0.05, "w": 0.55, "h": 1.1, "look": {"mono": true}, "hero": true},
   {"x": -0.05, "y": 0.19, "w": 0.55, "h": 0.86, "look": {"edge": 0.0035, "shape": "wave"}},

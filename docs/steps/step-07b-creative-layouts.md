@@ -113,9 +113,19 @@ Patterns, new to the app unless marked:
 - Layouts tab, **Album designs**: every design with room for the spread's photos, closest count first (all on an empty spread, those from an album of the same shape first: `SHAPES` in `album_designs.rs`, one line per album). Spare frames stay empty; too-small designs are not offered. Press books get none across the fold; single pages get none.
 - A thin strip (over 4:1) is never the main photo's place. One layout holds up to 30 photos (`MAX_SLOTS`, was 24).
 - Checked live with album 1 on the sample (12 × 12 in): 58 on an empty spread, click and undo, 4 photos on a design that overlaps and crosses the fold, 6 photos in 8 frames, both exported and matching the canvas.
-- Not kept yet: pale photos, black and white, fades, thin borders, text places. The 20 layered designs need the back photo's Opacity set by hand.
 - The positions suit a book of the album's own shape best (1: 3:2, 2 to 4: 5:2, 5: 8:3, 6: 8:5); other shapes stretch them.
 - An empty frame still exports its style's border and shadow (as before); the Export page warns about it.
+
+## The look of the designs (7B.2, 2026-12-29)
+Owner's choices: colours come from the photos on the spread (an empty spread: the album style's); sample words show in the editor and are never printed.
+- **257 designs** (five came back for their look: 3's 48, 4's 5, 6's 11, 15 and 22); 154 have a look, 65 have places for words. Still left out, the same as another in place and look: 2's 26, 3's 43, 4's 2 and 3, 6's 6, 25 and 27.
+- **Format:** a slot's `look` (opacity, mono, edge, radius, corners, fade, shape), a design's `page` colour and `decor` (block, outline, words; `over` = photos under it). Colours are roles (paper, soft, accent, deep, ink, black, white), lengths are shares of the spread's height (`album-layout/src/look.rs`).
+- **Placing** (`dress.rs`, `arrange`): one undo step. The next design or layout takes away what the last one placed, its page colour, edges and black and white; the user's own text and shapes, typed-over words and locked elements stay. Words turn to ink, white or near black where their colour would not read (contrast 3).
+- A photo's own exposure and colour changes now follow it into any new layout (they were dropped before). A copy at another size does not keep a design's look.
+- **Sample words:** `TextBox.sample`; `album-render` skips them, so no export, PDF, proof, carousel or contact sheet has them. Typing clears the mark.
+- **New effects in both renderers,** golden and parity scene 20: shapes fade; fades on both sides or both ends; a radius for each corner; round-left, round-right, lens and wave outlines (drawn by us, also with a brush edge). Arrange tab: Fade for shapes, "Each corner on its own", four more shapes. Claude: `frames s3 radius 8 0 8 0 shape lens fade sides 40`, `layout s3 <id> plain`.
+- Where an album showed one photo twice in two tones (4's 11 and 12), the app uses two photos, or a dark strip over one.
+- Every design was drawn and compared with its page (corrections in the generator, outside the repo). Live on the sample (debug build): list open 0.25 s, one design 0.17 to 0.3 s, the list call 20 ms; undo gives the same spread back; the exported file matches the canvas.
 
 ## Tasks
 - [x] 1 For each PDF: go through every spread, list its patterns (new, or one the app has), and show the owner the list
@@ -125,6 +135,7 @@ Patterns, new to the app unless marked:
 - [x] 1.4 Album 4's spreads (19 designs)
 - [x] 1.5 Album 5's spreads (50 designs)
 - [x] 1.6 Album 6's spreads (22 designs)
-- [ ] 2 After the PDFs: plan the layout format for what split trees cannot say (plan mode)
-- [ ] 3 Add the layouts, review sheet (`examples/layout_sheet`), owner's pick
+- [x] 2 After the PDFs: plan the layout format for what split trees cannot say (plan mode)
+- [x] 3 Add the look to the designs, review sheet (`cargo run -p album-library --example design_sheet -- <folder> [id prefix]`)
+- [ ] 3.1 Owner's pick: designs to take out
 - [ ] 4 Auto Build uses them with variety; styles, backgrounds and ornaments to match

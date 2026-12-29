@@ -9,6 +9,7 @@ import {
   layoutFrames,
   listKey,
   MAX_BLANK,
+  ownPageColor,
   PAGE_SIZE,
   pageOf,
 } from "../../../lib/layouts";
@@ -166,7 +167,7 @@ export function LayoutsPanel({ preset, spread }: { preset: Preset; spread: Sprea
               <li key={item.id}>
                 <LayoutCard
                   item={item}
-                  card={cardOf(item, preset)}
+                  card={cardOf(item, preset, designs && look ? ownPageColor(spread) : null)}
                   current={spread.template === item.id}
                   busy={busy}
                   design={designs}

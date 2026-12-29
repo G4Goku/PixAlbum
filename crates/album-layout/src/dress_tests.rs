@@ -1,7 +1,8 @@
 use album_doc::{Fade, FadeEdge, Shadow, Spread, builtin_presets};
 
 use super::*;
-use crate::{Library, PhotoInfo, arrange, group, score, tokens_for};
+use crate::color::luminance;
+use crate::{Library, PhotoInfo, arrange, group, score, styles_with_tokens, tokens, tokens_for};
 
 /// A pale back photo over a coloured page, a black and white one with a white edge, a block
 /// between them, and a word on each.
@@ -354,4 +355,20 @@ fn a_look_out_of_range_is_refused() {
     bad(r#""edge":0.01"#, r#""edge":0.5"#);
     bad(r#""turn":-90"#, r#""turn":-45"#);
     bad(r#""tone":"white""#, r##""tone":"#123456""##);
+}
+
+#[test]
+fn every_style_has_a_pale_soft_and_a_dark_deep_and_words_that_read() {
+    for style in styles_with_tokens() {
+        let p = Palette::of_style(tokens(style));
+        assert!(luminance(rgb(&p.soft)) > 0.5, "{} soft {}", style, p.soft);
+        assert!(luminance(rgb(&p.deep)) < 0.2, "{} deep {}", style, p.deep);
+        for wanted in [&p.ink, &p.accent, &p.soft] {
+            for ground in ["#FFFFFF", p.soft.as_str(), p.deep.as_str(), "#808080"] {
+                let word = readable(wanted, Some(rgb(ground)), &p.ink);
+                let c = contrast(rgb(&word), rgb(ground));
+                assert!(c >= READABLE, "{}: {word} on {ground} {c:.1}", style);
+            }
+        }
+    }
 }

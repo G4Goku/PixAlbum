@@ -6,7 +6,7 @@
 use album_doc::{Background, Fade, MaskShape, TextAlign};
 use serde::{Deserialize, Serialize};
 
-use crate::color::{hex, mix, rgb};
+use crate::color::{hex, luminance, mix, rgb};
 use crate::style::Tokens;
 
 /// A colour by what it does on the spread.
@@ -229,11 +229,17 @@ impl Palette {
             Some(b) => rgb(&b.color),
             None => mix(rgb(ink), rgb(paper), 0.45),
         };
+        // Soft is pale and deep is dark in a style of dark pages and light words too.
+        let (light, dark) = if luminance(rgb(paper)) >= luminance(rgb(ink)) {
+            (rgb(paper), rgb(ink))
+        } else {
+            (mix(rgb(ink), [1.0; 3], 0.85), rgb(paper))
+        };
         Self {
             paper: paper.to_owned(),
-            soft: hex(mix(accent, rgb(paper), 0.7)),
+            soft: hex(mix(accent, light, 0.7)),
             accent: hex(accent),
-            deep: hex(mix(accent, rgb(ink), 0.75)),
+            deep: hex(mix(accent, dark, 0.75)),
             ink: ink.to_owned(),
         }
     }

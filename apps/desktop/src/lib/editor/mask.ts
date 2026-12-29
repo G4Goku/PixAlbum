@@ -32,8 +32,8 @@ export const EDGES: { id: FadeEdge; name: string }[] = [
   { id: "top", name: "Top" },
   { id: "bottom", name: "Bottom" },
   { id: "edges", name: "Edges" },
-  { id: "sides", name: "Both sides" },
-  { id: "ends", name: "Top, bottom" },
+  { id: "sides", name: "Sides" },
+  { id: "ends", name: "Ends" },
 ];
 
 export const BLENDS: { id: Blend; name: string }[] = [

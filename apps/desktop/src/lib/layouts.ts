@@ -7,6 +7,7 @@ import type {
   Element_Serialize as Element,
   LayoutItem_Serialize as LayoutItem,
   Preset_Serialize as Preset,
+  Spread_Serialize as Spread,
 } from "@pixalbum/bindings";
 import { MM_PER_PT } from "@pixalbum/renderer";
 import { clipCss, fadeCss, radiusCss } from "./cardLook";
@@ -164,8 +165,19 @@ function decorOf(
   };
 }
 
-/** Where a suggestion's frames sit on the trimmed spread, and its photos in them. */
-export function cardOf(item: LayoutItem, preset: Preset): Card {
+/** The flat colour of a spread's page as it is without an album design's colour. */
+export function ownPageColor({ background, design }: Pick<Spread, "background" | "design">) {
+  const mark = design?.page;
+  const own = mark && JSON.stringify(mark.set) === JSON.stringify(background);
+  const page = own ? mark.before : background;
+  return page.kind === "gradient" ? page.from : page.color;
+}
+
+/**
+ * Where a suggestion's frames sit on the trimmed spread, and its photos in them; `page` is the
+ * page's colour when the design sets none.
+ */
+export function cardOf(item: LayoutItem, preset: Preset, page: string | null = null): Card {
   const { trim, fold } = spreadGuides(preset);
   const boxOf = (r: LayoutItem["frames"][number]["rect"]): Percent => ({
     left: pct(r.x, trim.w),
@@ -187,7 +199,7 @@ export function cardOf(item: LayoutItem, preset: Preset): Card {
       },
       shown: shownOf(f.shown, trim.h),
     })),
-    page: item.page?.kind === "color" ? item.page.color : null,
+    page: item.page?.kind === "color" ? item.page.color : page,
     decor: item.decor.map((d) => decorOf(d, boxOf(d.element.rect), trim.h)),
   };
 }

@@ -19,6 +19,8 @@ use crate::template::Parts;
 const PT_PER_MM: f64 = 72.0 / 25.4;
 /// Words read at this contrast or better; below it they turn ink or white.
 const READABLE: f64 = 3.0;
+/// For words on a pale ground in a style whose own ink is pale.
+const DARK_INK: &str = "#151417";
 const SCRIPT: &str = "Great Vibes";
 /// Average letter widths, in ems, for making long words fit their place.
 const EM_PER_CHAR: f64 = 0.5;
@@ -260,7 +262,7 @@ pub(crate) fn area(t: &TextBox) -> Rect {
     }
 }
 
-/// `wanted` when it reads on `behind`, else ink or white. Unknown ground keeps it.
+/// `wanted` when it reads on `behind`, else ink, white or near black. Unknown ground keeps it.
 fn readable(wanted: &str, behind: Option<Rgb>, ink: &str) -> String {
     let Some(behind) = behind else {
         return wanted.to_owned();
@@ -268,10 +270,12 @@ fn readable(wanted: &str, behind: Option<Rgb>, ink: &str) -> String {
     let of = |c: &str| contrast(rgb(c), behind);
     if of(wanted) >= READABLE {
         wanted
-    } else if of(ink) >= of("#FFFFFF") {
+    } else if of(ink) >= of("#FFFFFF") && of(ink) >= READABLE {
         ink
-    } else {
+    } else if of("#FFFFFF") >= of(DARK_INK) {
         "#FFFFFF"
+    } else {
+        DARK_INK
     }
     .to_owned()
 }

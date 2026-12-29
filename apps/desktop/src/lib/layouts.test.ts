@@ -11,6 +11,7 @@ import {
   designText,
   frameCount,
   listKey,
+  ownPageColor,
   pageOf,
   suggestionKey,
 } from "./layouts";
@@ -163,6 +164,19 @@ describe("a design's card", () => {
       mask: "linear-gradient(to top, transparent, black 40%)",
       clip: "circle(closest-side)",
     });
+  });
+
+  it("has the spread's own page colour when the design sets none", () => {
+    const white = { kind: "color" as const, color: "#FFFFFF" };
+    const dark = { kind: "color" as const, color: "#331111" };
+    const mark = { placed: [], mono: [], edged: [], page: { before: white, set: dark } };
+    expect(ownPageColor({ background: dark, design: mark })).toBe("#FFFFFF");
+    // Recoloured since: the user's own colour.
+    expect(ownPageColor({ background: { ...dark, color: "#444444" }, design: mark })).toBe(
+      "#444444",
+    );
+    expect(cardOf(item(), book, "#FFFFFF").page).toBe("#FFFFFF");
+    expect(cardOf(design, book, "#FFFFFF").page).toBe("#EFE3D8");
   });
 
   it("places the words, turned and sized", () => {

@@ -37,6 +37,7 @@ export function FadeField({
             <button
               key={edge.id ?? "none"}
               type="button"
+              title={edge.id ? `Fades ${WORDS[edge.id]}` : undefined}
               disabled={locked}
               aria-pressed={(fade?.edge ?? null) === edge.id}
               onClick={() =>
