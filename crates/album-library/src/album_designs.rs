@@ -10,7 +10,12 @@ use crate::error::{LibraryError, Result};
 use crate::layouts::{Spread, Suggestion, blank_info, lay_out, spread, suggestion};
 
 /// Width over height of the spreads each album's designs come from, by the first letter of the id.
-const SHAPES: [(char, f64); 3] = [('a', 24.0 / 16.0), ('b', 30.0 / 12.0), ('c', 30.0 / 12.0)];
+const SHAPES: [(char, f64); 4] = [
+    ('a', 24.0 / 16.0),
+    ('b', 30.0 / 12.0),
+    ('c', 30.0 / 12.0),
+    ('d', 30.0 / 12.0),
+];
 
 /// The designs with room for the spread's photos, the closest count first, then the best score.
 /// On a spread without photos: all of them, fewest frames first, those from an album shaped most

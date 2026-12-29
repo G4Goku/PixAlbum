@@ -64,21 +64,38 @@ Patterns, new to the app unless marked:
 - **Frosted band:** a pale see-through band over a photo's foot that carries the words; words set on their side in a narrow gap.
 - **Framed block:** a white edge round a whole group of photos on a brown or sand page; rounded corners on one family spread.
 
+## Album 4 (30×12 in, 22 spreads and two covers; studied 2026-12-29)
+"Album D" in the skill (`layouts/studio-d.json`): a couple album with few photos a spread and many effects. Outlines drawn over all 22 pages: they match. Changed for positions without the effects:
+- 11 and 12: one photo shown half black and white, half colour, was recorded as two frames on top of each other; one frame now.
+- 13, 16 and 21: photos that melt or meet on a circle touch where the join shows, so none hides another.
+
+19 designs added (2 to 8 photos, 3 across the fold). Left out as repeats within 2 % of a place: 2 and 3 (as album 2's 43) and 5 (as album 1's 44). New against albums 1 to 3, almost all in the look (the step after the PDFs goes back to every spread, the left-out ones too):
+- **One photo in two tones:** a slice, or all above a sweeping white curve, in black and white, the rest in colour.
+- **Lens:** a great circle in a fine line over both pages, one place in four moments; a large photo with one round edge; a soft half circle behind a pair.
+- **Leaf corners:** two or three large round corners on a frame or on a touching pair; small rounded frames.
+- **Melt:** two photos of one place run into each other; a giant black and white portrait melts in from the edge.
+- **Detail as ground:** hands or garland fill the page under a rounded whole photo.
+- **Keyline:** one thin rounded line round the whole spread.
+- **Cards on the foot:** three small rounded frames half on a hanging photo, half on white.
+- **Mirror cut:** photos cut along the edge of the mirror in the picture.
+- **Haze** along the foot of a full photo, with script on it; a dark bar with words on their side; strips of hands under the portraits.
+
 ## Album designs (7B.1, 2026-12-29)
-- `assets/templates/album_designs.json`: 161 free-form layouts of 2 to 25 photos (58 of album 1, 45 of album 2, 58 of album 3; ids start with the album's letter), back photo first, 38 of them across the fold. Photos off the page are written past the edge and cut to the preset's bleed.
+- `assets/templates/album_designs.json`: 180 free-form layouts of 2 to 25 photos (58 of album 1, 45 of album 2, 58 of album 3, 19 of album 4; ids start with the album's letter), back photo first, 41 of them across the fold. Photos off the page are written past the edge and cut to the preset's bleed.
 - `Library::album_designs()` is apart from `Library::builtin()`, so suggestions, Auto Build and re-flow do not use them. Claude's `layout sN <id>` takes a design's id.
 - Layouts tab, **Album designs**: every design with room for the spread's photos, closest count first (all on an empty spread, those from an album of the same shape first: `SHAPES` in `album_designs.rs`, one line per album). Spare frames stay empty; too-small designs are not offered. Press books get none across the fold; single pages get none.
 - A thin strip (over 4:1) is never the main photo's place. One layout holds up to 30 photos (`MAX_SLOTS`, was 24).
 - Checked live with album 1 on the sample (12 × 12 in): 58 on an empty spread, click and undo, 4 photos on a design that overlaps and crosses the fold, 6 photos in 8 frames, both exported and matching the canvas.
 - Not kept yet: pale photos, black and white, fades, thin borders, text places. The 20 layered designs need the back photo's Opacity set by hand.
-- The positions suit a book of the album's own shape best (1: 3:2, 2 and 3: 5:2); other shapes stretch them.
+- The positions suit a book of the album's own shape best (1: 3:2, 2 to 4: 5:2); other shapes stretch them.
 - An empty frame still exports its style's border and shadow (as before); the Export page warns about it.
 
 ## Tasks
-- [ ] 1 (3 of 6 done) For each PDF: go through every spread, list its patterns (new, or one the app has), and show the owner the list
+- [ ] 1 (4 of 6 done) For each PDF: go through every spread, list its patterns (new, or one the app has), and show the owner the list
 - [x] 1.1 Album 1's 58 spreads in the Layouts tab, photo positions only (see "Album designs")
 - [x] 1.2 Album 2's spreads (45 designs)
 - [x] 1.3 Album 3's spreads (58 designs)
+- [x] 1.4 Album 4's spreads (19 designs)
 - [ ] 2 After the PDFs: plan the layout format for what split trees cannot say (plan mode)
 - [ ] 3 Add the layouts, review sheet (`examples/layout_sheet`), owner's pick
 - [ ] 4 Auto Build uses them with variety; styles, backgrounds and ornaments to match
