@@ -1,18 +1,29 @@
-//! The flipbook: one HTML page of our own (`assets/proof/flipbook.{html,css,js}`, joined here)
+//! The flipbook: one HTML page of our own (`assets/proof/flipbook*.{html,css,js}`, joined here)
 //! that shows a proof's pages and takes the client's comments and approvals, with no network.
 //! The proof's facts are inline, since a page opened from disk may not read the files beside
-//! it; the images load from `spreads/` by relative links.
+//! it; the images load from `spreads/` by relative links. The same page, read back from a
+//! proof's folder, is served on the studio's network in share mode (`share.rs`).
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 const HTML: &str = include_str!("../../../assets/proof/flipbook.html");
 const CSS: &str = include_str!("../../../assets/proof/flipbook.css");
+const CSS_NOTES: &str = include_str!("../../../assets/proof/flipbook-notes.css");
 const JS: &str = include_str!("../../../assets/proof/flipbook.js");
+const JS_PAGE: &str = include_str!("../../../assets/proof/flipbook-page.js");
+
+/// Opened from disk: no network at all.
+const CSP_OFFLINE: &str = "default-src 'none'; img-src 'self' data: file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
+/// Served by the app: the page may send its comments back to where it came from, and only there.
+const CSP_SHARE: &str = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'";
+/// How `flipbook-page.js`'s import of the rules ends; the import is dropped when they are joined.
+const IMPORT_END: &str = "from \"./flipbook.js\";";
+const DATA_START: &str = r#"id="proof">"#;
 
 /// The comments file format the page writes (`pixalbumComments`).
 pub const COMMENTS_VERSION: u32 = 1;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FlipbookData {
     pub proof: String,
@@ -23,12 +34,19 @@ pub struct FlipbookData {
     pub at_ms: f64,
     pub comments_version: u32,
     /// The proof before this one, which `FlipbookPage::since` compares with.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub previous: Option<u32>,
+    /// Served on the studio's network: the page sends its comments instead of saving a file.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub share: bool,
     pub pages: Vec<FlipbookPage>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+fn is_false(b: &bool) -> bool {
+    !b
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FlipbookPage {
     /// The spread's id; `None` for the cover.
@@ -39,11 +57,11 @@ pub struct FlipbookPage {
     pub width: u32,
     pub height: u32,
     /// What happened to the page since the previous proof.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub since: Option<Since>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Since {
     Changed,
@@ -57,15 +75,40 @@ pub fn page(data: &FlipbookData) -> String {
         Some(s) => format!("{} · Proof {} · {}", data.album_name, data.round, s),
         None => format!("{} · Proof {}", data.album_name, data.round),
     };
+    let csp = if data.share { CSP_SHARE } else { CSP_OFFLINE };
     fill(
         HTML,
         &[
             ("__TITLE__", &html_text(&title)),
-            ("/*__STYLE__*/", CSS),
-            ("/*__SCRIPT__*/", JS),
+            ("__CSP__", csp),
+            ("/*__STYLE__*/", &format!("{CSS}\n{CSS_NOTES}")),
+            ("/*__SCRIPT__*/", &script()),
             ("__DATA__", &json),
         ],
     )
+}
+
+/// The proof's facts, read back from a page `page` made.
+pub fn read_data(html: &str) -> Option<FlipbookData> {
+    let start = html.find(DATA_START)? + DATA_START.len();
+    let end = start + html[start..].find("</script>")?;
+    serde_json::from_str(&html[start..end]).ok()
+}
+
+/// A proof's page, made again to be served on the studio's network.
+pub fn share_page(html: &str) -> Option<String> {
+    let mut data = read_data(html)?;
+    data.share = true;
+    Some(page(&data))
+}
+
+/// The rules, then the page's wiring without its import of them: one inline module.
+fn script() -> String {
+    let wiring = match JS_PAGE.split_once(IMPORT_END) {
+        Some((head, rest)) => format!("{}{rest}", &head[..head.find("import").unwrap_or(0)]),
+        None => JS_PAGE.to_owned(),
+    };
+    format!("{JS}\n{wiring}")
 }
 
 /// The template with each placeholder replaced in one pass, so text put in is never read again
@@ -118,6 +161,7 @@ mod tests {
             at_ms: 1.0,
             comments_version: COMMENTS_VERSION,
             previous: Some(1),
+            share: false,
             pages: vec![FlipbookPage {
                 spread: Some(4),
                 label: "Spread 1".into(),
@@ -146,6 +190,33 @@ mod tests {
         assert_eq!(json["pages"][0]["file"], "spreads/01.jpg");
         assert_eq!(json["pages"][0]["spread"], 4);
         assert!(page.contains("Content-Security-Policy"));
+        assert!(page.contains("img-src 'self' data: file:") && !page.contains("connect-src"));
+        assert!(page.contains(".notes {"), "both style files");
+    }
+
+    #[test]
+    fn the_two_scripts_join_into_one() {
+        let page = page(&data("A"));
+        assert_eq!(page.matches("function start()").count(), 1);
+        assert!(page.contains("export function sendWords"));
+        assert!(!page.contains("import {") && !page.contains("./flipbook.js"));
+        assert!(
+            page.contains("// The proof page's wiring"),
+            "its comment stays"
+        );
+    }
+
+    #[test]
+    fn a_proof_page_is_served_again_in_share_mode() {
+        let offline = page(&data("Asha & Rahul"));
+        let back = read_data(&offline).unwrap();
+        assert_eq!(back.album_name, "Asha & Rahul");
+        assert_eq!(back.pages[0].since, Some(Since::Changed));
+        assert!(!back.share);
+        let shared = share_page(&offline).unwrap();
+        assert_eq!(inline_json(&shared)["share"], true);
+        assert!(shared.contains("connect-src 'self'") && !shared.contains("file:"));
+        assert!(read_data("<p>not a proof</p>").is_none());
     }
 
     #[test]

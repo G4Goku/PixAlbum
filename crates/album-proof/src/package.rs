@@ -147,6 +147,7 @@ fn write_pages(
     }
 
     let data = FlipbookData {
+        share: false,
         proof: job.id.to_owned(),
         album: album.id.clone(),
         album_name: album.name.clone(),

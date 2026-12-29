@@ -20,6 +20,8 @@ export interface FlipbookData {
   commentsVersion: number;
   /** The proof before this one. */
   previous?: number;
+  /** Served on the studio's network: comments are sent, not saved to a file. */
+  share?: boolean;
   pages: FlipbookPage[];
 }
 
@@ -43,6 +45,8 @@ export interface State {
 }
 
 export const STORE_PREFIX: string;
+export const MAX_TEXT: number;
+export const MAX_NAME: number;
 export function pageKey(page: Pick<FlipbookPage, "spread">): string;
 export function emptyState(): State;
 export function clampPin(x: number, y: number): [number, number];
@@ -80,4 +84,10 @@ export function tally(
 ): { pages: number; approved: number; changes: number; comments: number };
 export function sinceLabel(data: FlipbookData, page: FlipbookPage): string;
 export function changesLine(data: FlipbookData): string;
+export function sendWords(data: Pick<FlipbookData, "studio" | "share">): {
+  button: string;
+  hint: string;
+  unsaved: string;
+  offline: string;
+};
 export function newId(): string;

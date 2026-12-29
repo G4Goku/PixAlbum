@@ -1,6 +1,8 @@
 import type { AppInfo, ProjectInfo } from "@pixalbum/bindings";
 import { currentJob, jobLine } from "../lib/jobs";
 import { useJobs } from "../store/jobs";
+import { useShare } from "../store/share";
+import { useUi } from "../store/ui";
 
 const OS_NAMES: Record<string, string> = { windows: "Windows", macos: "macOS", linux: "Linux" };
 const ARCH_NAMES: Record<string, string> = { x86_64: "x64", aarch64: "Arm64" };
@@ -30,6 +32,24 @@ function JobStatus() {
   );
 }
 
+/** While a proof is shared on the network: which, and a way to its card on the Export page. */
+function ShareStatus() {
+  const view = useShare((s) => s.view);
+  const goTo = useUi((s) => s.goTo);
+  if (!view) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => goTo("export")}
+      title={view.url}
+      className="flex shrink-0 items-center gap-1.5 rounded px-1.5 text-mist hover:bg-line/60 hover:text-ink"
+    >
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-gold" />
+      Sharing proof {view.round}
+    </button>
+  );
+}
+
 export function StatusBar({
   info,
   project,
@@ -56,6 +76,7 @@ export function StatusBar({
         ) : (
           <span>No project open</span>
         )}
+        <ShareStatus />
         <JobStatus />
       </span>
       {info ? (

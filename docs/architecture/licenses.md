@@ -51,9 +51,10 @@ Direct dependencies; versions as locked in `Cargo.lock` / `pnpm-lock.yaml`. Chec
 | schemars (+ schemars_derive, serde_derive_internals) | 1.2 | MIT (serde_derive_internals: MIT OR Apache-2.0) | Tool argument schemas, through rmcp |
 | Also through rmcp: futures, rand 0.10 (+ chacha20, rand_core), sse-stream, pastey, ref-cast, tokio-stream, unicode-general-category | | MIT OR Apache-2.0 (tokio-stream: MIT; unicode-general-category: Apache-2.0) | |
 | Also through rmcp: jiff (+ jiff-core, jiff-static), unicode-normalization (+ tinyvec) | | Unlicense OR MIT (used as MIT); (MIT OR Apache-2.0) AND Unicode-3.0; tinyvec: Zlib OR Apache-2.0 OR MIT | Unicode-3.0 is a permissive data licence |
-| axum (+ axum-core; matchit: MIT AND BSD-3-Clause; httpdate) | 0.8 | MIT | Serves the MCP endpoint on 127.0.0.1 |
+| axum (+ axum-core; matchit: MIT AND BSD-3-Clause; httpdate) | 0.8 | MIT | Serves the MCP endpoint on 127.0.0.1, and a shared proof on the studio's network (Step 11.4) |
 | tokio (+ tokio-macros) | 1.55 | MIT | Already under Tauri; the MCP server uses it directly |
-| getrandom | 0.4 | MIT OR Apache-2.0 | The MCP token |
+| getrandom | 0.4 | MIT OR Apache-2.0 | The MCP token, the proof share's token |
+| qrcode (default features off: no image crates) | 0.15 | MIT OR Apache-2.0 (read 2026-12-29) | The proof share's QR code, drawn as one SVG path in the UI (Step 11.4) |
 | pdf-writer (+ itoa, memchr, ryu, bitflags) | 0.16 | MIT OR Apache-2.0 (ryu: Apache-2.0 OR BSL-1.0; memchr: Unlicense OR MIT) | PDF/X-4 export (typst's step-by-step writer) |
 | skia-safe, skia-bindings | 0.153 | MIT | Export renderer (`album-render`: Step 5 parity, Step 6 export). Downloads prebuilt Skia binaries, which bundle Skia and its libraries (see "Skia and CanvasKit" below) |
 

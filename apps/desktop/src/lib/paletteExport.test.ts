@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildExportCommands, type ExportActions } from "./paletteExport";
 
-const actions = (albumOpen: boolean, hasComments = false): ExportActions => ({
+const actions = (albumOpen: boolean, hasComments = false, sharing = false): ExportActions => ({
   albumOpen,
   exportAlbum: vi.fn(),
   checkAlbum: vi.fn(),
@@ -11,6 +11,9 @@ const actions = (albumOpen: boolean, hasComments = false): ExportActions => ({
   importComments: vi.fn(),
   hasComments,
   nextComment: vi.fn(),
+  sharing,
+  shareProof: vi.fn(),
+  stopShare: vi.fn(),
 });
 
 describe("Export palette commands", () => {
@@ -28,6 +31,7 @@ describe("Export palette commands", () => {
       "Make a client proof",
       "Show the latest client proof",
       "Import client comments",
+      "Share the proof on this network",
     ]);
     expect(list.every((c) => c.group === "Album")).toBe(true);
     for (const c of list) c.run();
@@ -37,6 +41,17 @@ describe("Export palette commands", () => {
     expect(a.makeProof).toHaveBeenCalledOnce();
     expect(a.showProof).toHaveBeenCalledOnce();
     expect(a.importComments).toHaveBeenCalledOnce();
+    expect(a.shareProof).toHaveBeenCalledOnce();
+  });
+
+  it("stop sharing while a proof is shared", () => {
+    const a = actions(true, false, true);
+    const labels = buildExportCommands(a).map((c) => c.label);
+    expect(labels).not.toContain("Share the proof on this network");
+    buildExportCommands(a)
+      .find((c) => c.label === "Stop sharing the proof")
+      ?.run();
+    expect(a.stopShare).toHaveBeenCalledOnce();
   });
 
   it("offer the next comment while some are open", () => {

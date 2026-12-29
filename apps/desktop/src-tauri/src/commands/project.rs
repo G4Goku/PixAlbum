@@ -49,6 +49,7 @@ pub async fn project_current(state: State<'_, AppState>) -> Result<Option<Projec
 pub async fn project_close(app: AppHandle, state: State<'_, AppState>) -> Result<(), IpcError> {
     // Imports and previews belong to the project; they stop at their next checkpoint.
     state.jobs().cancel_all();
+    crate::commands::share::stop_share(&app);
     state.previews().set_project(None);
     state.analysis().set_project(None);
     close_album(&state);
@@ -105,6 +106,8 @@ pub(crate) fn activate(
     }
     set_title(app, Some(&info.name));
     state.jobs().cancel_all();
+    // A shared proof belongs to the project being replaced.
+    crate::commands::share::stop_share(app);
     // The open album belongs to the project being replaced.
     close_album(state);
     let previews = state.previews();

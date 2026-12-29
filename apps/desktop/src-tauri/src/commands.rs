@@ -22,3 +22,4 @@ pub mod proof;
 pub mod proof_compare;
 pub mod reflow;
 pub mod sample;
+pub mod share;

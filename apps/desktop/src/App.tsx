@@ -38,6 +38,7 @@ import { useProject } from "./store/project";
 import { useProofs } from "./store/proofs";
 import { useReflow } from "./store/reflow";
 import { useSample } from "./store/sample";
+import { useShare } from "./store/share";
 import { useUi } from "./store/ui";
 
 export function App() {
@@ -55,6 +56,7 @@ export function App() {
   const albums = useAlbum((s) => s.list);
   const albumId = useAlbum((s) => s.view?.album.id ?? null);
   const hasComments = useComments((s) => s.counts.size > 0);
+  const sharing = useShare((s) => s.view !== null);
   const albumName = useAlbum((s) => s.view?.album.name ?? null);
   const albumUndo = useAlbum((s) => s.view?.undo ?? null);
   const albumRedo = useAlbum((s) => s.view?.redo ?? null);
@@ -80,6 +82,12 @@ export function App() {
     void useProject.getState().load();
     reportReady();
   }, []);
+
+  // The app stops a shared proof with its project; read whether one is still shared.
+  const projectPath = project?.path ?? null;
+  useEffect(() => {
+    if (projectPath !== undefined) void useShare.getState().load();
+  }, [projectPath]);
 
   useEffect(() => {
     const stops: (() => void)[] = [];
@@ -228,6 +236,14 @@ export function App() {
             goTo("design");
             nextComment();
           },
+          sharing,
+          shareProof: toExport((id) =>
+            useShare
+              .getState()
+              .start(id)
+              .then(() => undefined),
+          ),
+          stopShare: () => void useShare.getState().stop(),
         })
       : [];
     const appCommands = buildPaletteCommands({
@@ -280,6 +296,7 @@ export function App() {
     onCover,
     spreadCommands,
     hasComments,
+    sharing,
   ]);
 
   return (

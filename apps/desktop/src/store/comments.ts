@@ -29,6 +29,7 @@ import { coverAlbum } from "../lib/cover";
 import { useAlbum } from "./album";
 import { useEditor } from "./editor";
 import { useLayouts } from "./layouts";
+import { useShare } from "./share";
 
 interface CommentsState {
   albumId: string | null;
@@ -195,12 +196,16 @@ useAlbum.subscribe((s, prev) => {
   }
 });
 
-/** Follows Claude Code's imports. Returns the unsubscribe. */
+/** Follows comments that come in from Claude Code's imports or a shared proof. Returns the unsubscribe. */
 export async function followComments(): Promise<() => void> {
   if (!inApp) return () => {};
   return events.commentsImportedEvent.listen((e) => {
     const { album, summary } = e.payload;
-    useComments.setState({ note: `Imported ${summary}.` });
-    if (useAlbum.getState().view?.album.id === album) void useComments.getState().load(album);
+    const live = useShare.getState().view?.album === album;
+    const note = `${live ? "Received" : "Imported"} ${summary}.`;
+    useComments.setState({ note });
+    if (useAlbum.getState().view?.album.id !== album) return;
+    void useComments.getState().load(album);
+    if (live) useAlbum.setState((s) => ({ message: note, messageKey: s.messageKey + 1 }));
   });
 }

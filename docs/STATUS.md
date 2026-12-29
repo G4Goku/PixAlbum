@@ -1,13 +1,13 @@
 # Status
-Current step: **Step 11A: proofing and deliverables** (`docs/steps/step-11-proofing.md`): 11.1–11.3 done; next 11.4. Updated 2026-12-29.
+Current step: **Step 11A: proofing and deliverables** (`docs/steps/step-11-proofing.md`): 11.1–11.4 done; next 11.5. Updated 2026-12-29.
 
 ## Done
 - Steps 0–6: research, plan, brand, shell; library, import, previews, marking, MCP; album documents; spread editor with parity renderers; print export (Little CMS, banded compositing, JPEG/TIFF/PNG, preflight, resume, report). Results in the step files.
 - Steps 7, 9, 12 (the MVP) and 8A: layouts, Auto Build, MCP `build` / `edit` / `view` with prompts and reply ceilings; photo checks and the Cull page; re-flow. Step 10A (10.1–10.8): adjustments, looks, colour check, masks, brush edges, ornaments and foils, photo-wrap cover, soft-proof, PDF/X-4. 0.4.0 installed 2026-12-29.
-- Step 11 split (owner, 2026-12-29): 11A local now, 11B (MP4 video) later. 11.1 done: client proofs (`crates/album-proof`): low-res pages marked PROOF with the studio name, an offline flipbook with comments, pins, spread and album approval and a comments file; rounds and a saved version per proof; Export page panel, palette, MCP `deliver action=proof`. 9 spreads in 3.2 s (debug); checked live in headless Edge. 11.2 done: comments files imported (app or MCP `deliver action=comments`) as numbered pins and a Comments tab in the editor, done marks, strip counts, "changed since", the open ones in MCP `view`. 11.3 done: each spread's state (approved, changes, changed, waiting, new) in the strip, the Comments tab and MCP `view`; album approval with "changed since"; then and now side by side; Export note; the next proof marks changed spreads.
+- Step 11 split (owner, 2026-12-29): 11A local now, 11B (MP4 video) later. 11.1 done: client proofs (`crates/album-proof`): low-res pages marked PROOF with the studio name, an offline flipbook with comments, pins, spread and album approval and a comments file; rounds and a saved version per proof; Export page panel, palette, MCP `deliver action=proof`. 9 spreads in 3.2 s (debug); checked live in headless Edge. 11.2 done: comments files imported (app or MCP `deliver action=comments`) as numbered pins and a Comments tab in the editor, done marks, strip counts, "changed since", the open ones in MCP `view`. 11.3 done: each spread's state (approved, changes, changed, waiting, new) in the strip, the Comments tab and MCP `view`; album approval with "changed since"; then and now side by side; Export note; the next proof marks changed spreads. 11.4 done: LAN share (the latest proof on the studio's network, QR code, comments sent straight in; `qrcode` added).
 
 ## Next
-- 11.4 LAN share (QR, new dependency: plan mode; split `flipbook.js`, 441 lines, then). Then 11.5 carousels, 11.6 contact-sheet PDF.
+- 11.5 social carousels (4:5, 1080 × 1350), then 11.6 contact-sheet PDF.
 - Later: 10B, 8B (ask the owner first), 11B. Album-grid thumbnails; larger default chapter titles (Step 9 Notes).
 
 ## Blockers / owner actions

@@ -10,6 +10,7 @@ import {
   pageKey,
   pinFromPoint,
   readSaved,
+  sendWords,
   sinceLabel,
   tally,
 } from "../../../../assets/proof/flipbook.js";
@@ -118,5 +119,16 @@ describe("flipbook", () => {
     expect(changesLine({ ...next, pages: [changed, changed] })).toBe(
       " 2 pages changed since proof 1.",
     );
+  });
+
+  it("saves a file offline and sends on the studio's network", () => {
+    const offline = sendWords(data);
+    expect(offline.button).toBe("Save comments");
+    expect(offline.hint).toContain("send the file to Lumen");
+    const shared = sendWords({ ...data, share: true });
+    expect(shared.button).toBe("Send to the studio");
+    expect(shared.hint).toBe("Comment on any spread, then send your comments to Lumen.");
+    expect(shared.unsaved).toBe("Changes not sent yet.");
+    expect(sendWords({ studio: null, share: true }).hint).toContain("to the studio.");
   });
 });

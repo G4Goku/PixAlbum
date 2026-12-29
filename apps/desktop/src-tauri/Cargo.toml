@@ -26,6 +26,8 @@ album-proof.workspace = true
 album-render.workspace = true
 album-core.workspace = true
 album-jobs.workspace = true
+# QR codes for LAN share: the bare encoder, no image crates.
+qrcode = { version = "0.15", default-features = false, features = ["std"] }
 serde.workspace = true
 serde_json.workspace = true
 # Needed by the code `tauri_specta::collect_commands!` expands to.

@@ -12,6 +12,10 @@ export interface ExportActions {
   /** Some spread has open client comments. */
   hasComments: boolean;
   nextComment: () => void;
+  /** A proof is shared on the studio's network. */
+  sharing: boolean;
+  shareProof: () => void;
+  stopShare: () => void;
 }
 
 /** Export commands for the palette's Album group, offered while an album is open. */
@@ -45,5 +49,15 @@ export function buildExportCommands(a: ExportActions): PaletteCommand[] {
     ...(a.hasComments
       ? [cmd("comments-next", "Next client comment", a.nextComment, ["proof", "feedback", "pin"])]
       : []),
+    a.sharing
+      ? cmd("share-stop", "Stop sharing the proof", a.stopShare, ["lan", "network", "qr", "wifi"])
+      : cmd("share", "Share the proof on this network", a.shareProof, [
+          "lan",
+          "qr",
+          "wifi",
+          "phone",
+          "tablet",
+          "client",
+        ]),
   ];
 }

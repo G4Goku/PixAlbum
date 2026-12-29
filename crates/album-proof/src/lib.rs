@@ -5,6 +5,7 @@ pub mod feedback;
 pub mod flipbook;
 pub mod package;
 pub mod round;
+pub mod share;
 pub mod status;
 
 pub use feedback::{ClientFile, Comment, Imported, PageNotes, Verdict};

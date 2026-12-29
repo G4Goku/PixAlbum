@@ -2,7 +2,9 @@ import { useEffect } from "react";
 import { nextRound, roundLine } from "../../lib/proofs";
 import { useJobs } from "../../store/jobs";
 import { useProofs } from "../../store/proofs";
+import { useShare } from "../../store/share";
 import { ProofComments } from "./ProofComments";
+import { ShareCard } from "./ShareCard";
 
 /**
  * Client proofs of the album: make the next one, follow it, and show the latest one's folder.
@@ -19,10 +21,19 @@ export function ProofPanel({ albumId }: { albumId: string }) {
   const running = useJobs((s) => s.jobs.find((j) => j.kind === "proof" && j.state === "running"));
   const job = useJobs((s) => (started ? s.jobs.find((j) => j.id === started.job) : undefined));
   const cancel = useJobs((s) => s.cancel);
+  const shared = useShare((s) => (s.view?.album === albumId ? s.view : null));
+  const sharing = useShare((s) => s.busy);
+  const shareError = useShare((s) => s.error);
+  const startShare = useShare((s) => s.start);
+  const loadShare = useShare((s) => s.load);
 
   useEffect(() => {
     void load(albumId);
   }, [albumId, load]);
+  // A new proof is shared in place of the last one: read which one the app serves.
+  useEffect(() => {
+    if (rounds) void loadShare();
+  }, [rounds, loadShare]);
 
   const latest = rounds?.[0];
   const ours = job && job.id === running?.id;
@@ -97,15 +108,34 @@ export function ProofPanel({ albumId }: { albumId: string }) {
             </p>
           </div>
           {latest.there && (
-            <button
-              type="button"
-              onClick={() => void showFolder(latest.n)}
-              className="rounded-lg border border-line px-3 py-1.5 text-ink text-sm hover:border-mist/45"
-            >
-              Show folder
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => void showFolder(latest.n)}
+                className="rounded-lg border border-line px-3 py-1.5 text-ink text-sm hover:border-mist/45"
+              >
+                Show folder
+              </button>
+              {!shared && (
+                <button
+                  type="button"
+                  onClick={() => void startShare(albumId)}
+                  disabled={sharing}
+                  title="Show the proof on phones and tablets on the studio's Wi-Fi"
+                  className="rounded-lg border border-line px-3 py-1.5 text-ink text-sm hover:border-mist/45 disabled:opacity-40"
+                >
+                  Share on this network
+                </button>
+              )}
+            </div>
           )}
         </div>
+      )}
+      {shared && <ShareCard view={shared} />}
+      {shareError && (
+        <p role="alert" className="mt-3 text-ember text-xs">
+          {shareError}
+        </p>
       )}
 
       {rounds !== null && rounds.length > 0 && <ProofComments albumId={albumId} />}

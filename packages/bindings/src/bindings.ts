@@ -186,6 +186,12 @@ export const commands = {
 	 * `width` pixels across.
 	 */
 	proofCompare: (album: string, spread: number, width: number, options?: InvokeOptions) => __TAURI_INVOKE<CompareView>("proof_compare", { album, spread, width }, options),
+	/** Shares the latest proof of `album` on this computer's network. */
+	shareStart: (album: string, options?: InvokeOptions) => __TAURI_INVOKE<ShareView>("share_start", { album }, options),
+	/** Stops sharing. */
+	shareStop: (options?: InvokeOptions) => __TAURI_INVOKE<null>("share_stop", undefined, options),
+	/** What is shared now, or `null`. */
+	shareState: (options?: InvokeOptions) => __TAURI_INVOKE<ShareView | null>("share_state", undefined, options),
 };
 
 /** Events */
@@ -1710,6 +1716,12 @@ export type ProofView = {
 	builtin: boolean,
 };
 
+/**  A QR code as one SVG path of unit squares on a `size` × `size` grid, quiet zone included. */
+export type QrView = {
+	size: number,
+	path: string,
+};
+
 /**  A recent project as the UI sees it. */
 export type RecentProject = {
 	name: string,
@@ -1820,6 +1832,15 @@ export type Shape_Serialize = {
 	ornament?: string,
 	/**  A metal foil in place of the fill colour (a line's stroke colour). */
 	foil?: Foil,
+};
+
+export type ShareView = {
+	album: string,
+	albumName: string,
+	/**  The proof served: the album's latest. */
+	round: number,
+	url: string,
+	qr: QrView,
 };
 
 /**
