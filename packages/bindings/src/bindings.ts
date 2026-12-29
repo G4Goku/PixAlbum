@@ -186,6 +186,13 @@ export const commands = {
 	 * `width` pixels across.
 	 */
 	proofCompare: (album: string, spread: number, width: number, options?: InvokeOptions) => __TAURI_INVOKE<CompareView>("proof_compare", { album, spread, width }, options),
+	/**
+	 * Starts a carousel of `spreads` (spread ids; all when empty), the front cover first when
+	 * `cover` and the album has one.
+	 */
+	carouselMake: (album: string, spreads: number[], cover: boolean, band: Band, options?: InvokeOptions) => __TAURI_INVOKE<CarouselStarted>("carousel_make", { album, spreads, cover, band }, options),
+	/** Shows the latest carousel's folder in the file manager. */
+	carouselShow: (options?: InvokeOptions) => __TAURI_INVOKE<null>("carousel_show", undefined, options),
 	/** Shares the latest proof of `album` on this computer's network. */
 	shareStart: (album: string, options?: InvokeOptions) => __TAURI_INVOKE<ShareView>("share_start", { album }, options),
 	/** Stops sharing. */
@@ -491,6 +498,9 @@ export type Background =
 /**  A procedural texture (no image files): `ink` marks on `color`, at `scale` (1 = natural). */
 { kind: "texture"; texture: Texture; color: string; ink: string; scale: number | null };
 
+/**  The colour of the bands around the pictures. */
+export type Band = "white" | "warm" | "charcoal";
+
 export type Binding = 
 /**  Thick pages that open flat; photos may cross the fold. */
 "layflat" | 
@@ -643,6 +653,12 @@ export type CameraInfo_Serialize = {
 	/**  First and last capture time after the shift, "YYYY-MM-DD HH:MM:SS". */
 	first: string | null,
 	last: string | null,
+};
+
+export type CarouselStarted = {
+	job: number,
+	slides: number,
+	posts: number,
 };
 
 export type ClientFileView = {
@@ -1112,7 +1128,7 @@ export type Issue_Serialize = {
 	problem: Problem_Serialize,
 };
 
-export type JobKind = "import" | "previews" | "relink" | "export" | "analysis" | "proof";
+export type JobKind = "import" | "previews" | "relink" | "export" | "analysis" | "proof" | "carousel";
 
 export type JobProgress = {
 	id: number,

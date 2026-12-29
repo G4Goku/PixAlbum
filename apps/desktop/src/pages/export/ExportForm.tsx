@@ -1,14 +1,9 @@
 import type { ExportSettings, FileKind, ProfileChoice } from "@pixalbum/bindings";
 import { useEffect, useState } from "react";
 import { Choice, Field, Section } from "../../components/Choice";
-import {
-  parseRange,
-  profileName,
-  rangeText,
-  spreadNumbers,
-  withKind,
-} from "../../lib/exportSettings";
+import { profileName, withKind } from "../../lib/exportSettings";
 import { useExport } from "../../store/exportPage";
+import { SpreadRange } from "./SpreadRange";
 
 const input =
   "w-full rounded-lg border border-line bg-canvas px-2.5 py-1 text-ink text-sm outline-none focus:border-gold/70 disabled:opacity-40";
@@ -94,12 +89,16 @@ export function ExportForm({
           </label>
         )}
       </Section>
-      <SpreadsSection
-        key={spreadIds.join(",")}
-        chosen={settings.spreads}
-        spreadIds={spreadIds}
-        designSelection={designSelection}
-      />
+      <Section title="Spreads">
+        <SpreadRange
+          key={spreadIds.join(",")}
+          label="Export"
+          chosen={settings.spreads}
+          spreadIds={spreadIds}
+          designSelection={designSelection}
+          onChange={(spreads) => change({ spreads })}
+        />
+      </Section>
       <FolderSection />
     </div>
   );
@@ -240,84 +239,6 @@ function DpiField({ dpi, onChange }: { dpi: number; onChange: (dpi: number) => v
       </Field>
       {!ok && <p className="pb-1.5 pl-[8.75rem] text-ember text-xs">Type 72 to 1,200.</p>}
     </>
-  );
-}
-
-function SpreadsSection({
-  chosen,
-  spreadIds,
-  designSelection,
-}: {
-  chosen: readonly number[];
-  spreadIds: readonly number[];
-  designSelection: readonly number[];
-}) {
-  const change = useExport((s) => s.change);
-  const numbers = spreadNumbers(chosen, spreadIds);
-  const some = chosen.length > 0 && numbers.length > 0;
-  const [text, setText] = useState(some ? rangeText(numbers) : "");
-  const [error, setError] = useState<string | null>(null);
-  const selected = designSelection.filter((id) => spreadIds.includes(id));
-
-  const use = (ids: readonly number[]) => {
-    setText(rangeText(spreadNumbers(ids, spreadIds)));
-    setError(null);
-    change({ spreads: [...ids] });
-  };
-  const pick = (mode: "all" | "some") => {
-    if (mode === "all") {
-      setError(null);
-      change({ spreads: [] });
-    } else {
-      use(selected.length > 0 ? selected : spreadIds.slice(0, 1));
-    }
-  };
-  return (
-    <Section title="Spreads">
-      <Choice
-        label="Export"
-        value={some ? "some" : "all"}
-        options={[
-          { value: "all", label: `All ${spreadIds.length}` },
-          { value: "some", label: "Some" },
-        ]}
-        onChange={pick}
-        disabled={spreadIds.length < 2}
-      />
-      {some && (
-        <>
-          <Field label="Numbers">
-            <input
-              aria-label="Spread numbers"
-              value={text}
-              aria-invalid={error !== null}
-              placeholder="1-10, 12"
-              onChange={(e) => {
-                setText(e.target.value);
-                const parsed = parseRange(e.target.value, spreadIds);
-                if ("error" in parsed) setError(parsed.error);
-                else {
-                  setError(null);
-                  change({ spreads: parsed.ids });
-                }
-              }}
-              className={input}
-            />
-          </Field>
-          {error ? (
-            <p className="pb-1.5 pl-[8.75rem] text-ember text-xs">{error}</p>
-          ) : (
-            selected.length > 0 && (
-              <p className="pb-1.5 pl-[8.75rem]">
-                <button type="button" onClick={() => use(selected)} className="text-gold text-xs">
-                  Use the {selected.length} selected on the Design page
-                </button>
-              </p>
-            )
-          )}
-        </>
-      )}
-    </Section>
   );
 }
 

@@ -201,3 +201,87 @@ fn a_stopped_proof_leaves_nothing() {
 fn contains(haystack: &[u8], needle: &[u8]) -> bool {
     haystack.windows(needle.len()).any(|w| w == needle)
 }
+
+mod carousel {
+    use super::*;
+    use album_proof::carousel::{CarouselJob, CarouselMade, make as make_carousel};
+
+    fn run(
+        base: &Path,
+        album: &Album,
+        spreads: &[usize],
+        stop_after: usize,
+    ) -> Result<CarouselMade, ProofError> {
+        let (photos, fonts) = (photos(), fonts());
+        let job = CarouselJob {
+            album,
+            images: &photos,
+            fonts: &fonts,
+            base,
+            spreads,
+            cover: true,
+            band: [0xF7, 0xF1, 0xEB],
+            studio: Some("Studio Lumen"),
+        };
+        let progress = Counter {
+            done: Cell::new(0),
+            stop_after,
+        };
+        make_carousel(&job, &progress)
+    }
+
+    fn names(dir: &Path) -> Vec<String> {
+        let mut names: Vec<String> = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn a_carousel_is_numbered_slides_with_their_profile() {
+        let dir = tempfile::tempdir().unwrap();
+        let album = album();
+        assert!(album.cover.is_some(), "the parity album has a cover");
+        let made = run(dir.path(), &album, &[0, 1, 2], usize::MAX).unwrap();
+        assert_eq!((made.slides, made.posts), (7, 1));
+        assert_eq!(made.folder.file_name().unwrap(), "Parity carousel");
+        let files = names(&made.folder);
+        assert_eq!(
+            files,
+            (1..=7).map(|n| format!("{n:02}.jpg")).collect::<Vec<_>>()
+        );
+        let bytes = std::fs::read(made.folder.join("02.jpg")).unwrap();
+        assert!(
+            bytes.windows(11).any(|w| w == b"ICC_PROFILE"),
+            "sRGB profile embedded"
+        );
+        let slide = decode(&bytes).unwrap();
+        assert_eq!((slide.width(), slide.height()), (1080, 1350));
+
+        let again = run(dir.path(), &album, &[0], usize::MAX).unwrap();
+        assert_eq!(again.folder.file_name().unwrap(), "Parity carousel (2)");
+        assert_eq!(again.slides, 3);
+    }
+
+    #[test]
+    fn a_long_carousel_is_cut_into_posts() {
+        let dir = tempfile::tempdir().unwrap();
+        let album = album();
+        let spreads: Vec<usize> = (0..12).collect();
+        let made = run(dir.path(), &album, &spreads, usize::MAX).unwrap();
+        assert_eq!((made.slides, made.posts), (25, 2));
+        assert_eq!(names(&made.folder), ["post 1", "post 2"]);
+        assert_eq!(names(&made.folder.join("post 1")).len(), 19);
+        assert_eq!(names(&made.folder.join("post 2")).last().unwrap(), "06.jpg");
+    }
+
+    #[test]
+    fn a_stopped_carousel_leaves_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let err = run(dir.path(), &album(), &[0, 1], 1).unwrap_err();
+        assert!(matches!(err, ProofError::Cancelled));
+        assert!(std::fs::read_dir(dir.path()).unwrap().next().is_none());
+    }
+}

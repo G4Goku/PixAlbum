@@ -17,9 +17,9 @@ use album_doc::{Saver, UserPresets};
 use album_jobs::{Jobs, Pool, default_threads};
 use album_library::{Analysis, Previews, SavedLayouts, SidecarWriter};
 use commands::{
-    album_versions, albums, app as app_cmd, build, cameras, client_comments, client_proof, export,
-    files, jobs, layouts, library, looks, marks, mcp as mcp_cmd, photos, project, proof,
-    proof_compare, reflow, sample, share,
+    album_versions, albums, app as app_cmd, build, cameras, carousel, client_comments,
+    client_proof, export, files, jobs, layouts, library, looks, marks, mcp as mcp_cmd, photos,
+    project, proof, proof_compare, reflow, sample, share,
 };
 use events::{
     AlbumChangedEvent, AlbumSavedEvent, AnalysisChangedEvent, CommentsImportedEvent,
@@ -118,6 +118,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             client_comments::proof_comments_import,
             client_comments::proof_comment_done,
             proof_compare::proof_compare,
+            carousel::carousel_make,
+            carousel::carousel_show,
             share::share_start,
             share::share_stop,
             share::share_state,
@@ -173,6 +175,7 @@ pub fn run() {
             app.manage(app_state(app.handle())?);
             app.manage(commands::proof::ProofSlot::default());
             app.manage(commands::proof_compare::CompareSlot::default());
+            app.manage(commands::carousel::CarouselSlot::default());
             app.manage(commands::share::ShareSlot::default());
             app.manage(McpServer::new(
                 app.path().app_config_dir()?.join("mcp.json"),

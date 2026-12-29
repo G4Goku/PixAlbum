@@ -6,11 +6,13 @@ import { spreadsText } from "../../lib/album";
 import { groupIssues, settingsProblem, spreadNumbers } from "../../lib/exportSettings";
 import { pageById } from "../../lib/pages";
 import { useAlbum } from "../../store/album";
+import { useCarousel } from "../../store/carousel";
 import { useExport } from "../../store/exportPage";
 import { useJobs } from "../../store/jobs";
 import { useProject } from "../../store/project";
 import { useProofs } from "../../store/proofs";
 import { useUi } from "../../store/ui";
+import { CarouselPanel } from "./CarouselPanel";
 import { CheckList } from "./CheckList";
 import { ExportForm } from "./ExportForm";
 import { ExportStatus } from "./ExportStatus";
@@ -33,6 +35,7 @@ export function ExportPage() {
     else {
       useExport.getState().reset();
       useProofs.getState().reset();
+      useCarousel.getState().reset();
     }
   }, [path]);
 
@@ -94,6 +97,7 @@ function ExportView({ view, onChooseAlbum }: { view: AlbumView; onChooseAlbum: (
               <ExportStatus />
               <CheckList album={album} />
               <ProofPanel albumId={album.id} />
+              <CarouselPanel album={album} />
             </div>
           </div>
         )}

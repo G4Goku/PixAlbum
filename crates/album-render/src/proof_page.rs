@@ -37,7 +37,7 @@ pub fn render_trimmed(
     Ok(trimmed(album, index, width, images, fonts)?.image_snapshot())
 }
 
-fn trimmed(
+pub(crate) fn trimmed(
     album: &Album,
     index: usize,
     width: u32,
@@ -101,7 +101,14 @@ pub fn watermark(
 }
 
 /// `text` at `at` (its baseline's start): a dark edge `edge` px wide, then the white fill.
-fn marked(canvas: &Canvas, text: &str, at: (f32, f32), font: &Font, edge: f32, alpha: f32) {
+pub(crate) fn marked(
+    canvas: &Canvas,
+    text: &str,
+    at: (f32, f32),
+    font: &Font,
+    edge: f32,
+    alpha: f32,
+) {
     let mut stroke = Paint::default();
     stroke.set_anti_alias(true);
     stroke.set_style(PaintStyle::Stroke);

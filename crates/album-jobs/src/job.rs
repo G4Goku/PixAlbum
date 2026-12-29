@@ -26,6 +26,8 @@ pub enum JobKind {
     Analysis,
     // Making a client proof (Step 11).
     Proof,
+    // Making a social carousel (Step 11.5).
+    Carousel,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]

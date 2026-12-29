@@ -167,7 +167,7 @@ fn write_pages(
 }
 
 /// `name`, or `name (2)`, `name (3)`… when a folder or zip of that name is there already.
-fn free_name(base: &Path, name: &str) -> String {
+pub(crate) fn free_name(base: &Path, name: &str) -> String {
     let taken = |n: &str| base.join(n).exists() || base.join(format!("{n}.zip")).exists();
     if !taken(name) {
         return name.to_owned();

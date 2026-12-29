@@ -1,6 +1,7 @@
 //! Client proofs (Step 11): an album sent to the client as low-resolution, watermarked pages
 //! in one offline flipbook page, numbered in rounds that the project bundle remembers.
 
+pub mod carousel;
 pub mod feedback;
 pub mod flipbook;
 pub mod package;

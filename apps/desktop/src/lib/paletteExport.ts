@@ -16,6 +16,7 @@ export interface ExportActions {
   sharing: boolean;
   shareProof: () => void;
   stopShare: () => void;
+  makeCarousel: () => void;
 }
 
 /** Export commands for the palette's Album group, offered while an album is open. */
@@ -59,5 +60,12 @@ export function buildExportCommands(a: ExportActions): PaletteCommand[] {
           "tablet",
           "client",
         ]),
+    cmd("carousel", "Make a social carousel", a.makeCarousel, [
+      "instagram",
+      "post",
+      "slides",
+      "swipe",
+      "share",
+    ]),
   ];
 }

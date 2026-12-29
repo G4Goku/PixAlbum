@@ -24,6 +24,7 @@ import { ExportPage } from "./pages/export/ExportPage";
 import { LibraryPage } from "./pages/library/LibraryPage";
 import { useAlbum } from "./store/album";
 import { followAlbums } from "./store/albumEvents";
+import { useCarousel } from "./store/carousel";
 import { followComments, nextComment, useComments } from "./store/comments";
 import { addCover, openCover, removeCover } from "./store/cover";
 import { useCull } from "./store/cull";
@@ -244,6 +245,10 @@ export function App() {
               .then(() => undefined),
           ),
           stopShare: () => void useShare.getState().stop(),
+          makeCarousel: toExport(async () => {
+            const open = useAlbum.getState().view?.album;
+            if (open) await useCarousel.getState().make(open);
+          }),
         })
       : [];
     const appCommands = buildPaletteCommands({
