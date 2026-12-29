@@ -27,7 +27,7 @@ Goal: the owner adds `.ttf` and `.otf` files and uses them for text in any album
 
 ## Results
 
-Checked 2026-12-30 (not in the installed 0.6.0).
+Checked 2026-12-30; in the installed app since 0.7.0.
 
 - **Tests:** 708 Rust, 291 UI, 19 renderer (parity scene 21 included), clippy, format, typecheck and biome clean. The other goldens did not change.
 - **Real fonts, editor against export:** Arial, Georgia, Calibri, Impact, Gabriola, Ink Free, Segoe Script, variable Bahnschrift and an OpenType (CFF) `.otf`: the same widths, SSIM about 0.95–0.997, the rest is edge smoothing. `.otf` stays supported.
