@@ -28,7 +28,7 @@ impl Element {
         }
         match self {
             Self::Photo(e) => {
-                within("Corner radius", e.radius_mm, 0.0, MAX_MM)?;
+                check_radii(e.radius_mm, e.corners_mm)?;
                 within("Crop centre", e.crop.cx, 0.0, 1.0)?;
                 within("Crop centre", e.crop.cy, 0.0, 1.0)?;
                 within("Zoom", e.crop.zoom, 0.1, 20.0)?;
@@ -61,7 +61,10 @@ impl Element {
                 check_color(&e.color)?;
             }
             Self::Shape(e) => {
-                within("Corner radius", e.radius_mm, 0.0, MAX_MM)?;
+                check_radii(e.radius_mm, e.corners_mm)?;
+                if let Some(f) = &e.fade {
+                    f.check()?;
+                }
                 if let Some(fill) = &e.fill {
                     check_color(fill)?;
                 }
@@ -86,6 +89,13 @@ fn check_rect(r: Rect) -> Result<()> {
     within("Position", r.y, -MAX_MM, MAX_MM)?;
     within("Width", r.w, 0.0, MAX_MM)?;
     within("Height", r.h, 0.0, MAX_MM)
+}
+
+fn check_radii(radius: f64, corners: Option<[f64; 4]>) -> Result<()> {
+    for r in corners.into_iter().flatten().chain([radius]) {
+        within("Corner radius", r, 0.0, MAX_MM)?;
+    }
+    Ok(())
 }
 
 fn check_stroke(stroke: Option<&Stroke>) -> Result<()> {

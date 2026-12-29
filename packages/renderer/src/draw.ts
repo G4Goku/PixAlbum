@@ -19,7 +19,17 @@ import { foilShader } from "./foil";
 import type { FontSet } from "./fonts";
 import { gradientPoints, num, spreadBox } from "./geometry";
 import type { LookImage } from "./looks";
-import { blendMode, clipOutline, drawFade, drawOutline, rounded, softEdged } from "./mask";
+import {
+  blendMode,
+  clipOutline,
+  drawFade,
+  drawOutline,
+  type Radii,
+  radiiOf,
+  rounded,
+  shapeFade,
+  softEdged,
+} from "./mask";
 import { ornament, ornamentPath } from "./ornaments";
 import { photoPlacement } from "./placement";
 import { textureShader } from "./shaders";
@@ -218,7 +228,7 @@ function drawElement(
     if (blend !== "normal") layer.setBlendMode(blendMode(s.ck, blend));
     canvas.saveLayer(layer);
   }
-  // A frame with a fade or a brush edge casts no shadow: a hard shadow under it looks wrong.
+  // A soft edge (a fade or a brush edge) casts no shadow: a hard shadow under it looks wrong.
   if (element.shadow && !softEdged(element)) {
     drawShadow(s, canvas, element, element.shadow, { cx, cy, w, h, rotation }, options);
   }
@@ -229,8 +239,7 @@ function drawElement(
   if (element.kind === "photo") drawFrame(s, canvas, element, w, h, images, options);
   else if (element.kind === "text") {
     if (options.fonts) drawText(s.ck, canvas, options.fonts, element);
-  } else
-    outline(s, canvas, element, w, h, fillPaint(s, element, w, h), strokePaint(s, element, w, h));
+  } else drawShape(s, canvas, element, w, h);
   canvas.restore();
   if (layered) canvas.restore();
 }
@@ -260,7 +269,7 @@ function drawShadow(
   if (blur > 0)
     paint.setMaskFilter(s.keep(ck.MaskFilter.MakeBlur(ck.BlurStyle.Normal, blur / 2, true)));
   if (element.kind === "photo") {
-    drawOutline(s, canvas, element.mask, [0, 0, w, h], num(element.radiusMm), paint);
+    drawOutline(s, canvas, element.mask, [0, 0, w, h], radiiOf(element), paint);
   } else {
     const fill = element.fill ? paint : null;
     let stroke: Paint | null = null;
@@ -284,7 +293,7 @@ function drawFrame(
   images: ImageSource,
   options: DrawOptions,
 ): void {
-  const radius = num(frame.radiusMm);
+  const radii = radiiOf(frame);
   const mask = frame.mask;
   const soft = softEdged(frame);
   // Bounded to the frame and its anti-aliased edge, as album-render does.
@@ -294,17 +303,17 @@ function drawFrame(
     const image = images(frame.photo.id);
     if (image) {
       canvas.save();
-      clipOutline(s, canvas, mask, w, h, radius);
+      clipOutline(s, canvas, mask, w, h, radii);
       const id = activeLook(frame.adjust);
       const look = id ? (options.looks?.(id) ?? null) : null;
       const area = { l: 0, t: 0, r: w, b: h };
       drawPhoto(s, canvas, image, area, frame.crop, 1, frame.adjust, look);
       canvas.restore();
     } else if (options.pendingFill) {
-      drawOutline(s, canvas, mask, box, radius, s.paint(options.pendingFill));
+      drawOutline(s, canvas, mask, box, radii, s.paint(options.pendingFill));
     }
   } else if (options.emptyFill) {
-    drawOutline(s, canvas, mask, box, radius, s.paint(options.emptyFill));
+    drawOutline(s, canvas, mask, box, radii, s.paint(options.emptyFill));
   }
   const border = frame.border;
   const bw = num(border?.widthMm);
@@ -317,13 +326,28 @@ function drawFrame(
       canvas,
       mask,
       [inset, inset, w - bw, h - bw],
-      Math.max(radius - inset, 0),
+      radii.map((r) => Math.max(r - inset, 0)) as unknown as Radii,
       s.stroke(border.color, bw),
     );
   }
   if (soft) {
     if (mask?.fade) drawFade(s, canvas, mask.fade, w, h);
-    if (mask?.brush) drawBrush(s, canvas, mask.brush, mask.shape ?? "rect", w, h, radius, frame.id);
+    if (mask?.brush) drawBrush(s, canvas, mask.brush, mask.shape ?? "rect", w, h, radii, frame.id);
+    canvas.restore();
+  }
+}
+
+function drawShape(s: Scratch, canvas: Canvas, shape: ShapeElement, w: number, h: number): void {
+  const fade = shapeFade(shape);
+  if (fade) {
+    // Bounded to the shape and the half of its outline that lies outside it.
+    const out = num(shape.stroke?.widthMm) / 2;
+    const [l, t, r, b] = softBounds(w, h);
+    canvas.saveLayer(s.paint(), s.ck.LTRBRect(l - out, t - out, r + out, b + out));
+  }
+  outline(s, canvas, shape, w, h, fillPaint(s, shape, w, h), strokePaint(s, shape, w, h));
+  if (fade) {
+    drawFade(s, canvas, fade, w, h);
     canvas.restore();
   }
 }
@@ -363,7 +387,7 @@ function outline(
     if (!paint) continue;
     switch (shape.shape) {
       case "rectangle":
-        canvas.drawRRect(rounded(ck, 0, 0, w, h, num(shape.radiusMm)), paint);
+        canvas.drawRRect(rounded(ck, 0, 0, w, h, radiiOf(shape)), paint);
         break;
       case "ellipse":
         canvas.drawOval(ck.XYWHRect(0, 0, w, h), paint);

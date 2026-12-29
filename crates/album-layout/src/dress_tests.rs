@@ -335,8 +335,15 @@ fn a_fade_shows_less_toward_its_edge() {
         }),
         ..FrameMask::default()
     });
-    assert_eq!(shown(&f, 0.5, 0.2), 1.0);
-    assert!((shown(&f, 0.5, 0.8) - 0.5).abs() < 1e-9);
+    let fade = f.mask.and_then(|m| m.fade);
+    assert_eq!(shown(fade, 0.5, 0.2), 1.0);
+    assert!((shown(fade, 0.5, 0.8) - 0.5).abs() < 1e-9);
+    let sides = Some(Fade {
+        edge: FadeEdge::Sides,
+        size: 0.5,
+    });
+    assert_eq!(shown(sides, 0.5, 0.0), 1.0);
+    assert!((shown(sides, 0.875, 0.5) - 0.5).abs() < 1e-9);
 }
 
 #[test]

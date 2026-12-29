@@ -67,7 +67,10 @@ pub fn arrange(
         && let Some(like) = group.at.iter().find_map(|&i| match &spread.elements[i] {
             Element::Photo(f)
                 if !old.edged.contains(&f.id)
-                    && (f.border.is_some() || f.radius_mm > 0.0 || f.shadow.is_some()) =>
+                    && (f.border.is_some()
+                        || f.radius_mm > 0.0
+                        || f.corners_mm.is_some()
+                        || f.shadow.is_some()) =>
             {
                 Some(f)
             }
@@ -77,6 +80,7 @@ pub fn arrange(
         for f in &mut dressed.frames {
             f.border = like.border.clone();
             f.radius_mm = like.radius_mm;
+            f.corners_mm = like.corners_mm;
             f.shadow = like.shadow.clone();
         }
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasCorners, lookOf, withLook } from "./style";
+import { cornersOf, hasCorners, lookOf, withCorners, withLook } from "./style";
 import { frame, r, shape, text } from "./testElements";
 
 const shadow = { dxMm: 1, dyMm: 2, blurMm: 3, color: "#000000", opacity: 0.4 };
@@ -86,6 +86,28 @@ describe("copy and paste style", () => {
     const cleared = withLook(other, lookOf(styled));
     expect(cleared).not.toHaveProperty("mask");
     expect(cleared).not.toHaveProperty("blend");
+  });
+
+  it("sets one radius or four, and copies them with the style", () => {
+    const cut = withCorners([8, 0, 8, 0])(styled);
+    expect(cornersOf(styled)).toEqual([4, 4, 4, 4]);
+    expect(cornersOf(cut)).toEqual([8, 0, 8, 0]);
+    const rect = withLook(shape(20, r(0, 0, 9, 9), "rectangle"), lookOf(cut));
+    expect(rect).toMatchObject({ cornersMm: [8, 0, 8, 0] });
+    const same = withCorners(null, 3)(cut);
+    expect(same).toMatchObject({ radiusMm: 3 });
+    expect(same).not.toHaveProperty("cornersMm");
+    expect(withLook(cut, lookOf(styled))).not.toHaveProperty("cornersMm");
+    const ellipse = shape(21, r(0, 0, 9, 9), "ellipse");
+    expect(withCorners([1, 1, 1, 1])(ellipse)).toBe(ellipse);
+  });
+
+  it("copies a shape's fade to shapes only", () => {
+    const fade = { edge: "bottom" as const, size: 0.5 };
+    const look = lookOf(shape(22, r(0, 0, 9, 9), "rectangle", { fade }));
+    expect(withLook(shape(23, r(0, 0, 9, 9), "ellipse"), look)).toMatchObject({ fade });
+    expect(withLook(frame(24, r(0, 0, 9, 9)), look)).not.toHaveProperty("fade");
+    expect(withLook(shape(25, r(0, 0, 9, 0), "line"), look)).not.toHaveProperty("fade");
   });
 
   it("copies values, not references", () => {

@@ -1,7 +1,7 @@
 import type { Element_Serialize as Element } from "@pixalbum/bindings";
 import { FINISHES, finishOf, withFinish } from "../../../lib/editor/ornaments";
 import { changeSelected } from "../../../store/style";
-import { CHIP } from "./MaskSection";
+import { CHIP } from "./FadeField";
 
 /** How shapes are painted: flat colour, or gold, rose gold or silver foil. */
 export function FoilField({ chosen, locked }: { chosen: readonly Element[]; locked: boolean }) {

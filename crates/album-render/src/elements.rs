@@ -10,7 +10,9 @@ use crate::adjust::Grade;
 use crate::brush::{draw_brush, soft_bounds};
 use crate::color::color4f;
 use crate::foil::foil_shader;
-use crate::mask::{blend_mode, clip_outline, draw_fade, draw_outline, rounded, soft_edged};
+use crate::mask::{
+    blend_mode, clip_outline, draw_fade, draw_outline, radii, rounded, shape_fade, soft_edged,
+};
 use crate::ornament::ornament_path;
 use crate::photo::{draw_photo, draw_placed};
 use crate::text::{Fonts, UNITS_PER_MM};
@@ -71,7 +73,7 @@ pub fn draw(canvas: &Canvas, element: &Element, images: &dyn Images, fonts: &Fon
         paint.set_blend_mode(blend_mode(blend));
         canvas.save_layer(&SaveLayerRec::default().paint(&paint));
     }
-    // A frame with a fade or brush edge casts no shadow: a hard shadow under a soft edge looks wrong.
+    // A soft edge (a fade or a brush edge) casts no shadow: a hard shadow under a soft edge looks wrong.
     if let Some(s) = shadow.filter(|_| !soft_edged(element)) {
         canvas.save();
         // The offset is on the page, so shadows of rotated elements all fall the same way.
@@ -123,7 +125,7 @@ fn silhouette(canvas: &Canvas, element: &Element, w: f32, h: f32, paint: &Paint,
                 canvas,
                 f.mask.as_ref(),
                 (0.0, 0.0, w, h),
-                f.radius_mm as f32,
+                radii(f.radius_mm, f.corners_mm),
                 paint,
             );
         }
@@ -142,7 +144,7 @@ fn silhouette(canvas: &Canvas, element: &Element, w: f32, h: f32, paint: &Paint,
 }
 
 pub(crate) fn frame(canvas: &Canvas, f: &PhotoFrame, w: f32, h: f32, images: &dyn Images) {
-    let radius = f.radius_mm as f32;
+    let corners = radii(f.radius_mm, f.corners_mm);
     let adjust = f.adjust.as_ref();
     let lut = adjust
         .and_then(|a| a.active_look())
@@ -158,12 +160,12 @@ pub(crate) fn frame(canvas: &Canvas, f: &PhotoFrame, w: f32, h: f32, images: &dy
     }
     if let Some(placed) = images.placed(f.id) {
         canvas.save();
-        clip_outline(canvas, mask, w, h, radius);
+        clip_outline(canvas, mask, w, h, corners);
         draw_placed(canvas, &placed, (0.0, 0.0), grade, 1.0);
         canvas.restore();
     } else if let Some(image) = f.photo.as_ref().and_then(|p| images.image(p.id)) {
         canvas.save();
-        clip_outline(canvas, mask, w, h, radius);
+        clip_outline(canvas, mask, w, h, corners);
         draw_photo(canvas, &image, Rect::from_wh(w, h), f.crop, grade, 1.0);
         canvas.restore();
     }
@@ -180,7 +182,7 @@ pub(crate) fn frame(canvas: &Canvas, f: &PhotoFrame, w: f32, h: f32, images: &dy
             canvas,
             mask,
             (inset, inset, w - bw, h - bw),
-            (radius - inset).max(0.0),
+            corners.map(|r| (r - inset).max(0.0)),
             &paint,
         );
     }
@@ -189,7 +191,7 @@ pub(crate) fn frame(canvas: &Canvas, f: &PhotoFrame, w: f32, h: f32, images: &dy
             draw_fade(canvas, fade, w, h);
         }
         if let Some(brush) = &m.brush {
-            draw_brush(canvas, brush, m.shape, w, h, radius, f.id);
+            draw_brush(canvas, brush, m.shape, w, h, corners, f.id);
         }
         canvas.restore();
     }
@@ -217,7 +219,17 @@ fn shape(canvas: &Canvas, s: &Shape, w: f32, h: f32) {
         }
         p
     });
+    let Some(fade) = shape_fade(s) else {
+        outline(canvas, s, w, h, fill.as_ref(), stroke.as_ref());
+        return;
+    };
+    // Bounded to the shape and the half of its outline that lies outside it.
+    let line = s.stroke.as_ref().map_or(0.0, |st| st.width_mm as f32);
+    let bounds = soft_bounds(w, h).with_outset((line / 2.0, line / 2.0));
+    canvas.save_layer(&SaveLayerRec::default().bounds(&bounds));
     outline(canvas, s, w, h, fill.as_ref(), stroke.as_ref());
+    draw_fade(canvas, fade, w, h);
+    canvas.restore();
 }
 
 /// Draws the shape's geometry: fill first, then the stroke centred on the outline. Lines run
@@ -237,7 +249,10 @@ fn outline(
     for paint in [fill, stroke].into_iter().flatten() {
         match s.shape {
             ShapeKind::Rectangle => {
-                canvas.draw_rrect(rounded(0.0, 0.0, w, h, s.radius_mm as f32), paint);
+                canvas.draw_rrect(
+                    rounded(0.0, 0.0, w, h, radii(s.radius_mm, s.corners_mm)),
+                    paint,
+                );
             }
             ShapeKind::Ellipse => {
                 canvas.draw_oval(Rect::from_wh(w, h), paint);

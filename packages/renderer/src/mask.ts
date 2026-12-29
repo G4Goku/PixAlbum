@@ -24,22 +24,56 @@ export interface Keeper {
 /** A smoothstep ramp sampled at t = 0, ¼, ½, ¾, 1: the alphas of a fade from its edge inward. */
 export const RAMP = [0, 0.15625, 0.5, 0.84375, 1] as const;
 
-/** A rounded rectangle, the radius limited to half the shorter side. */
+/** How far a bulging side comes in at its corners, and a wave's control heights (mask.rs). */
+export const BULGE = 0.3;
+export const WAVE = [0.6, 0.35] as const;
+
+/** The radius of each corner: top left, top right, bottom right, bottom left. */
+export type Radii = readonly [number, number, number, number];
+
+/** An element's corner radii: its own for each corner, or the one for all. */
+export function radiiOf(e: {
+  radiusMm?: number | null;
+  cornersMm?: readonly (number | null)[] | null;
+}): Radii {
+  const all = num(e.radiusMm);
+  const [tl, tr, br, bl] = e.cornersMm ?? [all, all, all, all];
+  return [num(tl), num(tr), num(br), num(bl)];
+}
+
+/** `radii` made to fit `w × h`, as mask.rs `fit_radii`. */
+export function fitRadii(radii: Radii, w: number, h: number): Radii {
+  const [tl, tr, br, bl] = radii.map((r) => Math.max(r, 0)) as unknown as Radii;
+  if (tl === tr && tr === br && br === bl) {
+    const r = Math.max(Math.min(tl, w / 2, h / 2), 0);
+    return [r, r, r, r];
+  }
+  const side = (length: number, a: number, b: number) => (a + b > length ? length / (a + b) : 1);
+  const k = Math.max(
+    Math.min(side(w, tl, tr), side(w, bl, br), side(h, tl, bl), side(h, tr, br)),
+    0,
+  );
+  return [tl * k, tr * k, br * k, bl * k];
+}
+
+/** A rounded rectangle. */
 export function rounded(
   ck: CanvasKit,
   left: number,
   top: number,
   w: number,
   h: number,
-  radius: number,
+  radii: Radii,
 ) {
-  const r = Math.max(Math.min(radius, w / 2, h / 2), 0);
-  return ck.RRectXY(ck.XYWHRect(left, top, w, h), r, r);
+  const rect = ck.XYWHRect(left, top, w, h);
+  const [tl, tr, br, bl] = fitRadii(radii, w, h);
+  if (tl === tr && tr === br && br === bl) return ck.RRectXY(rect, tl, tl);
+  return Float32Array.of(...rect, tl, tl, tr, tr, br, br, bl, bl);
 }
 
 const shapeOf = (mask: FrameMask | null | undefined): MaskShape => mask?.shape ?? "rect";
 
-/** The outline of a frame cut to `shape` in a box; only rectangles take the corner radius. */
+/** The outline of a frame cut to `shape` in a box; only rectangles take the corner radii. */
 export function outlinePath(
   k: Keeper,
   shape: MaskShape,
@@ -47,13 +81,13 @@ export function outlinePath(
   top: number,
   w: number,
   h: number,
-  radius: number,
+  radii: Radii,
 ): Path {
   const { ck } = k;
   const path = k.keep(new ck.PathBuilder());
   switch (shape) {
     case "rect":
-      path.addRRect(rounded(ck, left, top, w, h, radius));
+      path.addRRect(rounded(ck, left, top, w, h, radii));
       break;
     case "oval":
       path.addOval(ck.XYWHRect(left, top, w, h));
@@ -73,6 +107,29 @@ export function outlinePath(
       path.close();
       break;
     }
+    case "roundLeft":
+    case "roundRight":
+    case "lens": {
+      // Each bulging side is a parabola that touches the box halfway down.
+      const l = shape === "roundRight" ? 0 : BULGE * w;
+      const r = shape === "roundLeft" ? 0 : BULGE * w;
+      const [right, bottom, middle] = [left + w, top + h, top + h / 2];
+      path.moveTo(left + l, top);
+      path.lineTo(right - r, top);
+      path.quadTo(right + r, middle, right - r, bottom);
+      path.lineTo(left + l, bottom);
+      path.quadTo(left - l, middle, left + l, top);
+      path.close();
+      break;
+    }
+    case "wave": {
+      const [a, b] = WAVE;
+      path.moveTo(left, top);
+      path.cubicTo(left + w / 3, top + a * h, left + (2 * w) / 3, top + b * h, left + w, top + h);
+      path.lineTo(left, top + h);
+      path.close();
+      break;
+    }
   }
   return k.keep(path.detach());
 }
@@ -84,13 +141,13 @@ export function clipOutline(
   mask: FrameMask | null | undefined,
   w: number,
   h: number,
-  radius: number,
+  radii: Radii,
 ): void {
   const shape = shapeOf(mask);
   if (shape === "rect") {
-    canvas.clipRRect(rounded(k.ck, 0, 0, w, h, radius), k.ck.ClipOp.Intersect, true);
+    canvas.clipRRect(rounded(k.ck, 0, 0, w, h, radii), k.ck.ClipOp.Intersect, true);
   } else {
-    canvas.clipPath(outlinePath(k, shape, 0, 0, w, h, radius), k.ck.ClipOp.Intersect, true);
+    canvas.clipPath(outlinePath(k, shape, 0, 0, w, h, radii), k.ck.ClipOp.Intersect, true);
   }
 }
 
@@ -100,17 +157,27 @@ export function drawOutline(
   canvas: Canvas,
   mask: FrameMask | null | undefined,
   [left, top, w, h]: [number, number, number, number],
-  radius: number,
+  radii: Radii,
   paint: Paint,
 ): void {
   const shape = shapeOf(mask);
-  if (shape === "rect") canvas.drawRRect(rounded(k.ck, left, top, w, h, radius), paint);
-  else canvas.drawPath(outlinePath(k, shape, left, top, w, h, radius), paint);
+  if (shape === "rect") canvas.drawRRect(rounded(k.ck, left, top, w, h, radii), paint);
+  else canvas.drawPath(outlinePath(k, shape, left, top, w, h, radii), paint);
 }
 
-/** Whether the element is a frame with a fade or a brush edge (no border, no shadow). */
+/**
+ * Whether the element is a frame with a fade or a brush edge (no border, no shadow), or a shape
+ * that fades (no shadow).
+ */
 export function softEdged(element: Element): boolean {
-  return element.kind === "photo" && !!(element.mask?.fade || element.mask?.brush);
+  if (element.kind === "photo") return !!(element.mask?.fade || element.mask?.brush);
+  return element.kind === "shape" && shapeFade(element) !== null;
+}
+
+/** The fade a shape draws with: lines have none. */
+export function shapeFade(shape: Extract<Element, { kind: "shape" }>): Fade | null {
+  const drawn = shape.shape !== "line" && num(shape.rect.w) > 0 && num(shape.rect.h) > 0;
+  return (drawn && shape.fade) || null;
 }
 
 /** Stops of a ramp `a` long (0–1 of the gradient) at the start and, when `both`, mirrored at the end. */
@@ -165,6 +232,12 @@ export function drawFade(k: Keeper, canvas: Canvas, fade: Fade, w: number, h: nu
       ramp([0, 0], [0, h], length / h, true);
       break;
     }
+    case "sides":
+      ramp([0, 0], [w, 0], size / 2, true);
+      break;
+    case "ends":
+      ramp([0, 0], [0, h], size / 2, true);
+      break;
   }
 }
 

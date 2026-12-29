@@ -33,7 +33,7 @@ impl FrameMask {
 
     pub(crate) fn check(&self) -> Result<()> {
         if let Some(f) = &self.fade {
-            within("Fade size", f.size, Fade::MIN, 1.0)?;
+            f.check()?;
         }
         if let Some(b) = &self.brush {
             within("Brush size", b.size, Fade::MIN, 1.0)?;
@@ -63,6 +63,14 @@ pub enum MaskShape {
     Circle,
     /// A rectangle whose top is a half circle as wide as the frame (at most its height).
     Arch,
+    /// A rectangle whose left side bulges out in one long curve.
+    RoundLeft,
+    /// The same on the right side.
+    RoundRight,
+    /// Both sides bulge out.
+    Lens,
+    /// The top edge falls from the left corner to the bottom right one in a wave.
+    Wave,
 }
 
 impl MaskShape {
@@ -70,7 +78,16 @@ impl MaskShape {
         *self == MaskShape::Rect
     }
 
-    pub const ALL: [MaskShape; 4] = [Self::Rect, Self::Oval, Self::Circle, Self::Arch];
+    pub const ALL: [MaskShape; 8] = [
+        Self::Rect,
+        Self::Oval,
+        Self::Circle,
+        Self::Arch,
+        Self::RoundLeft,
+        Self::RoundRight,
+        Self::Lens,
+        Self::Wave,
+    ];
 
     pub fn word(self) -> &'static str {
         match self {
@@ -78,13 +95,17 @@ impl MaskShape {
             Self::Oval => "oval",
             Self::Circle => "circle",
             Self::Arch => "arch",
+            Self::RoundLeft => "round-left",
+            Self::RoundRight => "round-right",
+            Self::Lens => "lens",
+            Self::Wave => "wave",
         }
     }
 }
 
-/// The frame's content fades to transparent toward `edge`. One side fades over `size` times
-/// the frame's width (left, right) or height (top, bottom); `Edges` fades all four sides over
-/// `size` times half the shorter side.
+/// The content of a frame or shape fades to transparent toward `edge`. One side fades over
+/// `size` times the width (left, right) or height (top, bottom); two opposite sides over `size`
+/// times half of it each; `Edges` fades all four sides over `size` times half the shorter side.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Fade {
@@ -95,6 +116,10 @@ pub struct Fade {
 impl Fade {
     /// The smallest fade, as a share of the frame.
     pub const MIN: f64 = 0.05;
+
+    pub(crate) fn check(&self) -> Result<()> {
+        within("Fade size", self.size, Fade::MIN, 1.0)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -105,15 +130,21 @@ pub enum FadeEdge {
     Top,
     Bottom,
     Edges,
+    /// Left and right together.
+    Sides,
+    /// Top and bottom together.
+    Ends,
 }
 
 impl FadeEdge {
-    pub const ALL: [FadeEdge; 5] = [
+    pub const ALL: [FadeEdge; 7] = [
         Self::Left,
         Self::Right,
         Self::Top,
         Self::Bottom,
         Self::Edges,
+        Self::Sides,
+        Self::Ends,
     ];
 
     pub fn word(self) -> &'static str {
@@ -123,6 +154,8 @@ impl FadeEdge {
             Self::Top => "top",
             Self::Bottom => "bottom",
             Self::Edges => "edges",
+            Self::Sides => "sides",
+            Self::Ends => "ends",
         }
     }
 }

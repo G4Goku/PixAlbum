@@ -40,6 +40,9 @@ pub struct SlotLook {
     pub edge: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radius: Option<f64>,
+    /// A radius for each corner (top left, top right, bottom right, bottom left).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corners: Option<[f64; 4]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fade: Option<Fade>,
     #[serde(default, skip_serializing_if = "MaskShape::is_rect")]
@@ -67,6 +70,11 @@ pub enum Item {
         opacity: f64,
         #[serde(default, skip_serializing_if = "is_zero")]
         radius: f64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        corners: Option<[f64; 4]>,
+        /// A soft shade, as behind words on a photo.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        fade: Option<Fade>,
     },
     /// A line round the rectangle.
     Outline {
@@ -134,15 +142,23 @@ fn share(v: f64, most: f64) -> bool {
     v.is_finite() && (0.0..=most).contains(&v)
 }
 
+/// A corner may be as round as the page is high.
+fn corners_fit(corners: Option<[f64; 4]>) -> bool {
+    corners.into_iter().flatten().all(|v| share(v, 1.0))
+}
+
+fn fade_fits(fade: Option<Fade>) -> bool {
+    fade.is_none_or(|f| f.size >= Fade::MIN && f.size <= 1.0)
+}
+
 impl SlotLook {
     /// What is wrong with it, if anything is.
     pub(crate) fn problem(&self) -> Option<&'static str> {
         let ok = self.opacity.is_none_or(|v| v > 0.0 && share(v, 1.0))
             && self.edge.is_none_or(|v| share(v, 0.1))
             && self.radius.is_none_or(|v| share(v, 0.5))
-            && self
-                .fade
-                .is_none_or(|f| f.size >= Fade::MIN && f.size <= 1.0);
+            && corners_fit(self.corners)
+            && fade_fits(self.fade);
         (!ok).then_some("a photo's look is out of range")
     }
 }
@@ -165,8 +181,18 @@ impl Decor {
         }
         let ok = match &self.item {
             Item::Block {
-                opacity, radius, ..
-            } => *opacity > 0.0 && share(*opacity, 1.0) && share(*radius, 0.5),
+                opacity,
+                radius,
+                corners,
+                fade,
+                ..
+            } => {
+                *opacity > 0.0
+                    && share(*opacity, 1.0)
+                    && share(*radius, 0.5)
+                    && corners_fit(*corners)
+                    && fade_fits(*fade)
+            }
             Item::Outline { weight, radius, .. } => {
                 *weight > 0.0 && share(*weight, 0.05) && share(*radius, 0.5)
             }

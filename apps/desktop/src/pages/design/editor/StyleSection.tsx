@@ -1,18 +1,19 @@
 import type { Element_Serialize as Element, Stroke, Unit } from "@pixalbum/bindings";
 import { num } from "@pixalbum/renderer";
 import { lengthText } from "../../../lib/album";
-import { shapeOf } from "../../../lib/editor/mask";
+import { fadesAsShape, shapeOf } from "../../../lib/editor/mask";
 import { hasCorners } from "../../../lib/editor/style";
 import { changeSelected, previewSelected, savePreview } from "../../../store/style";
 import { BlendField } from "./BlendField";
 import { ColorField } from "./ColorField";
+import { CornersField } from "./CornersField";
+import { FadeField } from "./FadeField";
 import { FoilField } from "./FoilField";
 import { PanelCheck } from "./PanelCheck";
 import { PanelSection } from "./PanelSection";
 import { PanelSlider } from "./PanelSlider";
 
 /** Slider ranges in millimetres. */
-const MAX_RADIUS = 30;
 const MAX_LINE = 10;
 /** A line can be thin but not gone. */
 const MIN_LINE_SHAPE = 0.1;
@@ -56,7 +57,7 @@ function lineWord(lined: readonly Element[]): string {
 
 /**
  * How the selection looks: opacity, rounded corners (frames and rectangles), the border or
- * outline, the fill and finish of shapes and the blend mode. Shows the first element's values; changes go to every
+ * outline, the fill, fade and finish of shapes and the blend mode. Shows the first element's values; changes go to every
  * selected element they apply to.
  */
 export function StyleSection({
@@ -75,6 +76,7 @@ export function StyleSection({
   const cornered = chosen.filter((e) => hasCorners(e) && shapeOf(e) === "rect");
   const lined = chosen.filter((e) => e.kind !== "text");
   const filled = chosen.filter(fills);
+  const fading = chosen.filter(fadesAsShape);
   const word = lineWord(lined);
   const line = lined[0] ? lineOf(lined[0]) : null;
   const fill = filled[0]?.kind === "shape" ? filled[0].fill : null;
@@ -93,21 +95,7 @@ export function StyleSection({
         onPreview={(v) => previewSelected((e) => ({ ...e, opacity: v / 100 }))}
         onCommit={() => void savePreview("Changed the opacity")}
       />
-      {cornered[0] && (
-        <PanelSlider
-          label="Corners"
-          value={num((cornered[0] as { radiusMm: number | null }).radiusMm)}
-          min={0}
-          max={MAX_RADIUS}
-          step={0.5}
-          disabled={locked}
-          format={(v) => (v === 0 ? "Square" : length(v))}
-          onPreview={(v) => previewSelected((e) => (hasCorners(e) ? { ...e, radiusMm: v } : e))}
-          onCommit={(v) =>
-            void savePreview(v === 0 ? "Squared the corners" : "Rounded the corners")
-          }
-        />
-      )}
+      <CornersField chosen={cornered} locked={locked} unit={unit} />
       {lined[0] && (
         <>
           <PanelSlider
@@ -170,6 +158,7 @@ export function StyleSection({
           )}
         </>
       )}
+      {fading[0] && <FadeField chosen={fading} locked={locked} what="shape" />}
       <FoilField chosen={chosen} locked={locked} />
       <BlendField chosen={chosen} locked={locked} />
     </PanelSection>

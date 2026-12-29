@@ -23,8 +23,9 @@ function Frame({ frame: f, className }: { frame: CardFrame; className: string })
         ...at(f.box),
         ...(look && {
           opacity: look.opacity,
-          borderRadius: tall(look.radius),
+          borderRadius: look.radius,
           maskImage: look.mask,
+          maskComposite: "intersect",
           clipPath: look.clip,
           filter: look.mono ? "grayscale(1)" : undefined,
         }),
@@ -43,7 +44,7 @@ function Frame({ frame: f, className }: { frame: CardFrame; className: string })
       )}
       {look !== null && look.edge > 0 && (
         <div
-          style={{ borderWidth: tall(look.edge), borderRadius: tall(look.radius) }}
+          style={{ borderWidth: tall(look.edge), borderRadius: look.radius }}
           className="absolute inset-0 border-white border-solid"
         />
       )}
@@ -63,7 +64,9 @@ function Decor({ card, over }: { card: Card; over: number }) {
           ...at(d.box),
           opacity: d.opacity,
           backgroundColor: d.fill,
-          borderRadius: tall(d.radius),
+          borderRadius: d.radius,
+          maskImage: d.mask,
+          maskComposite: "intersect",
           ...(d.line && { border: `max(1px, ${tall(d.line.width)}) solid ${d.line.color}` }),
           ...(d.words && {
             color: d.words.color,

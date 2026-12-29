@@ -1,7 +1,7 @@
 import type { Element_Serialize as Element } from "@pixalbum/bindings";
 import { BLENDS, blendOf, withBlend } from "../../../lib/editor/mask";
 import { changeSelected } from "../../../store/style";
-import { CHIP } from "./MaskSection";
+import { CHIP } from "./FadeField";
 
 /** How the selection mixes with what is under it: Normal, Multiply, Screen and so on. */
 export function BlendField({ chosen, locked }: { chosen: readonly Element[]; locked: boolean }) {

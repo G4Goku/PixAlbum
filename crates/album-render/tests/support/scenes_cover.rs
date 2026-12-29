@@ -9,10 +9,10 @@ use album_doc::{
 use super::{Builder, photo, rect, stroke};
 
 pub(super) fn cover(b: &mut Builder) {
-    // 19 spreads of photo paper: 19 × 0.4 + 3 = 10.6 → a 10.5 mm spine.
+    // Set by hand, so that more scenes do not move the cover's golden.
     let spec = CoverSpec {
         paper: "photo".into(),
-        spine_mm: None,
+        spine_mm: Some(10.5),
         wrap_mm: 6.0,
         joint_mm: 4.0,
         overhang_mm: 2.0,

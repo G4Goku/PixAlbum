@@ -1,5 +1,5 @@
 use super::*;
-use crate::element::{Element, PhotoFrame, Rect};
+use crate::element::{Element, PhotoFrame, Rect, Shape, ShapeKind};
 
 fn frame() -> PhotoFrame {
     PhotoFrame::new(
@@ -95,4 +95,34 @@ fn a_brush_too_small_or_too_large_is_refused() {
 fn unknown_words_do_not_parse() {
     let bad = serde_json::json!({"kind": "photo", "id": 1, "rect": {"x": 0, "y": 0, "w": 1, "h": 1}, "blend": "dissolve"});
     assert!(serde_json::from_value::<Element>(bad).is_err());
+}
+
+#[test]
+fn corners_and_a_shapes_fade_stay_out_of_the_file_until_set() {
+    let rect = frame().rect;
+    let mut s = Shape::new(2, rect, ShapeKind::Rectangle);
+    let json = serde_json::to_value(Element::Shape(s.clone())).unwrap();
+    assert!(json.get("cornersMm").is_none() && json.get("fade").is_none());
+    s.corners_mm = Some([8.0, 0.0, 8.0, 0.0]);
+    s.fade = Some(Fade {
+        edge: FadeEdge::Sides,
+        size: 1.0,
+    });
+    let json = serde_json::to_value(Element::Shape(s.clone())).unwrap();
+    assert_eq!(json["cornersMm"], serde_json::json!([8.0, 0.0, 8.0, 0.0]));
+    assert_eq!(
+        json["fade"],
+        serde_json::json!({"edge": "sides", "size": 1.0})
+    );
+    let read: Element = serde_json::from_value(json).unwrap();
+    assert!(read.check().is_ok());
+    assert_eq!(read, Element::Shape(s.clone()));
+    let mut bad = s.clone();
+    bad.corners_mm = Some([1.0, -1.0, 1.0, 1.0]);
+    assert!(Element::Shape(bad).check().is_err());
+    s.fade = Some(Fade {
+        edge: FadeEdge::Ends,
+        size: 0.0,
+    });
+    assert!(Element::Shape(s).check().is_err());
 }

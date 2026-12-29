@@ -9,6 +9,7 @@ import type {
   Preset_Serialize as Preset,
 } from "@pixalbum/bindings";
 import { MM_PER_PT } from "@pixalbum/renderer";
+import { clipCss, fadeCss, radiusCss } from "./cardLook";
 import { cssStack } from "./editor/fonts";
 import { spreadGuides } from "./editor/guides";
 import { isPhotoFrame } from "./editor/photos";
@@ -80,12 +81,12 @@ export interface CardFrame {
 export interface FrameShown {
   opacity: number;
   mono: boolean;
-  /** The white edge and the corner radius, as percentages of the card's height. */
+  /** The white edge, as a percentage of the card's height. */
   edge: number;
-  radius: number;
-  /** CSS for the fade and the shape. */
-  mask?: string;
-  clip?: string;
+  /** CSS for the corners, the fade and the shape. */
+  radius: string | undefined;
+  mask: string | undefined;
+  clip: string | undefined;
 }
 
 /** A design's block, line box or words. */
@@ -95,7 +96,9 @@ export interface CardDecor {
   box: Percent;
   fill?: string;
   opacity: number;
-  radius: number;
+  /** CSS for the corners and the fade. */
+  radius?: string | undefined;
+  mask?: string | undefined;
   line?: { width: number; color: string };
   words?: { text: string; font: string; size: number; color: string; align: string; turn: number };
 }
@@ -119,23 +122,15 @@ export function cardColumns(preset: Preset): 1 | 2 {
   return trim.w / trim.h > 2 ? 1 : 2;
 }
 
-const FADE_TO = { left: "to right", right: "to left", top: "to bottom", bottom: "to top" };
-
 function shownOf(shown: LayoutItem["frames"][number]["shown"], height: number): FrameShown | null {
   if (!shown) return null;
-  const fade = shown.mask?.fade;
-  const size = (fade?.size ?? 0) * 100;
-  const shape = shown.mask?.shape ?? "rect";
   return {
     opacity: shown.opacity ?? 1,
     mono: shown.mono,
     edge: pct(shown.edgeMm, height),
-    radius: pct(shown.radiusMm, height),
-    ...(fade && fade.edge !== "edges"
-      ? { mask: `linear-gradient(${FADE_TO[fade.edge]}, transparent, black ${size}%)` }
-      : {}),
-    ...(shape === "circle" ? { clip: "circle(closest-side)" } : {}),
-    ...(shape === "oval" ? { clip: "ellipse(closest-side closest-side)" } : {}),
+    radius: radiusCss(shown.radiusMm, shown.cornersMm, height),
+    mask: fadeCss(shown.mask?.fade),
+    clip: clipCss(shown.mask?.shape),
   };
 }
 
@@ -144,7 +139,7 @@ function decorOf(
   box: Percent,
   height: number,
 ): CardDecor {
-  const base = { over, box, opacity: e.opacity ?? 1, radius: 0 };
+  const base = { over, box, opacity: e.opacity ?? 1 };
   if (e.kind === "text") {
     return {
       ...base,
@@ -162,7 +157,8 @@ function decorOf(
   const { fill, stroke } = e;
   return {
     ...base,
-    radius: pct(e.radiusMm, height),
+    radius: radiusCss(e.radiusMm, e.cornersMm, height),
+    mask: fadeCss(e.fade),
     ...(fill ? { fill } : {}),
     ...(stroke ? { line: { width: pct(stroke.widthMm, height), color: stroke.color } } : {}),
   };

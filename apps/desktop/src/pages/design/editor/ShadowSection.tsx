@@ -1,6 +1,7 @@
 import type { Element_Serialize as Element, Shadow, Unit } from "@pixalbum/bindings";
 import { num } from "@pixalbum/renderer";
 import { lengthText } from "../../../lib/album";
+import { softEdged } from "../../../lib/editor/mask";
 import { changeSelected, previewSelected, savePreview } from "../../../store/style";
 import { ColorField } from "./ColorField";
 import { PanelCheck } from "./PanelCheck";
@@ -34,6 +35,7 @@ export function ShadowSection({
   if (!first) return null;
   const locked = chosen.every((e) => e.locked);
   const shadow = chosen.find((e) => e.shadow)?.shadow ?? null;
+  const hidden = chosen.some((e) => e.kind === "shape" && e.shadow && softEdged(e));
   const length = (v: number) => lengthText(v, unit);
   const slider = (
     label: string,
@@ -94,6 +96,7 @@ export function ShadowSection({
             onPreview={(v) => previewSelected(withShadow({ opacity: v / 100 }))}
             onCommit={() => void savePreview("Changed the shadow strength")}
           />
+          {hidden && <p className="mt-2 text-dim text-xs">No shadow while the shape fades.</p>}
         </>
       )}
     </PanelSection>

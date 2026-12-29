@@ -1,5 +1,6 @@
 /**
- * A photo frame's mask (its shape and a fade into the page) and every element's blend mode.
+ * A photo frame's mask (its shape and a fade into the page), a shape's fade, and every element's
+ * blend mode.
  * Both renderers draw them the same way (`packages/renderer/src/mask.ts`, album-render `mask.rs`).
  */
 
@@ -19,6 +20,10 @@ export const SHAPES: { id: MaskShape; name: string }[] = [
   { id: "oval", name: "Oval" },
   { id: "circle", name: "Circle" },
   { id: "arch", name: "Arch" },
+  { id: "roundLeft", name: "Round left" },
+  { id: "roundRight", name: "Round right" },
+  { id: "lens", name: "Lens" },
+  { id: "wave", name: "Wave" },
 ];
 
 export const EDGES: { id: FadeEdge; name: string }[] = [
@@ -27,6 +32,8 @@ export const EDGES: { id: FadeEdge; name: string }[] = [
   { id: "top", name: "Top" },
   { id: "bottom", name: "Bottom" },
   { id: "edges", name: "Edges" },
+  { id: "sides", name: "Both sides" },
+  { id: "ends", name: "Top, bottom" },
 ];
 
 export const BLENDS: { id: Blend; name: string }[] = [
@@ -52,11 +59,15 @@ export const isFrame = (e: Element): e is Photo => e.kind === "photo";
 
 export const shapeOf = (e: Element): MaskShape => (isFrame(e) && e.mask?.shape) || "rect";
 
-export const fadeOf = (e: Element): Fade | null => (isFrame(e) && e.mask?.fade) || null;
+/** A shape that can fade: any but a line. */
+export const fadesAsShape = (e: Element) => e.kind === "shape" && e.shape !== "line";
+
+export const fadeOf = (e: Element): Fade | null =>
+  (isFrame(e) && e.mask?.fade) || (e.kind === "shape" && fadesAsShape(e) && e.fade) || null;
 
 export const brushOf = (e: Element): Brush | null => (isFrame(e) && e.mask?.brush) || null;
 
-/** A fade or a brush edge: the frame draws no border and casts no shadow. */
+/** A fade or a brush edge: it casts no shadow, and a frame draws no border. */
 export const softEdged = (e: Element): boolean => !!(fadeOf(e) || brushOf(e));
 
 export const blendOf = (e: Element): Blend => e.blend ?? "normal";
@@ -90,14 +101,24 @@ export const withMask =
     return next;
   };
 
+/** Sets the fade of a photo frame or a shape; null takes it off. */
+const withFade = (e: Element, fade: Fade | null): Element => {
+  if (e.kind !== "shape") return withMask({ fade })(e);
+  if (!fadesAsShape(e)) return e;
+  const next = { ...e };
+  if (fade) next.fade = { ...fade, size: clampFade(num(fade.size)) };
+  else delete next.fade;
+  return next;
+};
+
 /** A fade on `edge`, keeping the size of the fade there is. */
 export const withFadeEdge = (edge: FadeEdge | null) => (e: Element) =>
-  withMask({ fade: edge ? { edge, size: num(fadeOf(e)?.size, NEW_FADE) } : null })(e);
+  withFade(e, edge ? { edge, size: num(fadeOf(e)?.size, NEW_FADE) } : null);
 
-/** The fade's size, from 0.05 to 1, on frames that fade. */
+/** The fade's size, from 0.05 to 1, on frames and shapes that fade. */
 export const withFadeSize = (size: number) => (e: Element) => {
   const fade = fadeOf(e);
-  return fade ? withMask({ fade: { ...fade, size } })(e) : e;
+  return fade ? withFade(e, { ...fade, size }) : e;
 };
 
 /** Turns the brush edge on (keeping its size) or off. */

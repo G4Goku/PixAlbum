@@ -68,6 +68,8 @@ pub struct LayoutShown {
     /// The width of its white edge; 0 for none.
     pub edge_mm: f64,
     pub radius_mm: f64,
+    /// Each corner's own radius (top left, top right, bottom right, bottom left).
+    pub corners_mm: Option<[f64; 4]>,
     pub mask: Option<FrameMask>,
 }
 
@@ -92,6 +94,7 @@ impl LayoutSuggestions {
                             mono: s.mono,
                             edge_mm: s.edge_mm,
                             radius_mm: s.radius_mm,
+                            corners_mm: s.corners_mm,
                             mask: s.mask,
                         }),
                     })

@@ -1077,16 +1077,20 @@ export type ExportStarted = {
 };
 
 /**
- *  The frame's content fades to transparent toward `edge`. One side fades over `size` times
- *  the frame's width (left, right) or height (top, bottom); `Edges` fades all four sides over
- *  `size` times half the shorter side.
+ *  The content of a frame or shape fades to transparent toward `edge`. One side fades over
+ *  `size` times the width (left, right) or height (top, bottom); two opposite sides over `size`
+ *  times half of it each; `Edges` fades all four sides over `size` times half the shorter side.
  */
 export type Fade = {
 	edge: FadeEdge,
 	size: number | null,
 };
 
-export type FadeEdge = "left" | "right" | "top" | "bottom" | "edges";
+export type FadeEdge = "left" | "right" | "top" | "bottom" | "edges" | 
+/**  Left and right together. */
+"sides" | 
+/**  Top and bottom together. */
+"ends";
 
 export type FileFormat = { kind: "jpeg"; quality: number } | { kind: "tiff" } | { kind: "pdf" };
 
@@ -1278,6 +1282,8 @@ export type LayoutShown_Deserialize = {
 	/**  The width of its white edge; 0 for none. */
 	edgeMm: number | null,
 	radiusMm: number | null,
+	/**  Each corner's own radius (top left, top right, bottom right, bottom left). */
+	cornersMm?: [(number | null), (number | null), (number | null), (number | null)] | null,
 	mask?: FrameMask_Deserialize | null,
 };
 
@@ -1288,6 +1294,8 @@ export type LayoutShown_Serialize = {
 	/**  The width of its white edge; 0 for none. */
 	edgeMm: number | null,
 	radiusMm: number | null,
+	/**  Each corner's own radius (top left, top right, bottom right, bottom left). */
+	cornersMm: [(number | null), (number | null), (number | null), (number | null)] | null,
 	mask: FrameMask_Serialize | null,
 };
 
@@ -1438,7 +1446,15 @@ export type MaskShape =
 /**  The largest circle centred in the frame. */
 "circle" | 
 /**  A rectangle whose top is a half circle as wide as the frame (at most its height). */
-"arch";
+"arch" | 
+/**  A rectangle whose left side bulges out in one long curve. */
+"roundLeft" | 
+/**  The same on the right side. */
+"roundRight" | 
+/**  Both sides bulge out. */
+"lens" | 
+/**  The top edge falls from the left corner to the bottom right one in a wave. */
+"wave";
 
 /**  What Settings shows about the connection to Claude Code. */
 export type McpInfo = McpInfo_Serialize | McpInfo_Deserialize;
@@ -1557,6 +1573,11 @@ export type PhotoFrame_Deserialize = {
 	/**  Drawn inside the frame's edge. */
 	border?: Stroke | null,
 	radiusMm?: number | null,
+	/**
+	 *  A radius for each corner (top left, top right, bottom right, bottom left) in place of
+	 *  `radius_mm`: left out of the file when they are all the same.
+	 */
+	cornersMm?: [(number | null), (number | null), (number | null), (number | null)] | null,
 	opacity?: number | null,
 	shadow?: Shadow | null,
 	locked?: boolean,
@@ -1582,6 +1603,11 @@ export type PhotoFrame_Serialize = {
 	/**  Drawn inside the frame's edge. */
 	border: Stroke | null,
 	radiusMm: number | null,
+	/**
+	 *  A radius for each corner (top left, top right, bottom right, bottom left) in place of
+	 *  `radius_mm`: left out of the file when they are all the same.
+	 */
+	cornersMm?: [(number | null), (number | null), (number | null), (number | null)],
 	opacity: number | null,
 	shadow: Shadow | null,
 	locked: boolean,
@@ -1927,6 +1953,8 @@ export type Shape_Deserialize = {
 	stroke?: Stroke | null,
 	/**  Corner radius of rectangles. */
 	radiusMm?: number | null,
+	/**  A radius for each corner of a rectangle, as a photo frame's. */
+	cornersMm?: [(number | null), (number | null), (number | null), (number | null)] | null,
 	opacity?: number | null,
 	shadow?: Shadow | null,
 	locked?: boolean,
@@ -1938,6 +1966,11 @@ export type Shape_Deserialize = {
 	ornament?: string | null,
 	/**  A metal foil in place of the fill colour (a line's stroke colour). */
 	foil?: Foil | null,
+	/**
+	 *  Fades out toward an edge, and then casts no shadow; lines do not fade. Left out of the
+	 *  file when unset.
+	 */
+	fade?: Fade | null,
 };
 
 export type Shape_Serialize = {
@@ -1949,6 +1982,8 @@ export type Shape_Serialize = {
 	stroke: Stroke | null,
 	/**  Corner radius of rectangles. */
 	radiusMm: number | null,
+	/**  A radius for each corner of a rectangle, as a photo frame's. */
+	cornersMm?: [(number | null), (number | null), (number | null), (number | null)],
 	opacity: number | null,
 	shadow: Shadow | null,
 	locked: boolean,
@@ -1960,6 +1995,11 @@ export type Shape_Serialize = {
 	ornament?: string,
 	/**  A metal foil in place of the fill colour (a line's stroke colour). */
 	foil?: Foil,
+	/**
+	 *  Fades out toward an edge, and then casts no shadow; lines do not fade. Left out of the
+	 *  file when unset.
+	 */
+	fade?: Fade,
 };
 
 export type ShareView = {

@@ -3,7 +3,7 @@ import { type KeyboardEvent, useEffect, useState } from "react";
 import { mm } from "../../../lib/album";
 import { mmText, PAPERS, spineText } from "../../../lib/cover";
 import { removeCover, setCoverSpec } from "../../../store/cover";
-import { CHIP } from "./MaskSection";
+import { CHIP } from "./FadeField";
 import { PanelSection } from "./PanelSection";
 
 const FIELD =

@@ -29,7 +29,14 @@ fn brushed_with(
         Rect::from_wh(W, H),
         &Paint::new(Color4f::new(1.0, 0.0, 0.0, 1.0), None),
     );
-    brush_pass(canvas, &Brush { size }, shape, (W, H, radius), seed, skip);
+    brush_pass(
+        canvas,
+        &Brush { size },
+        shape,
+        (W, H, [radius; 4]),
+        seed,
+        skip,
+    );
     canvas.restore();
     let info = ImageInfo::new((pw, ph), ColorType::RGBA8888, AlphaType::Unpremul, None);
     let mut px = vec![0u8; (pw * ph * 4) as usize];
@@ -85,7 +92,7 @@ fn the_skipped_interior_is_inside_the_band_for_every_shape() {
     for shape in MaskShape::ALL {
         for size in [0.05, 0.3, 1.0] {
             let width = brush_width(&Brush { size }, W, H);
-            let Some(inner) = brush_interior(shape, W, H, 3.0, width) else {
+            let Some(inner) = brush_interior(shape, W, H, [3.0; 4], width) else {
                 continue;
             };
             let a = brushed_with(shape, size, 4, 3.0, false);

@@ -49,6 +49,16 @@ describe("masks and blends", () => {
     expect(softEdged(plain)).toBe(false);
   });
 
+  it("fades a shape too, but not a line", () => {
+    const rect = shape(2, r(0, 0, 9, 9), "rectangle");
+    const soft = withFadeSize(1)(withFadeEdge("sides")(rect));
+    expect(soft).toMatchObject({ fade: { edge: "sides", size: 1 } });
+    expect(softEdged(soft)).toBe(true);
+    expect("fade" in withFadeEdge(null)(soft)).toBe(false);
+    const line = shape(3, r(0, 0, 9, 0), "line");
+    expect(withFadeEdge("left")(line)).toBe(line);
+  });
+
   it("leaves shapes and text without a mask but gives any element a blend", () => {
     const rect = shape(2, r(0, 0, 9, 9), "rectangle");
     expect(withMask({ shape: "oval" })(rect)).toBe(rect);

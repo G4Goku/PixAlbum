@@ -28,7 +28,7 @@ export {
   lutImage,
   parseCube,
 } from "./looks";
-export { blendMode, RAMP, rampStops } from "./mask";
+export { BULGE, blendMode, RAMP, rampStops, WAVE } from "./mask";
 export {
   ORNAMENTS,
   type Ornament,

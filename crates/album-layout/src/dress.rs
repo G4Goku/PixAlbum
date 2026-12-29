@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use album_doc::{
-    Adjust, Background, Crop, Element, FrameMask, PhotoFrame, Preset, Rect, Shape, ShapeKind,
+    Adjust, Background, Crop, Element, Fade, FrameMask, PhotoFrame, Preset, Rect, Shape, ShapeKind,
     Stroke, TextBox,
 };
 
@@ -112,7 +112,7 @@ pub fn dress(ranked: &Ranked, group: &Group, page: &Background, with: &Setting) 
             if look.mono && !group.adjust.get(p).is_some_and(|a| is_mono(a.as_ref())) {
                 out.mono.push(k);
             }
-            if look.edge.is_some() || look.radius.is_some() {
+            if look.edge.is_some() || look.radius.is_some() || look.corners.is_some() {
                 out.edged.push(k);
             }
         }
@@ -131,11 +131,15 @@ pub fn dress(ranked: &Ranked, group: &Group, page: &Background, with: &Setting) 
                 tone,
                 opacity,
                 radius,
+                corners,
+                fade,
             } => {
                 let mut s = Shape::new(0, rect, ShapeKind::Rectangle);
                 s.fill = Some(palette.color(*tone).to_owned());
                 s.opacity = *opacity;
                 s.radius_mm = mm(radius * height);
+                s.corners_mm = corners.map(|c| c.map(|r| mm(r * height)));
+                s.fade = *fade;
                 Element::Shape(s)
             }
             Item::Outline {
@@ -187,6 +191,7 @@ fn wear(f: &mut PhotoFrame, look: &SlotLook, height: f64) {
         color: "#FFFFFF".into(),
     });
     f.radius_mm = mm(look.radius.unwrap_or(0.0) * height);
+    f.corners_mm = look.corners.map(|c| c.map(|r| mm(r * height)));
     let mask = FrameMask {
         shape: look.shape,
         fade: look.fade,
@@ -309,7 +314,8 @@ impl Under<'_> {
                     && let Some(fill) = &s.fill
                     && inside(s.rect)
                 {
-                    color = mix(color, rgb(fill), s.opacity);
+                    let (fx, fy) = ((x - s.rect.x) / s.rect.w, (y - s.rect.y) / s.rect.h);
+                    color = mix(color, rgb(fill), s.opacity * shown(s.fade, fx, fy));
                 }
             }
             let Some(f) = self.out.frames.get(k).filter(|_| k < over) else {
@@ -328,16 +334,20 @@ impl Under<'_> {
             if is_mono(f.adjust.as_ref()) {
                 c = [0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; 3];
             }
-            color = mix(color, c, f.opacity * shown(f, fx, fy));
+            color = mix(
+                color,
+                c,
+                f.opacity * shown(f.mask.and_then(|m| m.fade), fx, fy),
+            );
         }
         Some(color)
     }
 }
 
-/// How much of a faded photo shows at a point of its frame (0–1 across and down).
-fn shown(f: &PhotoFrame, x: f64, y: f64) -> f64 {
+/// How much of a photo or block with this fade shows at a point of it (0–1 across and down).
+fn shown(fade: Option<Fade>, x: f64, y: f64) -> f64 {
     use album_doc::FadeEdge::*;
-    let Some(fade) = f.mask.and_then(|m| m.fade) else {
+    let Some(fade) = fade else {
         return 1.0;
     };
     let from_edge = match fade.edge {
@@ -346,6 +356,8 @@ fn shown(f: &PhotoFrame, x: f64, y: f64) -> f64 {
         Top => y,
         Bottom => 1.0 - y,
         Edges => x.min(1.0 - x).min(y).min(1.0 - y) * 2.0,
+        Sides => x.min(1.0 - x) * 2.0,
+        Ends => y.min(1.0 - y) * 2.0,
     };
     (from_edge / fade.size).clamp(0.0, 1.0)
 }

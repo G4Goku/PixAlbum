@@ -55,6 +55,7 @@ pub struct FrameShown {
     /// The width of its white edge; 0 for none.
     pub edge_mm: f64,
     pub radius_mm: f64,
+    pub corners_mm: Option<[f64; 4]>,
     pub mask: Option<FrameMask>,
 }
 
@@ -65,6 +66,7 @@ impl FrameShown {
             mono: f.adjust.as_ref().is_some_and(|a| a.mono),
             edge_mm: f.border.as_ref().map_or(0.0, |b| b.width_mm),
             radius_mm: f.radius_mm,
+            corners_mm: f.corners_mm,
             mask: f.mask,
         };
         let plain = Self {
@@ -72,6 +74,7 @@ impl FrameShown {
             mono: false,
             edge_mm: 0.0,
             radius_mm: 0.0,
+            corners_mm: None,
             mask: None,
         };
         (shown != plain).then_some(shown)

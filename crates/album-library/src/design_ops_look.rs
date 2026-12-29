@@ -33,7 +33,8 @@ pub enum Spreads {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct FrameLook {
     pub border: Option<Option<Stroke>>,
-    pub radius_mm: Option<f64>,
+    /// Top left, top right, bottom right, bottom left.
+    pub corners_mm: Option<[f64; 4]>,
     pub shadow: Option<Option<Shadow>>,
     pub shape: Option<MaskShape>,
     pub fade: Option<Option<Fade>>,
@@ -47,8 +48,9 @@ impl FrameLook {
         if let Some(border) = &self.border {
             f.border.clone_from(border);
         }
-        if let Some(r) = self.radius_mm {
-            f.radius_mm = r;
+        if let Some(c) = self.corners_mm {
+            f.radius_mm = c[0];
+            f.corners_mm = c.iter().any(|r| *r != c[0]).then_some(c);
         }
         if let Some(shadow) = &self.shadow {
             f.shadow.clone_from(shadow);
@@ -181,7 +183,7 @@ pub(super) fn frames_op(words: &[&str]) -> Result<DesignOp> {
         match word.to_ascii_lowercase().as_str() {
             "plain" => {
                 look.border = Some(None);
-                look.radius_mm = Some(0.0);
+                look.corners_mm = Some([0.0; 4]);
                 look.shadow = Some(None);
                 look.shape = Some(MaskShape::Rect);
                 look.fade = Some(None);
@@ -230,7 +232,7 @@ pub(super) fn frames_op(words: &[&str]) -> Result<DesignOp> {
                 }
                 _ => {
                     return Err(bad(
-                        "A fade is fade left 40 (left, right, top, bottom or edges, then % of the frame) or fade none.",
+                        "A fade is fade left 40 (left, right, top, bottom, edges, sides or ends, then % of the frame) or fade none.",
                     ));
                 }
             },
@@ -253,10 +255,22 @@ pub(super) fn frames_op(words: &[&str]) -> Result<DesignOp> {
                 }
             },
             "radius" => {
-                let (r, after) = rest
-                    .split_first()
-                    .ok_or_else(|| bad("Give the corner radius in mm: radius 2."))?;
-                look.radius_mm = Some(in_range(r, "The radius", 0.0, 50.0)?);
+                let n = rest
+                    .iter()
+                    .take(4)
+                    .take_while(|w| w.parse::<f64>().is_ok())
+                    .count();
+                let (given, after) = rest.split_at(n);
+                let mm = |w: &&str| in_range(w, "The radius", 0.0, 50.0);
+                look.corners_mm = Some(match given {
+                    [r] => [mm(r)?; 4],
+                    [tl, tr, br, bl] => [mm(tl)?, mm(tr)?, mm(br)?, mm(bl)?],
+                    _ => {
+                        return Err(bad(
+                            "Give the corner radius in mm: radius 2, or radius 8 0 8 0 for each corner from the top left, clockwise.",
+                        ));
+                    }
+                });
                 rest = after;
             }
             "shadow" => {

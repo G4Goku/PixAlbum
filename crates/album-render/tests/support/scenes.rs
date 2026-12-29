@@ -8,6 +8,8 @@ mod scenes_adjust;
 mod scenes_brush;
 #[path = "scenes_cover.rs"]
 mod scenes_cover;
+#[path = "scenes_edges.rs"]
+mod scenes_edges;
 #[path = "scenes_mask.rs"]
 mod scenes_mask;
 #[path = "scenes_ornament.rs"]
@@ -19,7 +21,7 @@ use album_doc::{
 };
 
 /// Each spread's file-name part, in album order.
-pub const NAMES: [&str; 19] = [
+pub const NAMES: [&str; 20] = [
     "shapes",
     "gradient",
     "frames-crop",
@@ -39,6 +41,7 @@ pub const NAMES: [&str; 19] = [
     "masks-blends",
     "brush-edges",
     "ornaments",
+    "edges-corners",
 ];
 
 fn rect(x: f64, y: f64, w: f64, h: f64) -> Rect {
@@ -124,7 +127,7 @@ pub fn album() -> Album {
         preset,
         // Later scenes add their spread after the others are built, so earlier ids (and the
         // brush and foil seeds drawn from them) stay as their goldens were made.
-        spreads: NAMES.len() as u32 - 1,
+        spreads: NAMES.len() as u32 - 2,
     };
     let album = Album::new("parity01".into(), spec, 1_798_000_000_000.0).unwrap();
     let mut b = Builder { album };
@@ -311,6 +314,10 @@ pub fn album() -> Album {
     b.album.spreads.push(Spread::blank(id));
     scenes_ornament::ornaments(&mut b, 18);
     scenes_cover::cover(&mut b);
+    // After the cover, so that its ids stay as they are.
+    let id = b.album.take_id();
+    b.album.spreads.push(Spread::blank(id));
+    scenes_edges::edges_corners(&mut b, 19);
 
     b.album.check().unwrap();
     b.album

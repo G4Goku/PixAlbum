@@ -4,17 +4,22 @@
 // The edge eats into the frame over `width`: ragged along the edge, with bristle streaks
 // running parallel to it and small dry gaps near it. `seed` (the element id) moves the pattern.
 uniform float2 size;
-uniform float shape;   // 0 rect, 1 oval, 2 circle, 3 arch (album-doc MaskShape)
-uniform float radius;  // rect corners
+uniform float shape;   // 0 rect, 1 oval, 2 circle, 3 arch, 4 round left, 5 round right, 6 lens,
+                       // 7 wave (album-doc MaskShape)
 uniform float width;   // the band, > 0
 uniform float seed;
+uniform float4 radii;  // rect corners: top left, top right, bottom right, bottom left
+
+const float BULGE = 0.3;                    // mask.rs BULGE and WAVE
+const float2 WAVE = float2(0.6, 0.35);
 
 // Distance inside the frame's outline (negative outside), as mask.rs outline_path draws it.
 float inside(float2 p) {
     float2 hs = size * 0.5;
     float2 c = p - hs;
     if (shape < 0.5) {
-        float r = clamp(radius, 0.0, min(hs.x, hs.y));
+        float2 side = c.x < 0.0 ? radii.xw : radii.yz;
+        float r = c.y < 0.0 ? side.x : side.y;
         float2 q = abs(c) - (hs - r);
         return r - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
     }
@@ -23,6 +28,26 @@ float inside(float2 p) {
     }
     if (shape < 2.5) {
         return min(hs.x, hs.y) - length(c);
+    }
+    if (shape > 6.5) {
+        // The wave: the height of its curve at p.x, then roughly at right angles to it.
+        float t = clamp(p.x / size.x, 0.0, 1.0);
+        float u = 1.0 - t;
+        float y = 3.0 * t * u * (WAVE.x * u + WAVE.y * t) + t * t * t;
+        float slope = 3.0 * (WAVE.x * u * u + 2.0 * (WAVE.y - WAVE.x) * u * t
+            + (1.0 - WAVE.y) * t * t) * size.y / size.x;
+        float below = (p.y - y * size.y) / sqrt(1.0 + slope * slope);
+        return min(min(p.x, size.y - p.y), below);
+    }
+    if (shape > 3.5) {
+        // Bulging sides: parabolas BULGE deep at the corners.
+        float g = c.y / hs.y;
+        float slope = 4.0 * BULGE * size.x * g / size.y;
+        float bow = BULGE * size.x * g * g;
+        float k = 1.0 / sqrt(1.0 + slope * slope);
+        float left = shape == 5.0 ? p.x : (p.x - bow) * k;
+        float right = shape == 4.0 ? size.x - p.x : (size.x - p.x - bow) * k;
+        return min(min(left, right), min(p.y, size.y - p.y));
     }
     float r = min(hs.x, size.y);
     float box = min(min(p.x, size.x - p.x), min(p.y - r, size.y - p.y));
@@ -92,6 +117,8 @@ half4 main(float2 p) {
     } else if (shape < 2.5) {
         float r = min(hs.x, hs.y);
         v = curved(p, d, hs, float2(r), r, off);
+    } else if (shape > 3.5) {
+        v = straight(p, d, p.y, p.y + 47.0, off);
     } else {
         // The arch's sides meet its half circle with the same along, so no seam at the shoulder.
         float r = min(hs.x, size.y);

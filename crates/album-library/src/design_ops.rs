@@ -15,13 +15,13 @@ Edit ops, one a string, run in order; all or nothing, one undo step.
 sN = spread at position N when the op runs; pN = photo id.
 swap p12 p40 - they change places
 replace p12 p55 - p55 takes p12's frame
-add s3 p55 p56 - photos join spread 3, laid out again
-remove p12 - p12 leaves its spread, laid out again
-photos s3 p12 p40 p41 - spread 3 holds just these (from any spread), laid out again
-hero s3 p12 - laid out again, p12 in the largest frame
+add s3 p55 p56 - join spread 3, laid out again, as are the next three
+remove p12 - leaves its spread
+photos s3 p12 p40 p41 - spread 3 holds just these (from any spread)
+hero s3 p12 - p12 in the largest frame
 layout s3 next|prev|best|<layout id> - ids: view spreads=3 mode=layouts; plain after a design: without its look
 crop p12 1.6 0.4 0.3 - zoom 1-4, centre x y 0-1 (optional); crop p12 auto
-frames s3 border 0.5 #C9A227 radius 2 shadow soft|strong shape oval|circle|arch fade left|right|top|bottom|edges 40 brush 30 blend multiply|screen|overlay|soft-light|darken|lighten - or p12, s*; border/shadow/fade/brush none; plain
+frames s3 border 0.5 #C9A227 radius 2 shadow soft|strong shape oval|circle|arch|round-left|round-right|lens|wave fade left|right|top|bottom|edges|sides|ends 40 brush 30 blend multiply|screen|overlay|soft-light|darken|lighten - or p12, s*; border/shadow/fade/brush none; plain
 adjust p12 exposure=0.5 contrast=10 warmth=20 saturation=-10 bw look=golden-hour amount=70 - or s3, s*; color undoes bw; look=none; adjust p12 none. Looks: warm-film soft-matte golden-hour cool-fade rich-contrast sepia, or the project's (status)
 text s3 \"Our day\" - its first text box (a title if no photos); \"\" removes text
 text s3 2 \"With love\" font=\"Great Vibes\" size=36 color=#C9A227 align=center - 2nd box, with a look

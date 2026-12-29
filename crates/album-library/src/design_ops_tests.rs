@@ -221,7 +221,7 @@ fn reads_photos_hero_crop_and_frames() {
     assert_eq!(target, AdjustTarget::Spreads(Spreads::One(3)));
     let border = look.border.unwrap().unwrap();
     assert_eq!((border.width_mm, border.color.as_str()), (0.5, "#C9A227"));
-    assert_eq!(look.radius_mm, Some(2.0));
+    assert_eq!(look.corners_mm, Some([2.0; 4]));
     assert_eq!(look.shadow.unwrap().unwrap().opacity, 0.35);
     let DesignOp::Frames { target, look } = ok("frames s* plain") else {
         panic!("not frames");
@@ -231,7 +231,7 @@ fn reads_photos_hero_crop_and_frames() {
         look,
         FrameLook {
             border: Some(None),
-            radius_mm: Some(0.0),
+            corners_mm: Some([0.0; 4]),
             shadow: Some(None),
             shape: Some(MaskShape::Rect),
             fade: Some(None),
@@ -248,6 +248,15 @@ fn reads_photos_hero_crop_and_frames() {
         panic!("not frames");
     };
     assert_eq!(look.brush, Some(None));
+    let DesignOp::Frames { look, .. } =
+        ok("frames s2 radius 8 0 8 0.5 shape round-left fade ends 40")
+    else {
+        panic!("not frames");
+    };
+    assert_eq!(look.corners_mm, Some([8.0, 0.0, 8.0, 0.5]));
+    assert_eq!(look.shape, Some(MaskShape::RoundLeft));
+    assert_eq!(look.fade.unwrap().unwrap().edge, FadeEdge::Ends);
+    assert!(err("frames s2 radius 8 0").contains("clockwise"));
     assert!(err("frames p3 brush").contains("brush none"));
     assert!(err("frames p3 brush wide").contains("brush none"));
     assert!(err("frames p3 brush 120").contains("5 to 100"));

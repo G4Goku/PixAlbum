@@ -144,6 +144,7 @@ describe("a design's card", () => {
           mono: true,
           edgeMm: 2,
           radiusMm: 4,
+          cornersMm: null,
           mask: { shape: "circle", fade: { edge: "bottom", size: 0.4 } },
         },
       },
@@ -158,7 +159,7 @@ describe("a design's card", () => {
       opacity: 0.3,
       mono: true,
       edge: 1,
-      radius: 2,
+      radius: "2cqh",
       mask: "linear-gradient(to top, transparent, black 40%)",
       clip: "circle(closest-side)",
     });

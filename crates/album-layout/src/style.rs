@@ -172,6 +172,7 @@ mod tests {
                     crop: Crop::default(),
                     border: t.border.clone(),
                     radius_mm: t.radius_mm,
+                    corners_mm: None,
                     opacity: 1.0,
                     shadow: t.shadow.clone(),
                     locked: false,

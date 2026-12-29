@@ -2725,6 +2725,457 @@
           "foil": "gold"
         }
       ]
+    },
+    {
+      "id": 115,
+      "background": {
+        "kind": "texture",
+        "texture": "paper",
+        "color": "#F4ECDF",
+        "ink": "#B9A584",
+        "scale": 1.0
+      },
+      "elements": [
+        {
+          "kind": "photo",
+          "id": 116,
+          "rect": {
+            "x": 5.0,
+            "y": 5.0,
+            "w": 34.0,
+            "h": 22.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": {
+            "widthMm": 1.2,
+            "color": "#FFFFFF"
+          },
+          "radiusMm": 0.0,
+          "cornersMm": [12.0, 0.0, 20.0, 5.0],
+          "opacity": 1.0,
+          "shadow": {
+            "dxMm": 1.2,
+            "dyMm": 1.6,
+            "blurMm": 2.0,
+            "color": "#1E1408",
+            "opacity": 0.45
+          },
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "photo",
+          "id": 117,
+          "rect": {
+            "x": 43.0,
+            "y": 5.0,
+            "w": 16.0,
+            "h": 26.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 2,
+            "fp": "parity-photo-2"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": {
+            "widthMm": 0.8,
+            "color": "#F7F1EB"
+          },
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "mask": {
+            "shape": "roundLeft"
+          }
+        },
+        {
+          "kind": "photo",
+          "id": 118,
+          "rect": {
+            "x": 60.0,
+            "y": 5.0,
+            "w": 16.0,
+            "h": 26.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 2,
+            "fp": "parity-photo-2"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "mask": {
+            "shape": "roundRight"
+          }
+        },
+        {
+          "kind": "photo",
+          "id": 119,
+          "rect": {
+            "x": 5.0,
+            "y": 33.0,
+            "w": 22.0,
+            "h": 23.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": {
+            "dxMm": 1.2,
+            "dyMm": 1.6,
+            "blurMm": 2.0,
+            "color": "#1E1408",
+            "opacity": 0.45
+          },
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "mask": {
+            "shape": "lens"
+          }
+        },
+        {
+          "kind": "photo",
+          "id": 120,
+          "rect": {
+            "x": 31.0,
+            "y": 35.0,
+            "w": 45.0,
+            "h": 21.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 2,
+            "fp": "parity-photo-2"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": {
+            "widthMm": 0.6,
+            "color": "#FFFFFF"
+          },
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "mask": {
+            "shape": "wave"
+          }
+        },
+        {
+          "kind": "photo",
+          "id": 121,
+          "rect": {
+            "x": 84.0,
+            "y": 5.0,
+            "w": 44.0,
+            "h": 24.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "mask": {
+            "fade": {
+              "edge": "sides",
+              "size": 0.6
+            }
+          }
+        },
+        {
+          "kind": "shape",
+          "id": 122,
+          "rect": {
+            "x": 86.0,
+            "y": 12.0,
+            "w": 40.0,
+            "h": 10.0
+          },
+          "rotation": 0.0,
+          "shape": "rectangle",
+          "fill": "#1E1408",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 0.7,
+          "shadow": {
+            "dxMm": 1.2,
+            "dyMm": 1.6,
+            "blurMm": 3.0,
+            "color": "#1E1408",
+            "opacity": 0.45
+          },
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "fade": {
+            "edge": "sides",
+            "size": 1.0
+          }
+        },
+        {
+          "kind": "shape",
+          "id": 123,
+          "rect": {
+            "x": 132.0,
+            "y": 5.0,
+            "w": 22.0,
+            "h": 24.0
+          },
+          "rotation": 0.0,
+          "shape": "rectangle",
+          "fill": "#2F6F73",
+          "stroke": {
+            "widthMm": 1.0,
+            "color": "#1E1408"
+          },
+          "radiusMm": 0.0,
+          "cornersMm": [8.0, 8.0, 0.0, 0.0],
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "fade": {
+            "edge": "bottom",
+            "size": 0.8
+          }
+        },
+        {
+          "kind": "shape",
+          "id": 124,
+          "rect": {
+            "x": 84.0,
+            "y": 33.0,
+            "w": 14.0,
+            "h": 23.0
+          },
+          "rotation": 0.0,
+          "shape": "rectangle",
+          "fill": "#8C3B2E",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "cornersMm": [0.0, 11.5, 11.5, 0.0],
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null
+        },
+        {
+          "kind": "shape",
+          "id": 125,
+          "rect": {
+            "x": 100.0,
+            "y": 33.0,
+            "w": 16.0,
+            "h": 12.0
+          },
+          "rotation": 0.0,
+          "shape": "ellipse",
+          "fill": "#C9A227",
+          "stroke": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "fade": {
+            "edge": "edges",
+            "size": 0.7
+          }
+        },
+        {
+          "kind": "photo",
+          "id": 126,
+          "rect": {
+            "x": 100.0,
+            "y": 46.0,
+            "w": 16.0,
+            "h": 11.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 2,
+            "fp": "parity-photo-2"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "mask": {
+            "fade": {
+              "edge": "ends",
+              "size": 0.7
+            }
+          }
+        },
+        {
+          "kind": "photo",
+          "id": 127,
+          "rect": {
+            "x": 120.0,
+            "y": 33.0,
+            "w": 15.0,
+            "h": 23.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "cornersMm": [5.0, 0.0, 5.0, 0.0],
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "mask": {
+            "shape": "lens",
+            "brush": {
+              "size": 0.3
+            }
+          }
+        },
+        {
+          "kind": "photo",
+          "id": 128,
+          "rect": {
+            "x": 137.0,
+            "y": 33.0,
+            "w": 18.0,
+            "h": 11.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "cornersMm": [5.0, 0.0, 5.0, 0.0],
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "mask": {
+            "shape": "wave",
+            "brush": {
+              "size": 0.3
+            }
+          }
+        },
+        {
+          "kind": "photo",
+          "id": 129,
+          "rect": {
+            "x": 137.0,
+            "y": 46.0,
+            "w": 18.0,
+            "h": 10.0
+          },
+          "rotation": 0.0,
+          "photo": {
+            "id": 1,
+            "fp": "parity-photo-1"
+          },
+          "crop": {
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0
+          },
+          "border": null,
+          "radiusMm": 0.0,
+          "cornersMm": [5.0, 0.0, 5.0, 0.0],
+          "opacity": 1.0,
+          "shadow": null,
+          "locked": false,
+          "hidden": false,
+          "group": null,
+          "mask": {
+            "brush": {
+              "size": 0.3
+            }
+          }
+        }
+      ]
     }
   ],
   "cover": {
@@ -2851,6 +3302,7 @@
     },
     "spec": {
       "paper": "photo",
+      "spineMm": 10.5,
       "wrapMm": 6.0,
       "jointMm": 4.0,
       "overhangMm": 2.0,
@@ -2863,7 +3315,7 @@
       "h": 64.0
     }
   },
-  "nextId": 115,
+  "nextId": 130,
   "revision": 0,
   "createdMs": 1798000000000.0,
   "modifiedMs": 1798000000000.0

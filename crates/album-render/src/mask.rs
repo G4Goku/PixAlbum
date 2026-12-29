@@ -2,21 +2,61 @@
 //! rounded rectangle for none); a fade is an alpha ramp drawn over the frame's layer with
 //! `DstIn`. `packages/renderer/src/mask.ts` does the same with the same numbers.
 
-use album_doc::{Blend, Element, Fade, FadeEdge, FrameMask, MaskShape};
+use album_doc::{Blend, Element, Fade, FadeEdge, FrameMask, MaskShape, Shape, ShapeKind};
 use skia_safe::gradient::{
     Colors, Gradient, Interpolation, interpolation, shaders::linear_gradient,
 };
 use skia_safe::{
     BlendMode, Canvas, ClipOp, Color4f, Paint, Path, PathBuilder, Point, RRect, Rect, TileMode,
+    Vector,
 };
 
 /// A smoothstep ramp sampled at t = 0, ¼, ½, ¾, 1: the alphas of a fade from its edge inward.
 pub const RAMP: [f32; 5] = [0.0, 0.156_25, 0.5, 0.843_75, 1.0];
 
-/// A rounded rectangle of `w × h`, the radius limited to half the shorter side.
-pub fn rounded(left: f32, top: f32, w: f32, h: f32, radius: f32) -> RRect {
-    let r = radius.min(w / 2.0).min(h / 2.0).max(0.0);
-    RRect::new_rect_xy(Rect::from_xywh(left, top, w, h), r, r)
+/// How far a bulging side comes in at its corners, as a share of the width.
+pub const BULGE: f32 = 0.3;
+/// The heights of a wave's two control points, as shares of the frame's.
+pub const WAVE: [f32; 2] = [0.6, 0.35];
+
+/// The radius of each corner: top left, top right, bottom right, bottom left.
+pub type Radii = [f32; 4];
+
+/// An element's corner radii: its own for each corner, or the one for all.
+pub fn radii(radius_mm: f64, corners_mm: Option<[f64; 4]>) -> Radii {
+    corners_mm.map_or([radius_mm as f32; 4], |c| c.map(|r| r as f32))
+}
+
+/// `radii` made to fit `w × h`: one radius for all is limited to half the shorter side;
+/// different ones shrink together until no side is shorter than its two corners.
+pub fn fit_radii(radii: Radii, w: f32, h: f32) -> Radii {
+    let [tl, tr, br, bl] = radii.map(|r| r.max(0.0));
+    if tl == tr && tr == br && br == bl {
+        return [tl.min(w / 2.0).min(h / 2.0).max(0.0); 4];
+    }
+    let side = |length: f32, a: f32, b: f32| {
+        if a + b > length {
+            length / (a + b)
+        } else {
+            1.0
+        }
+    };
+    let k = side(w, tl, tr)
+        .min(side(w, bl, br))
+        .min(side(h, tl, bl))
+        .min(side(h, tr, br))
+        .max(0.0);
+    [tl * k, tr * k, br * k, bl * k]
+}
+
+/// A rounded rectangle of `w × h`.
+pub fn rounded(left: f32, top: f32, w: f32, h: f32, radii: Radii) -> RRect {
+    let rect = Rect::from_xywh(left, top, w, h);
+    let r = fit_radii(radii, w, h);
+    if r[1..].iter().all(|v| *v == r[0]) {
+        return RRect::new_rect_xy(rect, r[0], r[0]);
+    }
+    RRect::new_rect_radii(rect, &r.map(|r| Vector::new(r, r)))
 }
 
 fn shape_of(mask: Option<&FrameMask>) -> MaskShape {
@@ -24,10 +64,10 @@ fn shape_of(mask: Option<&FrameMask>) -> MaskShape {
 }
 
 /// The outline of a frame cut to `shape` in the box at (`left`, `top`), `w × h`. Only
-/// rectangles take the corner radius.
-pub fn outline_path(shape: MaskShape, left: f32, top: f32, w: f32, h: f32, radius: f32) -> Path {
+/// rectangles take the corner radii.
+pub fn outline_path(shape: MaskShape, left: f32, top: f32, w: f32, h: f32, radii: Radii) -> Path {
     match shape {
-        MaskShape::Rect => Path::rrect(rounded(left, top, w, h, radius), None),
+        MaskShape::Rect => Path::rrect(rounded(left, top, w, h, radii), None),
         MaskShape::Oval => Path::oval(Rect::from_xywh(left, top, w, h), None),
         MaskShape::Circle => {
             let d = w.min(h);
@@ -45,18 +85,53 @@ pub fn outline_path(shape: MaskShape, left: f32, top: f32, w: f32, h: f32, radiu
                 .close();
             b.detach()
         }
+        MaskShape::RoundLeft | MaskShape::RoundRight | MaskShape::Lens => {
+            // Each bulging side is a parabola that touches the box halfway down.
+            let deep = BULGE * w;
+            let l = if shape == MaskShape::RoundRight {
+                0.0
+            } else {
+                deep
+            };
+            let r = if shape == MaskShape::RoundLeft {
+                0.0
+            } else {
+                deep
+            };
+            let (right, bottom, middle) = (left + w, top + h, top + h / 2.0);
+            let mut b = PathBuilder::new();
+            b.move_to((left + l, top))
+                .line_to((right - r, top))
+                .quad_to((right + r, middle), (right - r, bottom))
+                .line_to((left + l, bottom))
+                .quad_to((left - l, middle), (left + l, top))
+                .close();
+            b.detach()
+        }
+        MaskShape::Wave => {
+            let mut b = PathBuilder::new();
+            b.move_to((left, top))
+                .cubic_to(
+                    (left + w / 3.0, top + WAVE[0] * h),
+                    (left + 2.0 * w / 3.0, top + WAVE[1] * h),
+                    (left + w, top + h),
+                )
+                .line_to((left, top + h))
+                .close();
+            b.detach()
+        }
     }
 }
 
 /// Clips to the frame's outline. Rectangles keep the rounded-rect clip they always had.
-pub fn clip_outline(canvas: &Canvas, mask: Option<&FrameMask>, w: f32, h: f32, radius: f32) {
+pub fn clip_outline(canvas: &Canvas, mask: Option<&FrameMask>, w: f32, h: f32, radii: Radii) {
     match shape_of(mask) {
         MaskShape::Rect => {
-            canvas.clip_rrect(rounded(0.0, 0.0, w, h, radius), ClipOp::Intersect, true);
+            canvas.clip_rrect(rounded(0.0, 0.0, w, h, radii), ClipOp::Intersect, true);
         }
         shape => {
             canvas.clip_path(
-                &outline_path(shape, 0.0, 0.0, w, h, radius),
+                &outline_path(shape, 0.0, 0.0, w, h, radii),
                 ClipOp::Intersect,
                 true,
             );
@@ -69,22 +144,34 @@ pub fn draw_outline(
     canvas: &Canvas,
     mask: Option<&FrameMask>,
     (left, top, w, h): (f32, f32, f32, f32),
-    radius: f32,
+    radii: Radii,
     paint: &Paint,
 ) {
     match shape_of(mask) {
         MaskShape::Rect => {
-            canvas.draw_rrect(rounded(left, top, w, h, radius), paint);
+            canvas.draw_rrect(rounded(left, top, w, h, radii), paint);
         }
         shape => {
-            canvas.draw_path(&outline_path(shape, left, top, w, h, radius), paint);
+            canvas.draw_path(&outline_path(shape, left, top, w, h, radii), paint);
         }
     }
 }
 
-/// Whether the element is a frame with a fade or a brush edge (no border, no shadow).
+/// Whether the element is a frame with a fade or a brush edge (no border, no shadow), or a
+/// shape that fades (no shadow).
 pub fn soft_edged(element: &Element) -> bool {
-    matches!(element, Element::Photo(f) if f.mask.is_some_and(|m| m.is_soft()))
+    match element {
+        Element::Photo(f) => f.mask.is_some_and(|m| m.is_soft()),
+        Element::Shape(s) => shape_fade(s).is_some(),
+        Element::Text(_) => false,
+    }
+}
+
+/// The fade a shape draws with: lines have none.
+pub fn shape_fade(s: &Shape) -> Option<&Fade> {
+    s.fade
+        .as_ref()
+        .filter(|_| s.shape != ShapeKind::Line && s.rect.w > 0.0 && s.rect.h > 0.0)
 }
 
 /// The stops of a ramp `a` long (0–1 of the gradient) at the start, and, when `both`, the same
@@ -136,6 +223,8 @@ pub fn draw_fade(canvas: &Canvas, fade: &Fade, w: f32, h: f32) {
             ramp(p(0.0, 0.0), p(w, 0.0), length / w, true);
             ramp(p(0.0, 0.0), p(0.0, h), length / h, true);
         }
+        FadeEdge::Sides => ramp(p(0.0, 0.0), p(w, 0.0), size / 2.0, true),
+        FadeEdge::Ends => ramp(p(0.0, 0.0), p(0.0, h), size / 2.0, true),
     }
 }
 

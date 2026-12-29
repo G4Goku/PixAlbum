@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::adjust::Adjust;
-use crate::mask::{Blend, FrameMask};
+use crate::mask::{Blend, Fade, FrameMask};
 use crate::ornament::Foil;
 
 pub(crate) use crate::check::{check_color, within};
@@ -49,6 +49,10 @@ pub struct PhotoFrame {
     pub border: Option<Stroke>,
     #[serde(default)]
     pub radius_mm: f64,
+    /// A radius for each corner (top left, top right, bottom right, bottom left) in place of
+    /// `radius_mm`: left out of the file when they are all the same.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corners_mm: Option<[f64; 4]>,
     #[serde(default = "opaque")]
     pub opacity: f64,
     #[serde(default)]
@@ -184,6 +188,9 @@ pub struct Shape {
     /// Corner radius of rectangles.
     #[serde(default)]
     pub radius_mm: f64,
+    /// A radius for each corner of a rectangle, as a photo frame's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corners_mm: Option<[f64; 4]>,
     #[serde(default = "opaque")]
     pub opacity: f64,
     #[serde(default)]
@@ -203,6 +210,10 @@ pub struct Shape {
     /// A metal foil in place of the fill colour (a line's stroke colour).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub foil: Option<Foil>,
+    /// Fades out toward an edge, and then casts no shadow; lines do not fade. Left out of the
+    /// file when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fade: Option<Fade>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -239,6 +250,7 @@ impl PhotoFrame {
             crop: Crop::default(),
             border: None,
             radius_mm: 0.0,
+            corners_mm: None,
             opacity: 1.0,
             shadow: None,
             locked: false,
@@ -294,6 +306,7 @@ impl Shape {
             fill: None,
             stroke: None,
             radius_mm: 0.0,
+            corners_mm: None,
             opacity: 1.0,
             shadow: None,
             locked: false,
@@ -302,6 +315,7 @@ impl Shape {
             blend: Blend::Normal,
             ornament: None,
             foil: None,
+            fade: None,
         }
     }
 
