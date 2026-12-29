@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 
 use crate::fake::FakeHost;
-use crate::host::{Finding, Host};
+use crate::host::{ClientNotes, Finding, Host, Note, PageMark};
 use crate::server::router;
 
 const TOKEN: &str = "0123456789abcdef0123456789abcdef";
@@ -215,6 +215,34 @@ async fn the_scripted_brief_fits_in_15_calls_and_12k_tokens() {
     assert!(s.tokens <= 12_000, "{report}");
 }
 
+/// A client's answers to proof 2 of a 30-spread album.
+fn client_answers() -> ClientNotes {
+    let marks = [
+        PageMark::Approved,
+        PageMark::Approved,
+        PageMark::Changes,
+        PageMark::Approved,
+        PageMark::Changed,
+        PageMark::Waiting,
+    ];
+    ClientNotes {
+        proof: 2,
+        pages: (0..=30)
+            .map(|n| (n, marks[n as usize % marks.len()]))
+            .collect(),
+        album: Some((1, true)),
+        notes: (0..5)
+            .map(|i| Note {
+                spread: 3 + i * 6,
+                photo: Some(40 + i),
+                text: "Could this photo be a little brighter, and the frame beside it smaller?"
+                    .into(),
+                changed: i % 2 == 0,
+            })
+            .collect(),
+    }
+}
+
 /// Each reply's ceiling, as the table in `docs/architecture/mcp-design.md` lists it.
 #[tokio::test]
 async fn every_reply_stays_within_its_budget() {
@@ -316,6 +344,10 @@ async fn every_reply_stays_within_its_budget() {
         let (_, size) = s.call(name, args).await;
         sizes.push((what, size, most));
     }
+    // With the client's answers to a second proof: a mix of marks and five open comments.
+    *s.host.client.lock().unwrap() = client_answers();
+    let (_, size) = s.call("view", json!({})).await;
+    sizes.push(("view outline + client answers", size, 650));
     let table: Vec<String> = sizes
         .iter()
         .map(|(what, size, most)| format!("{size:>6} / {most:<6} {what}"))

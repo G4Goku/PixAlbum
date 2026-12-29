@@ -21,6 +21,11 @@ export function proofUrl(token: number, userAgent = navigator.userAgent) {
   return `${pxaBase(userAgent)}/proof/${token}`;
 }
 
+/** URL of one side of a spread's then-and-now (`commands.proofCompare`'s tokens). */
+export function compareUrl(token: number, userAgent = navigator.userAgent) {
+  return `${pxaBase(userAgent)}/compare/${token}`;
+}
+
 function pxaBase(userAgent: string): string {
   return /Windows/i.test(userAgent) ? "http://pxa.localhost" : "pxa://localhost";
 }

@@ -2,17 +2,31 @@ import type {
   ClientFileView,
   CommentView_Serialize as CommentView,
   Element_Serialize as Element,
+  PageStatusView,
+  SpreadState,
 } from "@pixalbum/bindings";
 import { describe, expect, it } from "vitest";
 import {
   fileLine,
   frameUnder,
   nextSpread,
+  notApprovedLine,
   numbered,
   onSpread,
   openCounts,
   pinPoint,
+  ranges,
+  stateLine,
+  stripMark,
 } from "./comments";
+
+const page = (spread: number, state: SpreadState, proofed = 1, round = 1): PageStatusView => ({
+  spread,
+  state,
+  round,
+  client: "Asha",
+  proofed,
+});
 
 const comment = (key: string, spread: number, at: string, extra: Partial<CommentView> = {}) =>
   ({
@@ -101,6 +115,51 @@ describe("client comments", () => {
     expect(fileLine(file, "en-GB")).toBe("Asha on proof 2, saved 29 Dec: 5 comments, 1 open");
     expect(fileLine({ ...file, comments: 0, savedAt: "?" }, "en-GB")).toBe(
       "Asha on proof 2: 0 comments",
+    );
+  });
+});
+
+describe("client answers", () => {
+  it("says where the client stands on a spread", () => {
+    expect(stateLine(page(1, "approved"))).toBe("Asha approved this spread on proof 1.");
+    expect(stateLine(page(1, "changes"))).toBe("Asha asked for changes on proof 1.");
+    expect(stateLine(page(1, "approved"), true)).toBe("Asha approved the cover on proof 1.");
+    expect(stateLine(page(1, "changed", 2))).toBe("Changed since proof 2.");
+    expect(stateLine(page(1, "waiting", 2, 0))).toBe("Waiting for the client's answer to proof 2.");
+    expect(stateLine(page(1, "new", 0, 0))).toBe("Not in a proof yet.");
+    expect(stateLine(undefined)).toBe("Not in a proof yet.");
+  });
+
+  it("marks approved, asked and changed spreads on the strip only", () => {
+    expect(stripMark("approved")?.kind).toBe("approved");
+    expect(stripMark("changes")?.kind).toBe("changes");
+    expect(stripMark("changed")?.kind).toBe("changed");
+    expect(stripMark("waiting")).toBeNull();
+    expect(stripMark("new")).toBeNull();
+    expect(stripMark(undefined)).toBeNull();
+  });
+
+  it("joins runs of numbers", () => {
+    expect(ranges([8, 3, 5, 4])).toBe("3–5, 8");
+    expect(ranges([2])).toBe("2");
+    expect(ranges([])).toBe("");
+  });
+
+  it("lists the pages not approved, by reason", () => {
+    const number = (id: number) => (id === 100 ? 0 : id);
+    expect(notApprovedLine([page(1, "new", 0, 0)], number)).toBe("");
+    expect(notApprovedLine([page(1, "approved"), page(2, "approved")], number)).toBe("");
+    const pages = [
+      page(100, "changed"),
+      page(1, "approved"),
+      page(3, "changes"),
+      page(4, "changed"),
+      page(6, "waiting", 1, 0),
+      page(7, "waiting", 1, 0),
+      page(9, "new", 0, 0),
+    ];
+    expect(notApprovedLine(pages, number)).toBe(
+      "Not approved by the client: spread 3 (needs changes); the cover and spread 4 (changed since the proof); spreads 6–7 (no answer yet); spread 9 (not in a proof yet).",
     );
   });
 });

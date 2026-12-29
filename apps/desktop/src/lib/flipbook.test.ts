@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  changesLine,
   clampPin,
   commentsFile,
   emptyState,
   type FlipbookData,
+  type FlipbookPage,
   fileName,
   pageKey,
   pinFromPoint,
   readSaved,
+  sinceLabel,
   tally,
 } from "../../../../assets/proof/flipbook.js";
 
@@ -98,5 +101,22 @@ describe("flipbook", () => {
     expect(fileName("Asha & Rahul", 2)).toBe("Asha & Rahul comments 2.json");
     expect(fileName('A/B: "C"?. ', 1)).toBe("A_B_ _C__ comments 1.json");
     expect(fileName("  ", 3)).toBe("Album comments 3.json");
+  });
+
+  it("marks what changed since the previous proof", () => {
+    const [cover, first, second] = data.pages as [FlipbookPage, FlipbookPage, FlipbookPage];
+    const changed: FlipbookPage = { ...first, since: "changed" };
+    const added: FlipbookPage = { ...second, since: "new" };
+    expect(changesLine(data)).toBe("");
+    // No earlier proof: nothing to mark.
+    expect(sinceLabel(data, changed)).toBe("");
+    const next: FlipbookData = { ...data, previous: 1, pages: [cover, changed, added] };
+    expect(sinceLabel(next, cover)).toBe("");
+    expect(sinceLabel(next, changed)).toBe("Changed since proof 1");
+    expect(sinceLabel(next, added)).toBe("New since proof 1");
+    expect(changesLine(next)).toBe(" 1 page changed and 1 is new since proof 1.");
+    expect(changesLine({ ...next, pages: [changed, changed] })).toBe(
+      " 2 pages changed since proof 1.",
+    );
   });
 });

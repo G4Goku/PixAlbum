@@ -107,6 +107,23 @@ export function tally(data, state) {
   return out;
 }
 
+/** "Changed since proof 1", "New since proof 1", or "" when the page is as it was. */
+export function sinceLabel(data, page) {
+  if (!data.previous || !page.since) return "";
+  return `${page.since === "new" ? "New" : "Changed"} since proof ${data.previous}`;
+}
+
+/** " 2 spreads changed and 1 is new since proof 1." for the header, or "". */
+export function changesLine(data) {
+  const changed = data.pages.filter((p) => p.since === "changed").length;
+  const added = data.pages.filter((p) => p.since === "new").length;
+  if (!data.previous || changed + added === 0) return "";
+  const parts = [];
+  if (changed) parts.push(`${changed} ${changed === 1 ? "page" : "pages"} changed`);
+  if (added) parts.push(`${added} ${added === 1 ? "is" : "are"} new`);
+  return ` ${parts.join(" and ")} since proof ${data.previous}.`;
+}
+
 export function newId() {
   return `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 }
@@ -152,7 +169,7 @@ function start() {
     year: "numeric",
   });
   $("round").textContent =
-    `Proof ${data.round}, ${made}. Comment on any spread, then save your comments and send the file to ${studio}.`;
+    `Proof ${data.round}, ${made}.${changesLine(data)} Comment on any spread, then save your comments and send the file to ${studio}.`;
   $("client").value = state.client;
 
   const strip = $("strip");
@@ -160,7 +177,8 @@ function start() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "thumb";
-    b.title = page.label;
+    b.title = [page.label, sinceLabel(data, page)].filter(Boolean).join(": ");
+    if (sinceLabel(data, page)) b.classList.add("since");
     const img = document.createElement("img");
     img.src = page.file;
     img.alt = page.label;
@@ -189,6 +207,8 @@ function start() {
     img.height = page.height;
     img.alt = page.label;
     $("pageLabel").textContent = page.label;
+    $("pageSince").textContent = sinceLabel(data, page);
+    $("pageSince").hidden = !sinceLabel(data, page);
     $("pageCount").textContent = `${current + 1} of ${data.pages.length}`;
     $("prev").disabled = current === 0;
     $("next").disabled = current === data.pages.length - 1;

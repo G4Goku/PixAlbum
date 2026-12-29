@@ -1,18 +1,23 @@
 //! The client's comments on a proof (Step 11.2): importing a comments file into the album's
 //! proof book, listing the comments with the spread they are on now, the photo under each pin
-//! and whether the spread changed since the proof, and marking them done.
+//! and whether the spread changed since the proof, and marking them done. Each answer comes
+//! with where the client stands on every page (`client_status`).
 
 use std::path::Path;
 
 use album_core::{Error, IpcError};
 use album_doc::{Album, Element};
-use album_mcp::Note;
 use album_proof::feedback::{MAX_FILE, import, set_done};
-use album_proof::{Imported, ProofBook, ProofError, Verdict, load_book, save_book, spread_hash};
+use album_proof::{
+    Imported, ProofBook, ProofError, Verdict, load_book, save_book, spread_hash, status,
+};
 use serde::Serialize;
 use specta::Type;
 use tauri::State;
 
+use crate::commands::client_status::{
+    AlbumApprovalView, PageStatusView, approval_view, page_views,
+};
 use crate::commands::export::{album_now, project_of};
 use crate::state::AppState;
 
@@ -21,6 +26,10 @@ use crate::state::AppState;
 pub struct CommentsView {
     pub files: Vec<ClientFileView>,
     pub comments: Vec<CommentView>,
+    /// Where the client stands on each page, the cover first.
+    pub pages: Vec<PageStatusView>,
+    /// The client's approval of the album, when that is their latest word on it.
+    pub album: Option<AlbumApprovalView>,
 }
 
 #[derive(Debug, Clone, Serialize, Type)]
@@ -145,37 +154,6 @@ pub(crate) fn import_file(state: &AppState, album: &str, path: &Path) -> Result<
     Ok(got)
 }
 
-/// The open comments for Claude's `view`: spreads numbered from 1, the cover as 0; comments on
-/// spreads no longer in the album are left out.
-pub(crate) fn notes(state: &AppState, album: &str) -> Result<Vec<Note>, Error> {
-    let (root, _) = project_of(state)?;
-    let album = album_now(state, album)?;
-    let number = |id: u32| {
-        if album.is_cover(id) {
-            Some(0)
-        } else {
-            album
-                .spreads
-                .iter()
-                .position(|s| s.id == id)
-                .map(|i| i as u32 + 1)
-        }
-    };
-    let comments = views(&album, &load_book(&root, &album.id)).comments;
-    Ok(comments
-        .into_iter()
-        .filter(|c| !c.done && c.spread != 0)
-        .filter_map(|c| {
-            Some(Note {
-                spread: number(c.spread)?,
-                photo: c.photo,
-                text: c.text,
-                changed: c.changed,
-            })
-        })
-        .collect())
-}
-
 /// Every imported comment, as the album stands now.
 pub(crate) fn views(album: &Album, book: &ProofBook) -> CommentsView {
     let cover = album.cover.as_ref().map(|c| c.spread.id);
@@ -225,7 +203,13 @@ pub(crate) fn views(album: &Album, book: &ProofBook) -> CommentsView {
             album_approved: file.album_verdict == Some(Verdict::Approved),
         });
     }
-    CommentsView { files, comments }
+    let now = status(book, album);
+    CommentsView {
+        files,
+        comments,
+        pages: page_views(album, &now),
+        album: approval_view(&now),
+    }
 }
 
 /// The topmost photo under a pin on spread `id` (the cover's included): the pin is a fraction

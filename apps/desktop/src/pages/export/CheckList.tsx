@@ -1,9 +1,12 @@
 import type { Album_Serialize as Album, Issue_Serialize as Issue } from "@pixalbum/bindings";
+import { notApprovedLine } from "../../lib/comments";
 import { groupIssues, issueWhat, issueWhere } from "../../lib/exportSettings";
+
 import { useEditor } from "../../store/editor";
 import { useElements } from "../../store/elements";
 import { useExport } from "../../store/exportPage";
 import { useUi } from "../../store/ui";
+import { useClientAnswers } from "./useClientAnswers";
 
 /**
  * Opens the editor on the issue's spread (or the cover) with its element selected; the album
@@ -19,6 +22,19 @@ function showIssue(album: Album, issue: Issue) {
   if (!spread) return;
   useEditor.getState().openSpread(spread.id);
   if (issue.element !== null) useElements.getState().select([issue.element]);
+}
+
+/** The pages the client has not approved as they are now; it does not stop the export. */
+function ClientNote({ album }: { album: Album }) {
+  const { got } = useClientAnswers(album.id);
+  const cover = album.cover?.spread.id;
+  const line = got
+    ? notApprovedLine(got.pages, (id) =>
+        id === cover ? 0 : album.spreads.findIndex((s) => s.id === id) + 1,
+      )
+    : "";
+  if (!line) return null;
+  return <p className="mt-1 text-mist text-xs">{line}</p>;
 }
 
 /** What the check found: errors stop the export, warnings are for the designer to judge. */
@@ -52,6 +68,7 @@ export function CheckList({ album }: { album: Album }) {
           {checking ? "Checking…" : "Check again"}
         </button>
       </div>
+      <ClientNote album={album} />
       {issues.length > 0 && (
         <p className="mt-1 text-dim text-xs">Click one to open it in the editor.</p>
       )}

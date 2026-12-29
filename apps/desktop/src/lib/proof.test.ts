@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BUILTIN_NOTE, gamutText, MAX_PROOF_WIDTH, MIN_PROOF_WIDTH, proofWidth } from "./proof";
-import { proofUrl } from "./pxa";
+import { compareUrl, proofUrl } from "./pxa";
 
 describe("soft-proof", () => {
   it("asks for widths in steps, within what the app draws", () => {
@@ -21,5 +21,6 @@ describe("soft-proof", () => {
   it("loads the proof from the app", () => {
     expect(proofUrl(7, "Windows")).toBe("http://pxa.localhost/proof/7");
     expect(proofUrl(7, "Macintosh")).toBe("pxa://localhost/proof/7");
+    expect(compareUrl(8, "Windows NT 10.0")).toBe("http://pxa.localhost/compare/8");
   });
 });

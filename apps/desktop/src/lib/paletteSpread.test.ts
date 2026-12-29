@@ -15,6 +15,7 @@ const state = (over: Partial<SpreadState> = {}): SpreadState => ({
   canSaveLayout: false,
   projectLooks: [],
   proof: { on: false, marks: true, paper: false },
+  canCompare: false,
   ...over,
 });
 
@@ -46,6 +47,7 @@ function actions(): SpreadActions {
     proof: fn(),
     proofMarks: vi.fn(),
     proofPaper: vi.fn(),
+    compare: fn(),
   };
 }
 
@@ -117,6 +119,15 @@ describe("spread palette commands", () => {
     expect(a.proofMarks).toHaveBeenCalledWith(false);
     cmds.find((c) => c.label === "Simulate the paper's white")?.run();
     expect(a.proofPaper).toHaveBeenCalledWith(true);
+  });
+
+  it("compares with the proof only once the spread was proofed", () => {
+    expect(labels(state())).not.toContain("Compare spread with the proof");
+    const a = actions();
+    buildSpreadCommands(state({ canCompare: true }), a)
+      .find((c) => c.label === "Compare spread with the proof")
+      ?.run();
+    expect(a.compare).toHaveBeenCalled();
   });
 
   it("resets photo adjustments only when a selected photo has some", () => {

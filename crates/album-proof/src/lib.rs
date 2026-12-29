@@ -5,10 +5,12 @@ pub mod feedback;
 pub mod flipbook;
 pub mod package;
 pub mod round;
+pub mod status;
 
 pub use feedback::{ClientFile, Comment, Imported, PageNotes, Verdict};
 pub use package::{Made, ProofJob, ProofProgress, make, page_count};
 pub use round::{ProofBook, ProofPage, ProofRound, load_book, proof_id, save_book, spread_hash};
+pub use status::{AlbumApproval, AlbumStatus, PageState, PageStatus, status};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ProofError {

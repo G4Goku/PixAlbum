@@ -1,35 +1,20 @@
-import { type ClientFileView, commands } from "@pixalbum/bindings";
-import { useEffect, useState } from "react";
-import { errorMessage, inApp } from "../../lib/app";
 import { fileLine } from "../../lib/comments";
 import { useComments } from "../../store/comments";
+import { useClientAnswers } from "./useClientAnswers";
 
 /**
  * Below the proofs: import the comments file a client saved, and the files imported so far.
  * The comments themselves are in the editor's Comments panel, on their spreads.
  */
 export function ProofComments({ albumId }: { albumId: string }) {
-  const [files, setFiles] = useState<ClientFileView[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { got, error } = useClientAnswers(albumId);
+  const files = got?.files ?? null;
   const busy = useComments((s) => s.busy);
   const note = useComments((s) => s.note);
   const importError = useComments((s) => s.error);
   const importFile = useComments((s) => s.importFile);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: each import (Claude Code's too) sets `note`; the list reloads then.
-  useEffect(() => {
-    if (!inApp) return;
-    let live = true;
-    commands
-      .proofComments(albumId)
-      .then((got) => live && setFiles(got.files))
-      .catch((err: unknown) => live && setError(errorMessage(err)));
-    return () => {
-      live = false;
-    };
-  }, [albumId, note]);
-
-  const approved = files?.find((f) => f.albumApproved);
+  const approved = got?.album;
   return (
     <div className="mt-4 border-line border-t pt-3">
       <div className="flex items-baseline justify-between gap-4">
@@ -59,7 +44,8 @@ export function ProofComments({ albumId }: { albumId: string }) {
       )}
       {approved && (
         <p className="mt-2 text-gold text-xs">
-          {approved.client} approved the album on proof {approved.round}.
+          {approved.client} approved the album on proof {approved.round}
+          {approved.changed ? "; it changed since." : "."}
         </p>
       )}
       {note && <p className="mt-2 text-dim text-xs">{note}</p>}

@@ -12,8 +12,8 @@ use album_export::zip::zip_files;
 use album_render::{Fonts, Images, encode_jpeg, render_proof_page};
 
 use crate::ProofError;
-use crate::flipbook::{COMMENTS_VERSION, FlipbookData, FlipbookPage, page};
-use crate::round::{ProofPage, spread_hash};
+use crate::flipbook::{COMMENTS_VERSION, FlipbookData, FlipbookPage, Since, page};
+use crate::round::{ProofPage, ProofRound, spread_hash};
 
 /// Proof pages are this many pixels across: enough to judge a layout, too few to print.
 pub const WIDTH: u32 = 1600;
@@ -31,6 +31,8 @@ pub struct ProofJob<'a> {
     pub id: &'a str,
     pub studio: Option<&'a str>,
     pub at_ms: f64,
+    /// The album's proof before this one: the client is told which pages changed since.
+    pub previous: Option<&'a ProofRound>,
 }
 
 pub trait ProofProgress {
@@ -123,16 +125,23 @@ fn write_pages(
         let jpeg = encode_jpeg(&image, QUALITY)
             .ok_or_else(|| ProofError::Render(label.clone(), "JPEG".into()))?;
         fs::write(dir.join(IMAGES).join(&file), jpeg)?;
-        records.push(ProofPage {
-            spread,
-            hash: spread_hash(&drawn.spreads[index]),
-        });
+        let hash = spread_hash(&drawn.spreads[index]);
+        let since =
+            job.previous.map(
+                |before| match before.pages.iter().find(|p| p.spread == spread) {
+                    Some(p) if p.hash == hash => None,
+                    Some(_) => Some(Since::Changed),
+                    None => Some(Since::New),
+                },
+            );
+        records.push(ProofPage { spread, hash });
         pages.push(FlipbookPage {
             spread,
             label,
             file: format!("{IMAGES}/{file}"),
             width: image.width() as u32,
             height: image.height() as u32,
+            since: since.flatten(),
         });
         progress.page_done();
     }
@@ -149,6 +158,7 @@ fn write_pages(
         round: job.round,
         at_ms: job.at_ms,
         comments_version: COMMENTS_VERSION,
+        previous: job.previous.map(|r| r.n),
         pages,
     };
     fs::write(dir.join("index.html"), page(&data))?;

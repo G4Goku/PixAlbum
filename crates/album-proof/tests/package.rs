@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use album_doc::{Album, album_from_json};
-use album_proof::{Made, ProofError, ProofJob, ProofProgress, make, page_count};
+use album_proof::{Made, ProofError, ProofJob, ProofProgress, ProofRound, make, page_count};
 use album_render::{Fonts, Image, Images, decode};
 
 struct Photos(HashMap<u32, Image>);
@@ -57,6 +57,16 @@ impl ProofProgress for Counter {
 }
 
 fn run(base: &Path, album: &Album, round: u32, stop_after: usize) -> Result<Made, ProofError> {
+    run_after(base, album, round, stop_after, None)
+}
+
+fn run_after(
+    base: &Path,
+    album: &Album,
+    round: u32,
+    stop_after: usize,
+    previous: Option<&ProofRound>,
+) -> Result<Made, ProofError> {
     let (photos, fonts) = (photos(), fonts());
     let job = ProofJob {
         album,
@@ -67,6 +77,7 @@ fn run(base: &Path, album: &Album, round: u32, stop_after: usize) -> Result<Made
         id: "0123456789abcdef",
         studio: Some("Studio Lumen"),
         at_ms: 1_767_000_000_000.0,
+        previous,
     };
     make(
         &job,
@@ -135,6 +146,37 @@ fn a_proof_holds_every_page_and_its_flipbook() {
         })
         .collect();
     assert!(hidden.is_empty(), "no part files are left");
+}
+
+#[test]
+fn the_next_proof_marks_what_changed() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut album = album();
+    album.spreads.truncate(3);
+    let first = run(dir.path(), &album, 1, usize::MAX).unwrap();
+    let html = std::fs::read_to_string(first.folder.join("index.html")).unwrap();
+    assert!(!html.contains("\"since\":"), "nothing to compare with");
+    let before = ProofRound {
+        n: 1,
+        id: "p1".into(),
+        at_ms: 0.0,
+        version: String::new(),
+        folder: String::new(),
+        zip: String::new(),
+        pages: first.pages,
+    };
+    album.spreads[1].elements.pop();
+    let mut added = album.spreads[2].clone();
+    added.id = 9999;
+    album.spreads.push(added);
+    let second = run_after(dir.path(), &album, 2, usize::MAX, Some(&before)).unwrap();
+    let html = std::fs::read_to_string(second.folder.join("index.html")).unwrap();
+    assert!(
+        html.contains("\"previous\":1"),
+        "the earlier proof is named"
+    );
+    assert_eq!(html.matches("\"since\":\"changed\"").count(), 1);
+    assert_eq!(html.matches("\"since\":\"new\"").count(), 1);
 }
 
 #[test]

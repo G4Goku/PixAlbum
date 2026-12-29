@@ -3,7 +3,7 @@
 //! The marks use the bundled sans, so a proof looks the same from every machine.
 
 use album_doc::Album;
-use skia_safe::{Canvas, Color, Font, Paint, PaintStyle, surfaces};
+use skia_safe::{Canvas, Color, Font, Paint, PaintStyle, Surface, surfaces};
 
 use crate::{Fonts, Image, Images, RenderError, draw_spread};
 
@@ -19,6 +19,31 @@ pub fn render_proof_page(
     fonts: &Fonts,
     studio: Option<&str>,
 ) -> Result<Image, RenderError> {
+    let mut surface = trimmed(album, index, width, images, fonts)?;
+    let (w, h) = (surface.width() as f32, surface.height() as f32);
+    watermark(surface.canvas(), w, h, studio, fonts)?;
+    Ok(surface.image_snapshot())
+}
+
+/// Spread `index` trimmed, `width` pixels across, with no marks: as a proof showed it, for
+/// comparing then and now.
+pub fn render_trimmed(
+    album: &Album,
+    index: usize,
+    width: u32,
+    images: &dyn Images,
+    fonts: &Fonts,
+) -> Result<Image, RenderError> {
+    Ok(trimmed(album, index, width, images, fonts)?.image_snapshot())
+}
+
+fn trimmed(
+    album: &Album,
+    index: usize,
+    width: u32,
+    images: &dyn Images,
+    fonts: &Fonts,
+) -> Result<Surface, RenderError> {
     let trim = album.preset.spread();
     let ppm = width as f32 / trim.w as f32;
     let (w, h) = (width as i32, (trim.h as f32 * ppm).round().max(1.0) as i32);
@@ -31,8 +56,7 @@ pub fn render_proof_page(
     let drawn = draw_spread(canvas, album, index, ppm, images, fonts);
     canvas.restore();
     drawn?;
-    watermark(canvas, w as f32, h as f32, studio, fonts)?;
-    Ok(surface.image_snapshot())
+    Ok(surface)
 }
 
 /// Draws "PROOF" along the diagonal of a `w` × `h` picture and, when given, the studio's name

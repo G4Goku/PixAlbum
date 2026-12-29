@@ -1,18 +1,65 @@
-//! The client's open comments on an album (Step 11), listed after `view`'s outline:
+//! The client's side of an album (Step 11), after `view`'s outline: where each page stands,
+//! then the open comments.
 //! ```text
+//! client proof 2: album approved on proof 1 (changed since); approved cover,s1-2; changes s3
 //! client comments open 3:
 //! s3 p0012: Make this photo brighter, please
 //! s3: Can we swap the big photo?
 //! s5 [changed since the proof]: Warmer, please
 //! ```
 
-use crate::host::Note;
+use crate::albums::range_text;
+use crate::host::{ClientNotes, Note, PageMark};
 use crate::text::photo_id;
 
 /// Most comments listed; the rest are counted.
 pub const MAX_NOTES: usize = 20;
 /// A comment is cut after this many characters.
 const MAX_TEXT: usize = 100;
+
+/// The client's answers on spreads `numbers` (empty: all, the cover's too); nothing before a
+/// proof.
+pub fn client_text(client: &ClientNotes, numbers: &[u32]) -> String {
+    if client.proof == 0 {
+        return String::new();
+    }
+    let wanted = |n: u32| numbers.is_empty() || numbers.contains(&n);
+    let mut parts: Vec<String> = Vec::new();
+    if let Some((round, changed)) = client.album {
+        let since = if changed { " (changed since)" } else { "" };
+        parts.push(format!("album approved on proof {round}{since}"));
+    }
+    for (mark, word) in [
+        (PageMark::Approved, "approved"),
+        (PageMark::Changes, "changes"),
+        (PageMark::Changed, "changed"),
+        (PageMark::Waiting, "waiting"),
+        (PageMark::New, "new"),
+    ] {
+        let mut pages: Vec<u32> = client
+            .pages
+            .iter()
+            .filter(|&&(n, m)| m == mark && wanted(n))
+            .map(|&(n, _)| n)
+            .collect();
+        pages.sort_unstable();
+        if pages.is_empty() {
+            continue;
+        }
+        let mut names = Vec::new();
+        if pages[0] == 0 {
+            names.push("cover".to_owned());
+        }
+        let spreads: Vec<u32> = pages.into_iter().filter(|&n| n > 0).collect();
+        if !spreads.is_empty() {
+            names.push(format!("s{}", range_text(&spreads)));
+        }
+        parts.push(format!("{word} {}", names.join(",")));
+    }
+    let mut out = format!("\nclient proof {}: {}", client.proof, parts.join("; "));
+    out.push_str(&notes_text(&client.notes, numbers));
+    out
+}
 
 /// The open comments on spreads `numbers` (empty: all, the cover's too), or nothing.
 pub fn notes_text(notes: &[Note], numbers: &[u32]) -> String {
@@ -97,6 +144,39 @@ mod tests {
         assert_eq!(notes_text(&notes, &[3]).lines().count(), 4);
         assert_eq!(notes_text(&notes, &[7]), "");
         assert_eq!(notes_text(&[], &[]), "");
+    }
+
+    #[test]
+    fn pages_are_grouped_by_where_the_client_stands() {
+        let client = ClientNotes {
+            proof: 2,
+            pages: vec![
+                (0, PageMark::Approved),
+                (1, PageMark::Approved),
+                (2, PageMark::Approved),
+                (3, PageMark::Changes),
+                (4, PageMark::Changed),
+                (5, PageMark::Approved),
+                (6, PageMark::Waiting),
+                (7, PageMark::Waiting),
+                (8, PageMark::New),
+            ],
+            album: Some((1, true)),
+            notes: vec![note(3, Some(12), "Brighter, please", false)],
+        };
+        insta::assert_snapshot!(client_text(&client, &[]), @"
+
+        client proof 2: album approved on proof 1 (changed since); approved cover,s1-2,5; changes s3; changed s4; waiting s6-7; new s8
+        client comments open 1:
+        s3 p0012: Brighter, please
+        ");
+        insta::assert_snapshot!(client_text(&client, &[3, 4]), @"
+
+        client proof 2: album approved on proof 1 (changed since); changes s3; changed s4
+        client comments open 1:
+        s3 p0012: Brighter, please
+        ");
+        assert_eq!(client_text(&ClientNotes::default(), &[]), "");
     }
 
     #[test]

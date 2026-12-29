@@ -74,6 +74,32 @@ pub struct Note {
     pub changed: bool,
 }
 
+/// Where the client stands on a page (Step 11.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PageMark {
+    Approved,
+    Changes,
+    /// Changed since the proof the client saw.
+    Changed,
+    /// In a proof, not answered yet.
+    Waiting,
+    /// In no proof yet.
+    New,
+}
+
+/// The client's side of an album, for `view`: empty until a proof was made.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ClientNotes {
+    /// The latest proof's number; 0 when there is none.
+    pub proof: u32,
+    /// Each page by number from 1, the cover as 0.
+    pub pages: Vec<(u32, PageMark)>,
+    /// The album's approval: on which proof, and whether it changed since.
+    pub album: Option<(u32, bool)>,
+    /// The open comments.
+    pub notes: Vec<Note>,
+}
+
 /// A client proof the app started.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProofStarted {
@@ -163,9 +189,9 @@ pub trait Host: Send + Sync + 'static {
     /// Imports a comments file a client saved from a proof; replies with a summary line.
     fn import_comments(&self, album: &str, path: &str) -> Result<String, String>;
 
-    /// The client's open comments on an album.
-    fn notes(&self, _album: &str) -> Vec<Note> {
-        Vec::new()
+    /// The client's answers on an album: approvals and open comments.
+    fn client(&self, _album: &str) -> ClientNotes {
+        ClientNotes::default()
     }
 
     /// An album as it is now: the open one's live state, another's saved file.

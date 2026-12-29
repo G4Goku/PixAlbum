@@ -74,9 +74,9 @@ Priority: **P0** = MVP (M1–M3) · **P1** = v1.0 (M4–M6) · **P2** = later. �
 - P2 IDML export.
 
 ## 8. Proofing & deliverables
-- P1 ★ Offline HTML flipbook (one folder or zip, works without our servers) with client comments; import comments back as pins. Built (11.1): proofs from the Export page, the palette or MCP `deliver action=proof`; low-res pages marked PROOF and the studio name; per-spread and album approval; comments saved as a file to send back. Built (11.2): the file imported from the Export page, the editor or MCP `deliver action=comments` as numbered pins on the spreads and a Comments tab (done marks, Next, "changed since proof N"), counts in the spread strip, open comments in MCP `view`.
+- P1 ★ Offline HTML flipbook (one folder or zip, works without our servers) with client comments; import comments back as pins. Built (11.1): proofs from the Export page, the palette or MCP `deliver action=proof`; low-res pages marked PROOF and the studio name; per-spread and album approval; comments saved as a file to send back. Built (11.2): the file imported from the Export page, the editor or MCP `deliver action=comments` as numbered pins on the spreads and a Comments tab (done marks, Next, "changed since proof N"), counts in the spread strip, open comments in MCP `view`. Built (11.3): approvals tracked per spread and for the album (see section below).
 - P1 ★ LAN share with QR code for in-studio review on phones and tablets.
-- P1 Version compare and approval tracking.
+- P1 Version compare and approval tracking. Built (11.3): each spread approved, needs changes, changed since the proof, waiting or new (strip marks, the Comments tab, MCP `view`), the album's approval and whether it changed since, a spread then and now side by side (button and palette), an Export page note on spreads not approved, and the next proof marks changed and new spreads for the client.
 - P1 Flip-through video (MP4), social carousels (4:5) from spreads.
 - P2 Cloud proofing portal, direct lab ordering.
 

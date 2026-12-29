@@ -10,7 +10,8 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use album_render::{
-    Fonts, Images, encode_png, render_proof_page, render_spread, rgba_pixels, ssim::ssim,
+    Fonts, Images, encode_png, render_proof_page, render_spread, render_trimmed, rgba_pixels,
+    ssim::ssim,
 };
 use skia_safe::{Data, Image};
 
@@ -136,4 +137,34 @@ fn the_studio_name_only_changes_the_corner() {
 fn no_page_is_made_without_fonts() {
     let album = scenes::album();
     assert!(render_proof_page(&album, SPREAD, WIDTH, &photos(), &Fonts::none(), None).is_err());
+}
+
+#[test]
+fn the_trimmed_spread_has_no_marks() {
+    let album = scenes::album();
+    let photos = photos();
+    let fonts = fonts();
+    let plain = render_trimmed(&album, SPREAD, WIDTH, &photos, &fonts).unwrap();
+    let page = render_proof_page(&album, SPREAD, WIDTH, &photos, &fonts, None).unwrap();
+    assert_eq!(
+        (plain.width(), plain.height()),
+        (page.width(), page.height())
+    );
+    let ppm = WIDTH as f32 / album.preset.spread().w as f32;
+    let full = render_spread(&album, SPREAD, ppm, &photos, &fonts).unwrap();
+    let bleed = (album.preset.bleed_mm as f32 * ppm).round() as usize;
+    let (pw, ph) = (plain.width() as usize, plain.height() as usize);
+    let fw = full.width() as usize;
+    let (a, b) = (rgba_pixels(&plain).unwrap(), rgba_pixels(&full).unwrap());
+    let mut worst = 0u8;
+    for y in 0..ph {
+        for x in 0..pw {
+            for c in 0..3 {
+                let p = a[(y * pw + x) * 4 + c];
+                let q = b[((y + bleed) * fw + x + bleed) * 4 + c];
+                worst = worst.max(p.abs_diff(q));
+            }
+        }
+    }
+    assert!(worst <= 2, "the trimmed spread differs by {worst}");
 }

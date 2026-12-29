@@ -24,6 +24,8 @@ export interface SpreadState {
   projectLooks: { id: string; name: string }[];
   /** The soft-proof shows, with its marks, simulating the paper. */
   proof: { on: boolean; marks: boolean; paper: boolean };
+  /** The spread was in a client proof, so it can be compared with it. */
+  canCompare: boolean;
 }
 
 export interface SpreadActions {
@@ -55,6 +57,8 @@ export interface SpreadActions {
   proof: () => void;
   proofMarks: (on: boolean) => void;
   proofPaper: (on: boolean) => void;
+  /** Shows the spread as the client saw it beside the spread now. */
+  compare: () => void;
 }
 
 const TOOLS: { tool: DrawTool; label: string; key: string; keywords: string[] }[] = [
@@ -183,6 +187,17 @@ export function buildSpreadCommands(s: SpreadState, a: SpreadActions): PaletteCo
         undefined,
         ["paper white", "absolute", "proof"],
       ),
+    );
+  }
+  if (s.canCompare) {
+    commands.push(
+      cmd("compare", "Compare spread with the proof", a.compare, undefined, [
+        "client",
+        "then",
+        "now",
+        "version",
+        "before",
+      ]),
     );
   }
   if (s.canSaveLayout) {

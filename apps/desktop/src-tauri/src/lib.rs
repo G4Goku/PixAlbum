@@ -18,8 +18,8 @@ use album_jobs::{Jobs, Pool, default_threads};
 use album_library::{Analysis, Previews, SavedLayouts, SidecarWriter};
 use commands::{
     album_versions, albums, app as app_cmd, build, cameras, client_comments, client_proof, export,
-    files, jobs, layouts, library, looks, marks, mcp as mcp_cmd, photos, project, proof, reflow,
-    sample,
+    files, jobs, layouts, library, looks, marks, mcp as mcp_cmd, photos, project, proof,
+    proof_compare, reflow, sample,
 };
 use events::{
     AlbumChangedEvent, AlbumSavedEvent, AnalysisChangedEvent, CommentsImportedEvent,
@@ -117,6 +117,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             client_comments::proof_comments,
             client_comments::proof_comments_import,
             client_comments::proof_comment_done,
+            proof_compare::proof_compare,
         ])
         .events(collect_events![
             JobProgressEvent,
@@ -168,6 +169,7 @@ pub fn run() {
             tracing::info!(version = %version, "PixAlbum starting");
             app.manage(app_state(app.handle())?);
             app.manage(commands::proof::ProofSlot::default());
+            app.manage(commands::proof_compare::CompareSlot::default());
             app.manage(McpServer::new(
                 app.path().app_config_dir()?.join("mcp.json"),
             ));

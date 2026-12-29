@@ -11,7 +11,7 @@ use album_doc::{Album, NewAlbum, Preset};
 use album_jobs::JobProgress;
 use album_library::LayoutSpec;
 use album_mcp::{
-    AlbumBrief, Changed, Checked, Host, Marked, McpConfig, Note, OpenProject, ProofStarted,
+    AlbumBrief, Changed, Checked, ClientNotes, Host, Marked, McpConfig, OpenProject, ProofStarted,
     Running, Sheet, SheetOf, Started, Work,
 };
 use serde::Serialize;
@@ -232,8 +232,8 @@ impl Host for AppHost {
         Ok(summary)
     }
 
-    fn notes(&self, album: &str) -> Vec<Note> {
-        crate::commands::client_comments::notes(&self.0.state::<AppState>(), album)
+    fn client(&self, album: &str) -> ClientNotes {
+        crate::commands::client_status::client_notes(&self.0.state::<AppState>(), album)
             .unwrap_or_default()
     }
 

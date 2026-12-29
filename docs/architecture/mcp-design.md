@@ -84,6 +84,7 @@ Built the album · made and opened in the app; undo takes the build back
 | `mark` | 6 | 40 |
 | `build`: 30 spreads from 400 photos (the outline) | 460 | 500 |
 | `view` outline, 30 spreads | 417 | 500 |
+| `view` outline + a client's answers (marks on 31 pages, 5 open comments; Step 11) | 592 | 650 |
 | `view mode=layouts` | 241 | 250 |
 | `view mode=sheet` or `overview` (image + legend) | ~1,557 | 1,593 |
 | `edit`: one spread / every spread (8 shown, the rest by number) | 22 / 126 | 40 / 150 |

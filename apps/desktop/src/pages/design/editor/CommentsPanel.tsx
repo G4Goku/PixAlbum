@@ -4,10 +4,11 @@ import type {
   Spread_Serialize as Spread,
 } from "@pixalbum/bindings";
 import { spreadBox } from "@pixalbum/renderer";
-import { frameUnder, type Numbered, onSpread } from "../../../lib/comments";
+import { frameUnder, type Numbered, onSpread, stateLine } from "../../../lib/comments";
 import { useAlbum } from "../../../store/album";
 import { nextComment, useComments } from "../../../store/comments";
 import { useElements } from "../../../store/elements";
+import { CompareDialog, compareWidth } from "./CompareDialog";
 
 const BUTTON =
   "rounded-lg border border-line px-2.5 py-1 text-ink text-xs hover:border-mist/45 disabled:opacity-40";
@@ -20,17 +21,21 @@ export function pickComment(c: Numbered, elements: readonly Element[], preset: P
 }
 
 /**
- * The client's comments on the open spread, numbered as their pins on the canvas: open ones
- * first, each marked done once dealt with. Below them: how many are open elsewhere, and Next.
+ * The client's side of the open spread: where they stand on it (with the spread then and now),
+ * then their comments, numbered as their pins on the canvas, open ones first, each marked done
+ * once dealt with. Below them: how many are open elsewhere and Next, and the album's approval.
  */
 export function CommentsPanel({
   preset,
   spread,
   elements,
+  cover,
 }: {
   preset: Preset;
   spread: Spread | undefined;
   elements: readonly Element[];
+  /** The open spread is the cover. */
+  cover: boolean;
 }) {
   const albumId = useAlbum((s) => s.view?.album.id ?? null);
   const files = useComments((s) => s.files);
@@ -42,11 +47,14 @@ export function CommentsPanel({
   const note = useComments((s) => s.note);
   const importFile = useComments((s) => s.importFile);
   const setDone = useComments((s) => s.setDone);
+  const page = useComments((s) => (spread ? s.pages.get(spread.id) : undefined));
+  const proofed = useComments((s) => [...s.pages.values()].some((p) => p.proofed > 0));
+  const approval = useComments((s) => s.album);
+  const openCompare = useComments((s) => s.openCompare);
 
   const here = spread ? onSpread(comments, spread.id) : [];
   const open = here.filter((c) => !c.done);
   const done = here.filter((c) => c.done);
-  const changed = here.find((c) => c.changed && !c.done);
   const elsewhere = [...counts].reduce((n, [id, k]) => (id === spread?.id ? n : n + k), 0);
   const gone = comments.filter((c) => c.spread === 0 && !c.done);
 
@@ -88,6 +96,23 @@ export function CommentsPanel({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+      {proofed && spread && (
+        <div className="flex flex-col items-start gap-2">
+          <p className={`text-xs ${page?.state === "changes" ? "text-ember" : "text-mist"}`}>
+            {stateLine(page, cover)}
+          </p>
+          {page && page.proofed > 0 && (
+            <button
+              type="button"
+              onClick={() => void openCompare(spread.id, compareWidth())}
+              className={BUTTON}
+            >
+              Compare with proof {page.proofed}
+            </button>
+          )}
+          <CompareDialog name={cover ? "The cover" : "This spread"} />
+        </div>
+      )}
       {files.length === 0 ? (
         <p className="text-mist text-sm leading-relaxed">
           No client comments yet. When a client saves comments from a proof, import their file here
@@ -97,7 +122,6 @@ export function CommentsPanel({
         <p className="text-mist text-sm">No comments on this spread.</p>
       ) : (
         <>
-          {changed && <p className="text-dim text-xs">Changed since proof {changed.round}.</p>}
           <ul aria-label="Comments on this spread" className="flex flex-col gap-2">
             {open.map(row)}
           </ul>
@@ -130,6 +154,12 @@ export function CommentsPanel({
       )}
 
       <div className="mt-auto flex flex-col gap-2 border-line border-t pt-3">
+        {approval && (
+          <p className="text-gold text-xs">
+            {approval.client} approved the album on proof {approval.round}
+            {approval.changed ? "; it changed since." : "."}
+          </p>
+        )}
         <button
           type="button"
           onClick={() => albumId && void importFile(albumId)}

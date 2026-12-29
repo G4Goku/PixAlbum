@@ -73,9 +73,9 @@ fn outlines_an_album_without_opening_it() {
 }
 
 #[test]
-fn outline_ends_with_the_open_client_comments() {
+fn outline_ends_with_the_client_answers() {
     let host = with_album();
-    *host.notes.lock().unwrap() = vec![
+    let notes = vec![
         crate::host::Note {
             spread: 2,
             photo: Some(3),
@@ -89,9 +89,21 @@ fn outline_ends_with_the_open_client_comments() {
             changed: true,
         },
     ];
+    *host.client.lock().unwrap() = crate::host::ClientNotes {
+        proof: 1,
+        pages: vec![
+            (0, crate::host::PageMark::Waiting),
+            (1, crate::host::PageMark::Approved),
+            (2, crate::host::PageMark::Changes),
+        ],
+        album: None,
+        notes,
+    };
     let text = outline_of(&host, args(None, Some("2"), None)).unwrap();
     assert!(
-        text.ends_with("\nclient comments open 1:\ns2 p0003: Brighter, please"),
+        text.ends_with(
+            "\nclient proof 1: changes s2\nclient comments open 1:\ns2 p0003: Brighter, please"
+        ),
         "{text}"
     );
     let all = outline_of(&host, args(None, None, None)).unwrap();

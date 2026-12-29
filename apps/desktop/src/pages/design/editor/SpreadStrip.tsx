@@ -3,12 +3,14 @@ import {
   type AlbumView_Serialize as AlbumView,
   events,
   type Spread_Serialize as Spread,
+  type SpreadState,
 } from "@pixalbum/bindings";
 import { spreadBox } from "@pixalbum/renderer";
 import type { CanvasKit } from "canvaskit-wasm";
-import { Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { inApp } from "../../../lib/app";
+import { stripMark } from "../../../lib/comments";
 import { coverAlbum } from "../../../lib/cover";
 import { Thumbs } from "../../../lib/editor/thumbs";
 import { useAlbum } from "../../../store/album";
@@ -71,6 +73,9 @@ export function SpreadStrip({
   const drop = useAlbum((s) => s.drop);
   const openSpread = useEditor((s) => s.openSpread);
   const counts = useComments((s) => s.counts);
+  const states = useComments((s) => s.pages);
+  const about = (name: string, id: number) =>
+    withComments(name, counts.get(id), states.get(id)?.state);
   const { album } = view;
   const order = album.spreads.map((s) => s.id);
   const box = spreadBox(album.preset);
@@ -142,7 +147,7 @@ export function SpreadStrip({
           type="button"
           role="option"
           aria-selected={coverSpread.id === spreadId}
-          aria-label={withComments("Cover", counts.get(coverSpread.id))}
+          aria-label={about("Cover", coverSpread.id)}
           tabIndex={-1}
           data-spread-id={coverSpread.id}
           onClick={() => openSpread(coverSpread.id)}
@@ -173,6 +178,7 @@ export function SpreadStrip({
           <span
             className={`flex items-center gap-1 text-[11px] ${coverSpread.id === spreadId ? "text-ink" : "text-dim"}`}
           >
+            <StateMark state={states.get(coverSpread.id)?.state} />
             Cover
             <CommentCount n={counts.get(coverSpread.id)} />
           </span>
@@ -187,7 +193,7 @@ export function SpreadStrip({
             <div
               role="option"
               aria-selected={open}
-              aria-label={withComments(`Spread ${i + 1}`, counts.get(spread.id))}
+              aria-label={about(`Spread ${i + 1}`, spread.id)}
               tabIndex={-1}
               data-spread-index={i}
               data-spread-id={spread.id}
@@ -224,6 +230,7 @@ export function SpreadStrip({
               <span
                 className={`flex items-center gap-1 text-[11px] tabular-nums ${open ? "text-ink" : "text-dim"}`}
               >
+                <StateMark state={states.get(spread.id)?.state} />
                 {i + 1}
                 <CommentCount n={counts.get(spread.id)} />
               </span>
@@ -248,9 +255,35 @@ export function SpreadStrip({
 }
 
 /** One spread's thumbnail, drawn again only when that spread (or the album size) changes. */
-function withComments(name: string, n: number | undefined): string {
-  if (!n) return name;
-  return `${name}, ${n} open client comment${n === 1 ? "" : "s"}`;
+function withComments(name: string, n: number | undefined, state?: SpreadState): string {
+  const mark = stripMark(state);
+  const parts = [name];
+  if (mark) parts.push(mark.label);
+  if (n) parts.push(`${n} open client comment${n === 1 ? "" : "s"}`);
+  return parts.join(", ");
+}
+
+/** Where the client stands on a spread: a check, a dot for changes, a ring once changed. */
+function StateMark({ state }: { state: SpreadState | undefined }) {
+  const mark = stripMark(state);
+  if (!mark) return null;
+  const title = `Client: ${mark.label}`;
+  if (mark.kind === "approved") {
+    return (
+      <span aria-hidden="true" title={title} className="text-gold">
+        <Check className="size-3" strokeWidth={2.5} />
+      </span>
+    );
+  }
+  return (
+    <span
+      aria-hidden="true"
+      title={title}
+      className={`size-2 rounded-full ${
+        mark.kind === "changes" ? "bg-ember" : "border border-mist bg-transparent"
+      }`}
+    />
+  );
 }
 
 /** The open client comments on a spread, beside its number. */

@@ -14,6 +14,7 @@ use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
 use crate::commands::proof::ProofSlot;
+use crate::commands::proof_compare::CompareSlot;
 use crate::events::LibraryChangedEvent;
 
 use crate::state::AppState;
@@ -96,6 +97,12 @@ pub fn respond(app: &AppHandle, request: &Request<Vec<u8>>) -> Response<Vec<u8>>
     if kind == "proof" {
         return proof(app, id);
     }
+    if kind == "compare" {
+        let jpeg = u32::try_from(id)
+            .ok()
+            .and_then(|t| app.state::<CompareSlot>().get(t));
+        return jpeg_or_404(jpeg);
+    }
     let Some(images) = wanted(kind) else {
         return status(StatusCode::BAD_REQUEST);
     };
@@ -133,11 +140,17 @@ pub fn respond(app: &AppHandle, request: &Request<Vec<u8>>) -> Response<Vec<u8>>
     status(StatusCode::NOT_FOUND)
 }
 
-/// The editor's latest soft-proof (`/proof/<token>`); an older token is gone.
+/// The editor's latest soft-proof (`/proof/<token>`); an older token is gone. A then-and-now
+/// pair (`/compare/<token>`) is served the same way.
 fn proof(app: &AppHandle, token: i64) -> Response<Vec<u8>> {
     let jpeg = u32::try_from(token)
         .ok()
         .and_then(|t| app.state::<ProofSlot>().get(t));
+    jpeg_or_404(jpeg)
+}
+
+/// A JPEG made for this page only, never cached.
+fn jpeg_or_404(jpeg: Option<Vec<u8>>) -> Response<Vec<u8>> {
     match jpeg {
         Some(bytes) => Response::builder()
             .header(header::CONTENT_TYPE, "image/jpeg")

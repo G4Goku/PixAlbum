@@ -17,6 +17,7 @@ import {
   pasteStyle,
   useClipboard,
 } from "../../../store/clipboard";
+import { useComments } from "../../../store/comments";
 import { useEditor } from "../../../store/editor";
 import {
   deleteSelected,
@@ -36,6 +37,7 @@ import { saveLayout, useLayouts } from "../../../store/layouts";
 import { useLooks } from "../../../store/looks";
 import { useProof } from "../../../store/proof";
 import { changeSelected } from "../../../store/style";
+import { compareWidth } from "./CompareDialog";
 
 const ACTIONS = {
   tool: (tool: DrawTool) => useElements.getState().setTool(tool),
@@ -63,6 +65,12 @@ const ACTIONS = {
   proof: () => useProof.getState().toggle(),
   proofMarks: (on: boolean) => useProof.getState().setMarks(on),
   proofPaper: (on: boolean) => useProof.getState().setPaper(on),
+  compare: () => {
+    const spread = useEditor.getState().spreadId;
+    if (spread === null) return;
+    useLayouts.getState().setTab("comments");
+    void useComments.getState().openCompare(spread, compareWidth());
+  },
 };
 
 /** The palette's commands for the spread open in the editor; none elsewhere. */
@@ -78,6 +86,9 @@ export function useSpreadCommands(onDesign: boolean): PaletteCommand[] {
   const proofOn = useProof((s) => s.on);
   const marks = useProof((s) => s.marks);
   const paper = useProof((s) => s.paper);
+  const canCompare = useComments(
+    (s) => spreadId !== null && (s.pages.get(spreadId)?.proofed ?? 0) > 0,
+  );
   return useMemo(() => {
     const cover = view?.album.cover?.spread;
     const spread =
@@ -101,6 +112,7 @@ export function useSpreadCommands(onDesign: boolean): PaletteCommand[] {
         canSaveLayout: layoutFrames(spread.elements).length > 0,
         projectLooks,
         proof: { on: proofOn, marks, paper },
+        canCompare,
       },
       ACTIONS,
     );
@@ -117,5 +129,6 @@ export function useSpreadCommands(onDesign: boolean): PaletteCommand[] {
     proofOn,
     marks,
     paper,
+    canCompare,
   ]);
 }

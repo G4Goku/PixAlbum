@@ -6,6 +6,8 @@ export interface FlipbookPage {
   file: string;
   width: number;
   height: number;
+  /** What happened to the page since the previous proof. */
+  since?: "changed" | "new";
 }
 
 export interface FlipbookData {
@@ -16,6 +18,8 @@ export interface FlipbookData {
   round: number;
   atMs: number;
   commentsVersion: number;
+  /** The proof before this one. */
+  previous?: number;
   pages: FlipbookPage[];
 }
 
@@ -74,4 +78,6 @@ export function tally(
   data: FlipbookData,
   state: State,
 ): { pages: number; approved: number; changes: number; comments: number };
+export function sinceLabel(data: FlipbookData, page: FlipbookPage): string;
+export function changesLine(data: FlipbookData): string;
 export function newId(): string;

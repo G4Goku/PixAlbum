@@ -183,6 +183,11 @@ impl AlbumStore {
             .map(|(album, body)| (album, body.label))
     }
 
+    /// The album as version `file` of album `id` holds it.
+    pub fn version_album(&self, id: &str, file: &str) -> Result<Album> {
+        self.read(id, file).map(|(album, _)| album)
+    }
+
     pub fn delete_version(&self, id: &str, file: &str) -> Result<()> {
         self.read(id, file)?;
         fs::remove_file(self.versions_dir(id).join(file))?;

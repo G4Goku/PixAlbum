@@ -64,7 +64,7 @@ export function RightPanel({
         ))}
       </div>
       {tab === "comments" ? (
-        <CommentsPanel preset={preset} spread={spread} elements={elements} />
+        <CommentsPanel preset={preset} spread={spread} elements={elements} cover={cover !== null} />
       ) : tab === "arrange" ? (
         <ArrangePanel preset={preset} spread={spread} elements={elements} cover={cover} />
       ) : cover ? (

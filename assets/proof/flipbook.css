@@ -234,6 +234,25 @@ h2 {
   margin: 0;
   font: 500 1.25rem var(--serif);
 }
+p.since {
+  margin: 0 auto 0 0.6rem;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--change);
+  border-radius: 999px;
+  color: var(--change);
+  font-size: 0.75rem;
+}
+p.since[hidden] {
+  display: none;
+}
+.thumb.since::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 2px dashed var(--change);
+  border-radius: 4px;
+  pointer-events: none;
+}
 .count {
   margin: 0;
   color: var(--dim);

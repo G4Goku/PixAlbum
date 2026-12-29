@@ -122,7 +122,9 @@ pub(crate) fn start_proof(
         .ok_or_else(|| Error::Internal("No folder for the proof.".into()))?;
     refuse_library_folder(state, &base)?;
     let fonts = fonts_dir(app)?;
-    let round = load_book(&root, &album.id).next_round();
+    let book = load_book(&root, &album.id);
+    let round = book.next_round();
+    let previous = book.latest().cloned();
     let studio = state.settings().get().studio_name.clone();
     let job = state
         .jobs()
@@ -145,6 +147,7 @@ pub(crate) fn start_proof(
         album,
         round,
         studio,
+        previous,
     };
     thread::Builder::new()
         .name("pixalbum-proof".into())
@@ -161,6 +164,8 @@ struct Made {
     album: Album,
     round: u32,
     studio: String,
+    /// The proof before this one, to mark what changed since.
+    previous: Option<ProofRound>,
 }
 
 impl Made {
@@ -198,6 +203,7 @@ impl Made {
             id: &id,
             studio: Some(self.studio.as_str()).filter(|s| !s.trim().is_empty()),
             at_ms,
+            previous: self.previous.as_ref(),
         };
         match make(&spec, &Pages(job)).and_then(|made| self.record(made, id, at_ms)) {
             Ok(name) => {

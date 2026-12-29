@@ -22,6 +22,9 @@ pub struct FlipbookData {
     pub round: u32,
     pub at_ms: f64,
     pub comments_version: u32,
+    /// The proof before this one, which `FlipbookPage::since` compares with.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub previous: Option<u32>,
     pub pages: Vec<FlipbookPage>,
 }
 
@@ -35,6 +38,16 @@ pub struct FlipbookPage {
     pub file: String,
     pub width: u32,
     pub height: u32,
+    /// What happened to the page since the previous proof.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub since: Option<Since>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Since {
+    Changed,
+    New,
 }
 
 /// The page for a proof.
@@ -104,12 +117,14 @@ mod tests {
             round: 2,
             at_ms: 1.0,
             comments_version: COMMENTS_VERSION,
+            previous: Some(1),
             pages: vec![FlipbookPage {
                 spread: Some(4),
                 label: "Spread 1".into(),
                 file: "spreads/01.jpg".into(),
                 width: 1600,
                 height: 800,
+                since: Some(Since::Changed),
             }],
         }
     }

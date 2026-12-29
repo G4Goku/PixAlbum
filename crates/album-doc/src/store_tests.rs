@@ -187,10 +187,13 @@ fn a_damaged_album_opens_from_its_latest_version() {
     let store = AlbumStore::new(dir.path());
     let mut session = store.create(spec(4), T0).unwrap();
     let id = session.album().id.clone();
-    store
+    let saved = store
         .save_version(session.album(), "Before review", false, T0)
         .unwrap();
     let kept = session.album().clone();
+    let read = store.version_album(&id, &saved.file).unwrap();
+    assert_eq!(content(&read), content(&kept), "a version reads back");
+    assert!(store.version_album(&id, "../album.json").is_err());
     edit(
         &store,
         &mut session,

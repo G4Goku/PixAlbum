@@ -2,10 +2,18 @@
  * The client's comments on the open album's proofs (Step 11): importing a comments file,
  * the comments with their spreads and pins, marking them done, and the one picked in the editor.
  * They reload when the album changes (a spread edited since the proof says so) and when Claude
- * Code imports a file.
+ * Code imports a file. With them come where the client stands on each page and on the album
+ * (Step 11.3), and a spread then and now.
  */
 
-import { type ClientFileView, commands, events } from "@pixalbum/bindings";
+import {
+  type AlbumApprovalView,
+  type ClientFileView,
+  type CompareView,
+  commands,
+  events,
+  type PageStatusView,
+} from "@pixalbum/bindings";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { create } from "zustand";
 import { errorMessage, inApp } from "../lib/app";
@@ -34,12 +42,21 @@ interface CommentsState {
   error: string | null;
   /** The last import's line, for the Export page. */
   note: string | null;
+  /** Where the client stands on each page, by spread id (the cover's too). */
+  pages: Map<number, PageStatusView>;
+  /** The client's approval of the album, when that is their latest word. */
+  album: AlbumApprovalView | null;
+  /** The spread then and now, while the comparison shows. */
+  compare: { spread: number; view: CompareView | null; error: string | null } | null;
 
   load: (albumId: string) => Promise<void>;
   /** Asks for the client's file and imports it; returns the line to show, or null. */
   importFile: (albumId: string) => Promise<string | null>;
   setDone: (key: string, done: boolean) => Promise<void>;
   select: (key: string | null) => void;
+  /** Shows spread `spread` as the latest proof showed it beside how it is now. */
+  openCompare: (spread: number, width: number) => Promise<void>;
+  closeCompare: () => void;
   reset: () => void;
 }
 
@@ -52,6 +69,9 @@ const EMPTY = {
   busy: false,
   error: null,
   note: null,
+  pages: new Map<number, PageStatusView>(),
+  album: null,
+  compare: null,
 };
 
 export const useComments = create<CommentsState>()((set, get) => ({
@@ -65,7 +85,15 @@ export const useComments = create<CommentsState>()((set, get) => ({
       if (get().albumId !== albumId) return;
       const comments = numbered(got.comments);
       const selected = comments.some((c) => c.key === get().selected) ? get().selected : null;
-      set({ files: got.files, comments, counts: openCounts(comments), selected, error: null });
+      set({
+        files: got.files,
+        comments,
+        counts: openCounts(comments),
+        selected,
+        pages: new Map(got.pages.map((p) => [p.spread, p])),
+        album: got.album,
+        error: null,
+      });
     } catch (err) {
       if (get().albumId === albumId) set({ error: errorMessage(err) });
     }
@@ -108,6 +136,22 @@ export const useComments = create<CommentsState>()((set, get) => ({
   },
 
   select: (key) => set({ selected: key }),
+
+  openCompare: async (spread, width) => {
+    const { albumId } = get();
+    if (!inApp || !albumId) return;
+    set({ compare: { spread, view: null, error: null } });
+    try {
+      const view = await commands.proofCompare(albumId, spread, Math.round(width));
+      if (get().compare?.spread === spread) set({ compare: { spread, view, error: null } });
+    } catch (err) {
+      if (get().compare?.spread === spread) {
+        set({ compare: { spread, view: null, error: errorMessage(err) } });
+      }
+    }
+  },
+
+  closeCompare: () => set({ compare: null }),
 
   reset: () => set({ ...EMPTY }),
 }));

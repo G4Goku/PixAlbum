@@ -181,6 +181,11 @@ export const commands = {
 	proofCommentsImport: (album: string, path: string, options?: InvokeOptions) => __TAURI_INVOKE<ImportedView>("proof_comments_import", { album, path }, options),
 	/** Marks a comment done, or open again. */
 	proofCommentDone: (album: string, key: string, done: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("proof_comment_done", { album, key, done }, options),
+	/**
+	 * Spread `spread` (the cover's id for the cover) as the latest proof showed it and as it is now,
+	 * `width` pixels across.
+	 */
+	proofCompare: (album: string, spread: number, width: number, options?: InvokeOptions) => __TAURI_INVOKE<CompareView>("proof_compare", { album, spread, width }, options),
 };
 
 /** Events */
@@ -274,6 +279,13 @@ export type Adjust_Serialize = {
 };
 
 export type Album = Album_Serialize | Album_Deserialize;
+
+export type AlbumApprovalView = {
+	round: number,
+	client: string,
+	/**  The album changed since that proof. */
+	changed: boolean,
+};
 
 /**  Both lists, for the New album wizard. */
 export type AlbumCatalog = {
@@ -687,11 +699,30 @@ export type CommentsView = CommentsView_Serialize | CommentsView_Deserialize;
 export type CommentsView_Deserialize = {
 	files: ClientFileView[],
 	comments: CommentView_Deserialize[],
+	/**  Where the client stands on each page, the cover first. */
+	pages: PageStatusView[],
+	/**  The client's approval of the album, when that is their latest word on it. */
+	album?: AlbumApprovalView | null,
 };
 
 export type CommentsView_Serialize = {
 	files: ClientFileView[],
 	comments: CommentView_Serialize[],
+	/**  Where the client stands on each page, the cover first. */
+	pages: PageStatusView[],
+	/**  The client's approval of the album, when that is their latest word on it. */
+	album: AlbumApprovalView | null,
+};
+
+export type CompareView = {
+	/**  The proof compared with. */
+	round: number,
+	atMs: number | null,
+	/**  `pxa://localhost/compare/<then>`, and `<now>`. */
+	then: number,
+	now: number,
+	width: number,
+	height: number,
 };
 
 /**  The album's cover: its design and the lab's sizes. */
@@ -1343,6 +1374,17 @@ export type NewAlbum_Serialize = {
 
 export type Pacing = "airy" | "balanced" | "dense";
 
+export type PageStatusView = {
+	/**  The editor's spread id, the cover's included. */
+	spread: number,
+	state: SpreadState,
+	/**  The proof the client's answer is about; 0 without one. */
+	round: number,
+	client: string,
+	/**  The latest proof that showed it; 0 when none did. */
+	proofed: number,
+};
+
 /**
  *  The photos of one list, as parallel columns: index `i` of every vector is one photo. Columns
  *  keep 10,000 photos to a small message.
@@ -1802,6 +1844,8 @@ export type Split =
 "pages";
 
 export type Spread = Spread_Serialize | Spread_Deserialize;
+
+export type SpreadState = "approved" | "changes" | "changed" | "waiting" | "new";
 
 export type Spread_Deserialize = {
 	id: number,

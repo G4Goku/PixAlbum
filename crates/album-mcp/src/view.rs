@@ -9,7 +9,7 @@ use serde::Deserialize;
 
 use crate::albums::{parse_numbers, parse_range, pick, range_text};
 use crate::host::{Host, Sheet, SheetOf};
-use crate::notes::notes_text;
+use crate::notes::client_text;
 use crate::outline::outline;
 use crate::view_layouts::layouts;
 
@@ -68,7 +68,7 @@ pub(crate) fn view(
     match mode {
         Mode::Outline => {
             let mut text = outline(&album, &numbers);
-            text.push_str(&notes_text(&host.notes(&album.id), &numbers));
+            text.push_str(&client_text(&host.client(&album.id), &numbers));
             return Ok(Viewed::Outline(text));
         }
         Mode::Layouts => {
