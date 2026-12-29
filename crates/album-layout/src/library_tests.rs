@@ -272,7 +272,7 @@ fn styles_shape_what_is_offered() {
 #[test]
 fn the_album_designs_load_beside_the_seed_library() {
     let designs = Library::album_designs();
-    assert_eq!(designs.layouts().len(), 230);
+    assert_eq!(designs.layouts().len(), 252);
     let p = builtin_presets()
         .iter()
         .find(|p| p.id == "square-12")

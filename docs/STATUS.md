@@ -1,5 +1,5 @@
 # Status
-Current step: **Step 7B: creative layouts from the studio's albums** (`docs/steps/step-07b-creative-layouts.md`): albums 1 to 5 of 6 studied ("A" to "E" of the `album-designer` skill); 230 of their spreads are in the Layouts tab as **Album designs** (positions only); waiting for the sixth. Step 11A is done (11.1–11.6). Updated 2026-12-29.
+Current step: **Step 7B: creative layouts from the studio's albums** (`docs/steps/step-07b-creative-layouts.md`): all 6 albums studied ("A" to "F" of the `album-designer` skill); 252 of their spreads are in the Layouts tab as **Album designs** (positions only); next: the plan for their look. Step 11A is done (11.1–11.6). Updated 2026-12-29.
 
 ## Done
 - Steps 0–6: research, plan, brand, shell; library, import, previews, marking, MCP; album documents; spread editor with parity renderers; print export (Little CMS, banded compositing, JPEG/TIFF/PNG, preflight, resume, report). Results in the step files.
@@ -7,7 +7,7 @@ Current step: **Step 7B: creative layouts from the studio's albums** (`docs/step
 - Step 11 split (owner, 2026-12-29): 11A local now, 11B (MP4 video) later. 11.1 done: client proofs (`crates/album-proof`): low-res pages marked PROOF with the studio name, an offline flipbook with comments, pins, spread and album approval and a comments file; rounds and a saved version per proof; Export page panel, palette, MCP `deliver action=proof`. 9 spreads in 3.2 s (debug); checked live in headless Edge. 11.2 done: comments files imported (app or MCP `deliver action=comments`) as numbered pins and a Comments tab in the editor, done marks, strip counts, "changed since", the open ones in MCP `view`. 11.3 done: each spread's state (approved, changes, changed, waiting, new) in the strip, the Comments tab and MCP `view`; album approval with "changed since"; then and now side by side; Export note; the next proof marks changed spreads. 11.4 done: LAN share (the latest proof on the studio's network, QR code, comments sent straight in; `qrcode` added). 11.5 done: social carousels (a spread across two 4:5 slides, the cover first, posts of at most 20 slides; Export page panel and palette). 11.6 done: contact-sheet PDFs of spreads or Library photos (A4 or A3, file names as text).
 
 ## Next
-- 7B: album PDF 6 when the owner uploads it; then designs that keep the look (pale, black and white, fades, borders, text places). 0.5.0 (Step 11A) installed 2026-12-29.
+- 7B: plan (plan mode) designs that keep the look (pale, black and white, fades, borders, text places). 0.5.0 (Step 11A) installed 2026-12-29.
 - Later, in a new build and version (owner, 2026-12-29): 10B (Photoshop, PSD, cutouts, upscale), 8B (AI photo selection), 11B (MP4 video). Album-grid thumbnails; larger default chapter titles (Step 9 Notes).
 
 ## Blockers / owner actions
