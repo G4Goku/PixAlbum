@@ -174,7 +174,7 @@ fn ranges() {
     assert_eq!(range_text(&[1, 2, 3, 5, 7, 8]), "1-3,5,7-8");
     assert_eq!(
         run(&FakeHost::wedding(), args("ship", "", "")).unwrap_err(),
-        "action is preflight, export or proof, not \"ship\"."
+        "action is preflight, export, proof or comments, not \"ship\"."
     );
 }
 
@@ -194,5 +194,36 @@ fn proof_starts_the_next_round() {
     let err = run(&host, args("proof", "Wedding", "1-3")).unwrap_err();
     assert!(err.contains("leave out range"), "{err}");
     let err = run(&host, args("send", "Wedding", "")).unwrap_err();
-    assert!(err.contains("preflight, export or proof"), "{err}");
+    assert!(
+        err.contains("preflight, export, proof or comments"),
+        "{err}"
+    );
+}
+
+#[test]
+fn comments_import_a_client_file() {
+    let host = FakeHost::wedding();
+    let mut a = args("comments", "Wedding", "");
+    a.dest = Some(" D:/Mail/Wedding comments 2.json ".into());
+    let text = run(&host, a).unwrap();
+    insta::assert_snapshot!(text, @r"
+    album 1a2b3c4d Wedding
+    Imported 3 comments (3 new) from Asha on proof 2: 1 spread approved, 1 needs changes. view lists the open ones.
+    ");
+    assert_eq!(
+        host.delivered.lock().unwrap()[0],
+        (
+            "1a2b3c4d".into(),
+            vec![],
+            Some("D:/Mail/Wedding comments 2.json".into())
+        )
+    );
+    let err = run(&host, args("comments", "Wedding", "")).unwrap_err();
+    assert!(err.contains("as dest"), "{err}");
+    let mut a = args("comments", "Wedding", "1-3");
+    a.dest = Some("c.json".into());
+    assert!(run(&host, a).unwrap_err().contains("leave out range"));
+    let mut a = args("comments", "Wedding", "");
+    a.dest = Some("notes.txt".into());
+    assert!(run(&host, a).unwrap_err().contains(".json"));
 }

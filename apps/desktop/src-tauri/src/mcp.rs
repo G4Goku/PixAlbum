@@ -11,8 +11,8 @@ use album_doc::{Album, NewAlbum, Preset};
 use album_jobs::JobProgress;
 use album_library::LayoutSpec;
 use album_mcp::{
-    AlbumBrief, Changed, Checked, Host, Marked, McpConfig, OpenProject, ProofStarted, Running,
-    Sheet, SheetOf, Started, Work,
+    AlbumBrief, Changed, Checked, Host, Marked, McpConfig, Note, OpenProject, ProofStarted,
+    Running, Sheet, SheetOf, Started, Work,
 };
 use serde::Serialize;
 use specta::Type;
@@ -215,6 +215,26 @@ impl Host for AppHost {
             round: started.round,
             folder: started.folder,
         })
+    }
+
+    fn import_comments(&self, album: &str, path: &str) -> Result<String, String> {
+        let state = self.0.state::<AppState>();
+        let got = crate::commands::client_comments::import_file(&state, album, path.as_ref())
+            .map_err(|e| IpcError::from(e).message)?;
+        let summary = got.summary();
+        let event = crate::events::CommentsImportedEvent {
+            album: album.to_owned(),
+            summary: summary.clone(),
+        };
+        if let Err(err) = tauri_specta::Event::emit(&event, &self.0) {
+            tracing::warn!(%err, "could not tell the UI about imported comments");
+        }
+        Ok(summary)
+    }
+
+    fn notes(&self, album: &str) -> Vec<Note> {
+        crate::commands::client_comments::notes(&self.0.state::<AppState>(), album)
+            .unwrap_or_default()
     }
 
     fn album(&self, id: &str) -> Result<Album, String> {

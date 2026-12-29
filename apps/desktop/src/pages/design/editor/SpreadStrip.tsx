@@ -12,6 +12,7 @@ import { inApp } from "../../../lib/app";
 import { coverAlbum } from "../../../lib/cover";
 import { Thumbs } from "../../../lib/editor/thumbs";
 import { useAlbum } from "../../../store/album";
+import { useComments } from "../../../store/comments";
 import { useEditor } from "../../../store/editor";
 import { useSpreadDrag } from "../useSpreadDrag";
 
@@ -69,6 +70,7 @@ export function SpreadStrip({
 }) {
   const drop = useAlbum((s) => s.drop);
   const openSpread = useEditor((s) => s.openSpread);
+  const counts = useComments((s) => s.counts);
   const { album } = view;
   const order = album.spreads.map((s) => s.id);
   const box = spreadBox(album.preset);
@@ -140,7 +142,7 @@ export function SpreadStrip({
           type="button"
           role="option"
           aria-selected={coverSpread.id === spreadId}
-          aria-label="Cover"
+          aria-label={withComments("Cover", counts.get(coverSpread.id))}
           tabIndex={-1}
           data-spread-id={coverSpread.id}
           onClick={() => openSpread(coverSpread.id)}
@@ -168,8 +170,11 @@ export function SpreadStrip({
               <div className="bg-white" style={{ width, height: THUMB_H }} />
             )}
           </div>
-          <span className={`text-[11px] ${coverSpread.id === spreadId ? "text-ink" : "text-dim"}`}>
+          <span
+            className={`flex items-center gap-1 text-[11px] ${coverSpread.id === spreadId ? "text-ink" : "text-dim"}`}
+          >
             Cover
+            <CommentCount n={counts.get(coverSpread.id)} />
           </span>
         </button>
       )}
@@ -182,7 +187,7 @@ export function SpreadStrip({
             <div
               role="option"
               aria-selected={open}
-              aria-label={`Spread ${i + 1}`}
+              aria-label={withComments(`Spread ${i + 1}`, counts.get(spread.id))}
               tabIndex={-1}
               data-spread-index={i}
               data-spread-id={spread.id}
@@ -216,8 +221,11 @@ export function SpreadStrip({
                   <div className="bg-white" style={{ width, height: THUMB_H }} />
                 )}
               </div>
-              <span className={`text-[11px] tabular-nums ${open ? "text-ink" : "text-dim"}`}>
+              <span
+                className={`flex items-center gap-1 text-[11px] tabular-nums ${open ? "text-ink" : "text-dim"}`}
+              >
                 {i + 1}
+                <CommentCount n={counts.get(spread.id)} />
               </span>
             </div>
           </Fragment>
@@ -240,6 +248,25 @@ export function SpreadStrip({
 }
 
 /** One spread's thumbnail, drawn again only when that spread (or the album size) changes. */
+function withComments(name: string, n: number | undefined): string {
+  if (!n) return name;
+  return `${name}, ${n} open client comment${n === 1 ? "" : "s"}`;
+}
+
+/** The open client comments on a spread, beside its number. */
+function CommentCount({ n }: { n: number | undefined }) {
+  if (!n) return null;
+  return (
+    <span
+      aria-hidden="true"
+      title={`${n} open client comment${n === 1 ? "" : "s"}`}
+      className="min-w-4 rounded-full bg-gold px-1 text-center font-medium text-[10px] text-canvas leading-4"
+    >
+      {n}
+    </span>
+  );
+}
+
 function StripThumb({
   album,
   index,

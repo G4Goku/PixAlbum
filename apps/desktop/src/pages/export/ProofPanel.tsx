@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { nextRound, roundLine } from "../../lib/proofs";
 import { useJobs } from "../../store/jobs";
 import { useProofs } from "../../store/proofs";
+import { ProofComments } from "./ProofComments";
 
 /**
  * Client proofs of the album: make the next one, follow it, and show the latest one's folder.
@@ -106,6 +107,8 @@ export function ProofPanel({ albumId }: { albumId: string }) {
           )}
         </div>
       )}
+
+      {rounds !== null && rounds.length > 0 && <ProofComments albumId={albumId} />}
 
       {rounds !== null && !studio && (
         <p className="mt-3 text-dim text-xs">

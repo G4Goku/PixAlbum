@@ -24,6 +24,7 @@ import { ExportPage } from "./pages/export/ExportPage";
 import { LibraryPage } from "./pages/library/LibraryPage";
 import { useAlbum } from "./store/album";
 import { followAlbums } from "./store/albumEvents";
+import { followComments, nextComment, useComments } from "./store/comments";
 import { addCover, openCover, removeCover } from "./store/cover";
 import { useCull } from "./store/cull";
 import { useEditor } from "./store/editor";
@@ -53,6 +54,7 @@ export function App() {
   const redoLabel = useMarks((s) => s.redoLabel);
   const albums = useAlbum((s) => s.list);
   const albumId = useAlbum((s) => s.view?.album.id ?? null);
+  const hasComments = useComments((s) => s.counts.size > 0);
   const albumName = useAlbum((s) => s.view?.album.name ?? null);
   const albumUndo = useAlbum((s) => s.view?.undo ?? null);
   const albumRedo = useAlbum((s) => s.view?.redo ?? null);
@@ -96,6 +98,7 @@ export function App() {
     follow(() => followMarks(setNotice), "marks");
     follow(followFiles, "photo files");
     follow(followAlbums, "album saving");
+    follow(followComments, "client comments");
     return () => {
       unmounted = true;
       for (const stop of stops) stop();
@@ -210,6 +213,21 @@ export function App() {
             const latest = useProofs.getState().rounds?.[0];
             if (latest) await proofs.showFolder(latest.n);
           }),
+          importComments: () => {
+            if (!albumId) return;
+            void useComments
+              .getState()
+              .importFile(albumId)
+              .then((line) => {
+                if (line)
+                  useAlbum.setState((s) => ({ message: line, messageKey: s.messageKey + 1 }));
+              });
+          },
+          hasComments,
+          nextComment: () => {
+            goTo("design");
+            nextComment();
+          },
         })
       : [];
     const appCommands = buildPaletteCommands({
@@ -261,6 +279,7 @@ export function App() {
     coverId,
     onCover,
     spreadCommands,
+    hasComments,
   ]);
 
   return (

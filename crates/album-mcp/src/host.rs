@@ -62,6 +62,18 @@ pub struct Started {
     pub folder: String,
 }
 
+/// A client's open comment on an album (Step 11), for `view`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Note {
+    /// The spread's number from 1; 0 for the cover.
+    pub spread: u32,
+    /// The photo under the comment's pin.
+    pub photo: Option<u32>,
+    pub text: String,
+    /// The spread changed since the proof the client saw.
+    pub changed: bool,
+}
+
 /// A client proof the app started.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProofStarted {
@@ -147,6 +159,14 @@ pub trait Host: Send + Sync + 'static {
 
     /// Starts making the album's next client proof (Step 11).
     fn proof(&self, album: &str) -> Result<ProofStarted, String>;
+
+    /// Imports a comments file a client saved from a proof; replies with a summary line.
+    fn import_comments(&self, album: &str, path: &str) -> Result<String, String>;
+
+    /// The client's open comments on an album.
+    fn notes(&self, _album: &str) -> Vec<Note> {
+        Vec::new()
+    }
 
     /// An album as it is now: the open one's live state, another's saved file.
     fn album(&self, id: &str) -> Result<Album, String>;

@@ -9,6 +9,7 @@ use serde::Deserialize;
 
 use crate::albums::{parse_numbers, parse_range, pick, range_text};
 use crate::host::{Host, Sheet, SheetOf};
+use crate::notes::notes_text;
 use crate::outline::outline;
 use crate::view_layouts::layouts;
 
@@ -65,7 +66,11 @@ pub(crate) fn view(
     let total = album.spreads.len() as u32;
     let mut numbers = parse_range(args.spreads.as_deref(), total)?;
     match mode {
-        Mode::Outline => return Ok(Viewed::Outline(outline(&album, &numbers))),
+        Mode::Outline => {
+            let mut text = outline(&album, &numbers);
+            text.push_str(&notes_text(&host.notes(&album.id), &numbers));
+            return Ok(Viewed::Outline(text));
+        }
         Mode::Layouts => {
             let [number] = numbers[..] else {
                 return Err("mode=layouts is for one spread: spreads=3.".into());

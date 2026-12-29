@@ -175,6 +175,12 @@ export const commands = {
 	proofMake: (album: string, options?: InvokeOptions) => __TAURI_INVOKE<ProofStarted>("proof_make", { album }, options),
 	/** Shows proof `n`'s folder in the file manager. */
 	proofOpenFolder: (album: string, n: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("proof_open_folder", { album, n }, options),
+	/** The album's imported comments. */
+	proofComments: (album: string, options?: InvokeOptions) => __TAURI_INVOKE<CommentsView_Serialize>("proof_comments", { album }, options),
+	/** Imports a comments file the client saved from a proof. */
+	proofCommentsImport: (album: string, path: string, options?: InvokeOptions) => __TAURI_INVOKE<ImportedView>("proof_comments_import", { album, path }, options),
+	/** Marks a comment done, or open again. */
+	proofCommentDone: (album: string, key: string, done: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("proof_comment_done", { album, key, done }, options),
 };
 
 /** Events */
@@ -182,6 +188,7 @@ export const events = {
 	albumChangedEvent: makeEvent<AlbumChangedEvent_Serialize, AlbumChangedEvent_Deserialize>("album-changed-event"),
 	albumSavedEvent: makeEvent<AlbumSavedEvent_Serialize, AlbumSavedEvent_Deserialize>("album-saved-event"),
 	analysisChangedEvent: makeEvent<AnalysisChangedEvent, AnalysisChangedEvent>("analysis-changed-event"),
+	commentsImportedEvent: makeEvent<CommentsImportedEvent, CommentsImportedEvent>("comments-imported-event"),
 	filesCheckedEvent: makeEvent<FilesCheckedEvent, FilesCheckedEvent>("files-checked-event"),
 	jobProgressEvent: makeEvent<JobProgressEvent, JobProgressEvent>("job-progress-event"),
 	libraryChangedEvent: makeEvent<LibraryChangedEvent, LibraryChangedEvent>("library-changed-event"),
@@ -620,7 +627,72 @@ export type CameraInfo_Serialize = {
 	last: string | null,
 };
 
+export type ClientFileView = {
+	round: number,
+	client: string,
+	savedAt: string,
+	comments: number,
+	open: number,
+	albumApproved: boolean,
+};
+
 export type ColorSpace = "srgb" | "adobeRgb";
+
+export type CommentView = CommentView_Serialize | CommentView_Deserialize;
+
+export type CommentView_Deserialize = {
+	/**  `<proof id>/<comment id>`. */
+	key: string,
+	round: number,
+	client: string,
+	/**  The spread it is on, the cover's included; 0 when that spread is no longer in the album. */
+	spread: number,
+	text: string,
+	/**  Fractions of the trimmed page. */
+	pin?: [(number | null), (number | null)] | null,
+	at: string,
+	done: boolean,
+	/**  The spread changed since the proof the client saw. */
+	changed: boolean,
+	/**  The photo under the pin now. */
+	photo?: number | null,
+};
+
+export type CommentView_Serialize = {
+	/**  `<proof id>/<comment id>`. */
+	key: string,
+	round: number,
+	client: string,
+	/**  The spread it is on, the cover's included; 0 when that spread is no longer in the album. */
+	spread: number,
+	text: string,
+	/**  Fractions of the trimmed page. */
+	pin: [(number | null), (number | null)] | null,
+	at: string,
+	done: boolean,
+	/**  The spread changed since the proof the client saw. */
+	changed: boolean,
+	/**  The photo under the pin now. */
+	photo: number | null,
+};
+
+/**  Claude Code imported a client's comments: the UI reloads them when `album` is open. */
+export type CommentsImportedEvent = {
+	album: string,
+	summary: string,
+};
+
+export type CommentsView = CommentsView_Serialize | CommentsView_Deserialize;
+
+export type CommentsView_Deserialize = {
+	files: ClientFileView[],
+	comments: CommentView_Deserialize[],
+};
+
+export type CommentsView_Serialize = {
+	files: ClientFileView[],
+	comments: CommentView_Serialize[],
+};
 
 /**  The album's cover: its design and the lab's sizes. */
 export type Cover = Cover_Serialize | Cover_Deserialize;
@@ -942,6 +1014,18 @@ export type FrameMask_Serialize = {
 	shape?: MaskShape,
 	fade?: Fade,
 	brush?: Brush,
+};
+
+export type ImportedView = {
+	round: number,
+	client: string,
+	comments: number,
+	newComments: number,
+	approved: number,
+	changes: number,
+	albumApproved: boolean,
+	/**  One line saying all of it. */
+	summary: string,
 };
 
 /**  Rendering intent for the conversion to the output profile. */

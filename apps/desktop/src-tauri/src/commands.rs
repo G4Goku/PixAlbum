@@ -5,6 +5,7 @@ pub mod albums;
 pub mod app;
 pub mod build;
 pub mod cameras;
+pub mod client_comments;
 pub mod client_proof;
 pub mod export;
 pub mod files;

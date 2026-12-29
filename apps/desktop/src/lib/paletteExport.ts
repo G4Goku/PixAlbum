@@ -8,6 +8,10 @@ export interface ExportActions {
   showExports: () => void;
   makeProof: () => void;
   showProof: () => void;
+  importComments: () => void;
+  /** Some spread has open client comments. */
+  hasComments: boolean;
+  nextComment: () => void;
 }
 
 /** Export commands for the palette's Album group, offered while an album is open. */
@@ -32,5 +36,14 @@ export function buildExportCommands(a: ExportActions): PaletteCommand[] {
       "review",
     ]),
     cmd("proof-show", "Show the latest client proof", a.showProof, ["proof", "client", "folder"]),
+    cmd("comments", "Import client comments", a.importComments, [
+      "proof",
+      "client",
+      "feedback",
+      "notes",
+    ]),
+    ...(a.hasComments
+      ? [cmd("comments-next", "Next client comment", a.nextComment, ["proof", "feedback", "pin"])]
+      : []),
   ];
 }

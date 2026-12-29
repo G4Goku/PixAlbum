@@ -6,11 +6,15 @@ use std::path::{Path, PathBuf};
 use album_doc::Spread;
 use serde::{Deserialize, Serialize};
 
+use crate::feedback::ClientFile;
+
 /// Every proof made of one album, oldest first.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ProofBook {
     pub rounds: Vec<ProofRound>,
+    /// The client's comments files, as imported (Step 11.2).
+    pub feedback: Vec<ClientFile>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

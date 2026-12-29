@@ -11,8 +11,8 @@ use album_library::LayoutSpec;
 use tempfile::TempDir;
 
 use crate::host::{
-    AlbumBrief, Changed, Checked, Finding, Host, Marked, OpenProject, ProofStarted, Sheet, SheetOf,
-    Started, Work,
+    AlbumBrief, Changed, Checked, Finding, Host, Marked, Note, OpenProject, ProofStarted, Sheet,
+    SheetOf, Started, Work,
 };
 
 /// 2026-12-20 00:00 as local wall-clock ms.
@@ -52,6 +52,8 @@ pub(crate) struct FakeHost {
     pub sheets: Mutex<Vec<(SheetOf, u32)>>,
     /// What the next sheets report as soft.
     pub soft: Mutex<usize>,
+    /// The open client comments `view` lists.
+    pub notes: Mutex<Vec<Note>>,
     _dir: Option<TempDir>,
 }
 
@@ -69,6 +71,7 @@ impl FakeHost {
             open: Mutex::default(),
             sheets: Mutex::default(),
             soft: Mutex::default(),
+            notes: Mutex::default(),
             _dir: None,
         })
     }
@@ -217,6 +220,7 @@ impl FakeHost {
             open: Mutex::default(),
             sheets: Mutex::default(),
             soft: Mutex::default(),
+            notes: Mutex::default(),
             _dir: Some(dir),
         })
     }
@@ -396,6 +400,21 @@ impl Host for FakeHost {
             round: 2,
             folder: "C:/Users/me/PixAlbum Exports/Wedding".into(),
         })
+    }
+
+    fn import_comments(&self, album: &str, path: &str) -> Result<String, String> {
+        if !path.ends_with(".json") {
+            return Err("Choose the comments file the client saved (.json).".into());
+        }
+        self.delivered
+            .lock()
+            .unwrap()
+            .push((album.into(), vec![], Some(path.into())));
+        Ok("3 comments (3 new) from Asha on proof 2: 1 spread approved, 1 needs changes".into())
+    }
+
+    fn notes(&self, _album: &str) -> Vec<Note> {
+        self.notes.lock().unwrap().clone()
     }
 
     fn sheet(&self, of: &SheetOf, width: u32) -> Result<Sheet, String> {

@@ -10,6 +10,7 @@ import { currentView, useEditor, useShownView, zoomTo } from "../../../store/edi
 import { shownElements, useElements } from "../../../store/elements";
 import { setDropTarget } from "../../../store/photoDrag";
 import { startTextEdit, useTextEdit } from "../../../store/textEdit";
+import { CommentPins } from "./CommentPins";
 import { CropOverlay } from "./CropOverlay";
 import { EditorCanvas } from "./EditorCanvas";
 import { GuidesOverlay } from "./GuidesOverlay";
@@ -226,6 +227,7 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
               ) : (
                 <SelectionOverlay elements={elements} view={view} size={size} />
               )}
+              <CommentPins preset={album.preset} view={view} elements={elements} />
               <ToolRail />
             </>
           )

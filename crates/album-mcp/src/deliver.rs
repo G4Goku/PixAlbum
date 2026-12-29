@@ -1,5 +1,6 @@
-//! `deliver`: preflight or export an album with its saved export settings. The app checks and
-//! exports; this picks the album and the spreads and writes the short answer.
+//! `deliver`: preflight or export an album with its saved export settings, make a client proof,
+//! or read the comments a client saved from one. The app does the work; this picks the album and
+//! the spreads and writes the short answer.
 
 use rmcp::schemars;
 use serde::Deserialize;
@@ -16,13 +17,13 @@ const MAX_NAMED: usize = 5;
 #[derive(Debug, Default, Deserialize, schemars::JsonSchema)]
 #[schemars(crate = "rmcp::schemars")]
 pub(crate) struct DeliverArgs {
-    /// preflight (default), export or proof.
+    /// preflight (default), export, proof or comments.
     pub action: Option<String>,
     /// Album id or name; default: the open or only album.
     pub album: Option<String>,
     /// Spreads, e.g. 1-10,12; default: all.
     pub range: Option<String>,
-    /// Folder for an export; default: ~/PixAlbum Exports.
+    /// Export folder; for comments, the client's file.
     pub dest: Option<String>,
 }
 
@@ -31,9 +32,10 @@ pub(crate) fn deliver(host: &dyn Host, args: DeliverArgs) -> Result<String, Stri
         None | Some("" | "preflight") => false,
         Some("export") => true,
         Some("proof") => return proof(host, &args),
+        Some("comments") => return comments(host, &args),
         Some(other) => {
             return Err(format!(
-                "action is preflight, export or proof, not {other:?}."
+                "action is preflight, export, proof or comments, not {other:?}."
             ));
         }
     };
@@ -101,6 +103,28 @@ fn proof(host: &dyn Host, args: &DeliverArgs) -> Result<String, String> {
     Ok(format!(
         "album {} {}\nProof {} started: job {} to {}\nFollow it with status wait_s=20.",
         album.id, album.name, started.round, started.job, started.folder
+    ))
+}
+
+/// Imports the comments file a client saved from a proof.
+fn comments(host: &dyn Host, args: &DeliverArgs) -> Result<String, String> {
+    if args.range.as_deref().is_some_and(|r| !r.trim().is_empty()) {
+        return Err("Comments cover the whole album: leave out range.".into());
+    }
+    let Some(file) = args
+        .dest
+        .as_deref()
+        .map(str::trim)
+        .filter(|d| !d.is_empty())
+    else {
+        return Err("Give the client's comments file as dest.".into());
+    };
+    let albums = host.albums()?;
+    let album = pick(&albums, args.album.as_deref())?;
+    let summary = host.import_comments(&album.id, file)?;
+    Ok(format!(
+        "album {} {}\nImported {summary}. view lists the open ones.",
+        album.id, album.name
     ))
 }
 

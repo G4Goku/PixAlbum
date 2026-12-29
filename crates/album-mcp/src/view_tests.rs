@@ -73,6 +73,37 @@ fn outlines_an_album_without_opening_it() {
 }
 
 #[test]
+fn outline_ends_with_the_open_client_comments() {
+    let host = with_album();
+    *host.notes.lock().unwrap() = vec![
+        crate::host::Note {
+            spread: 2,
+            photo: Some(3),
+            text: "Brighter, please".into(),
+            changed: false,
+        },
+        crate::host::Note {
+            spread: 0,
+            photo: None,
+            text: "Love the cover".into(),
+            changed: true,
+        },
+    ];
+    let text = outline_of(&host, args(None, Some("2"), None)).unwrap();
+    assert!(
+        text.ends_with("\nclient comments open 1:\ns2 p0003: Brighter, please"),
+        "{text}"
+    );
+    let all = outline_of(&host, args(None, None, None)).unwrap();
+    assert!(
+        all.ends_with(
+            "client comments open 2:\ncover [changed since the proof]: Love the cover\ns2 p0003: Brighter, please"
+        ),
+        "{all}"
+    );
+}
+
+#[test]
 fn lists_the_layouts_one_spread_could_take() {
     let host = with_album();
     let catalog = catalog(&host);

@@ -17,12 +17,14 @@ use album_doc::{Saver, UserPresets};
 use album_jobs::{Jobs, Pool, default_threads};
 use album_library::{Analysis, Previews, SavedLayouts, SidecarWriter};
 use commands::{
-    album_versions, albums, app as app_cmd, build, cameras, client_proof, export, files, jobs,
-    layouts, library, looks, marks, mcp as mcp_cmd, photos, project, proof, reflow, sample,
+    album_versions, albums, app as app_cmd, build, cameras, client_comments, client_proof, export,
+    files, jobs, layouts, library, looks, marks, mcp as mcp_cmd, photos, project, proof, reflow,
+    sample,
 };
 use events::{
-    AlbumChangedEvent, AlbumSavedEvent, AnalysisChangedEvent, FilesCheckedEvent, JobProgressEvent,
-    LibraryChangedEvent, MarksChangedEvent, PreviewsReadyEvent, SidecarProblemEvent,
+    AlbumChangedEvent, AlbumSavedEvent, AnalysisChangedEvent, CommentsImportedEvent,
+    FilesCheckedEvent, JobProgressEvent, LibraryChangedEvent, MarksChangedEvent,
+    PreviewsReadyEvent, SidecarProblemEvent,
 };
 use mcp::McpServer;
 use state::{AlbumServices, AppState, PhotoServices};
@@ -112,6 +114,9 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             client_proof::proof_rounds,
             client_proof::proof_make,
             client_proof::proof_open_folder,
+            client_comments::proof_comments,
+            client_comments::proof_comments_import,
+            client_comments::proof_comment_done,
         ])
         .events(collect_events![
             JobProgressEvent,
@@ -122,7 +127,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             MarksChangedEvent,
             SidecarProblemEvent,
             AlbumSavedEvent,
-            AlbumChangedEvent
+            AlbumChangedEvent,
+            CommentsImportedEvent
         ])
 }
 

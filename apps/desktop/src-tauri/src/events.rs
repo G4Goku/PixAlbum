@@ -92,3 +92,10 @@ pub struct AlbumChangedEvent {
     pub view: AlbumView,
     pub opened: bool,
 }
+
+/// Claude Code imported a client's comments: the UI reloads them when `album` is open.
+#[derive(Debug, Clone, Serialize, Type, Event)]
+pub struct CommentsImportedEvent {
+    pub album: String,
+    pub summary: String,
+}

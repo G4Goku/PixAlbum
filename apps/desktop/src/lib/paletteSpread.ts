@@ -17,7 +17,7 @@ export interface SpreadState {
   /** What the panel left of the canvas lists. */
   tab: "photos" | "ornaments" | "layers";
   /** What the panel right of the canvas shows. */
-  right: "arrange" | "layouts";
+  right: "arrange" | "layouts" | "comments";
   /** The spread has unlocked photo frames to keep as a layout. */
   canSaveLayout: boolean;
   /** The project's own looks, each with a command to remove it. */
@@ -48,7 +48,7 @@ export interface SpreadActions {
   front: () => void;
   back: () => void;
   showTab: (tab: "photos" | "ornaments" | "layers") => void;
-  showRight: (tab: "arrange" | "layouts") => void;
+  showRight: (tab: "arrange" | "layouts" | "comments") => void;
   saveLayout: () => void;
   /** The canvas bench. */
   measure: () => void;
@@ -146,6 +146,15 @@ export function buildSpreadCommands(s: SpreadState, a: SpreadActions): PaletteCo
       : cmd("arrange", "Show arrange tools", () => a.showRight("arrange"), undefined, [
           "align",
           "style",
+        ]),
+    ...(s.right === "comments"
+      ? []
+      : [
+          cmd("comments", "Show client comments", () => a.showRight("comments"), undefined, [
+            "proof",
+            "feedback",
+            "pins",
+          ]),
         ]),
   );
   const { proof } = s;

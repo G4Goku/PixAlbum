@@ -22,6 +22,7 @@ mod design;
 #[cfg(test)]
 mod fake;
 mod host;
+mod notes;
 mod outline;
 mod prompts;
 mod server;
@@ -32,8 +33,8 @@ mod view_layouts;
 
 pub use config::{McpConfig, connect_command, new_token, url};
 pub use host::{
-    AlbumBrief, Change, Changed, Checked, Finding, Host, Marked, OpenProject, ProofStarted, Sheet,
-    SheetOf, Started, Work,
+    AlbumBrief, Change, Changed, Checked, Finding, Host, Marked, Note, OpenProject, ProofStarted,
+    Sheet, SheetOf, Started, Work,
 };
 pub use server::{Running, start};
 pub use text::photo_id;

@@ -11,7 +11,7 @@ import { useAlbum } from "./album";
 import { useEditor } from "./editor";
 import { openSpread } from "./elements";
 
-export type RightTab = "arrange" | "layouts";
+export type RightTab = "arrange" | "layouts" | "comments";
 
 interface LayoutsState {
   tab: RightTab;

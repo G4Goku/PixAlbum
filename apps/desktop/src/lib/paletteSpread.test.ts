@@ -64,6 +64,7 @@ describe("spread palette commands", () => {
       "Show layers",
       "Show ornaments",
       "Show layouts",
+      "Show client comments",
       "Proof colours for the export profile",
       "Measure canvas dragging",
     ]);
@@ -82,10 +83,11 @@ describe("spread palette commands", () => {
     expect(some).not.toContain("Paste style");
     expect(some).toContain("Lock selection");
     expect(some).toContain("Hide selection");
-    expect(some.slice(-5)).toEqual([
+    expect(some.slice(-6)).toEqual([
       "Show photos",
       "Show ornaments",
       "Show layouts",
+      "Show client comments",
       "Proof colours for the export profile",
       "Measure canvas dragging",
     ]);

@@ -1,13 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildExportCommands, type ExportActions } from "./paletteExport";
 
-const actions = (albumOpen: boolean): ExportActions => ({
+const actions = (albumOpen: boolean, hasComments = false): ExportActions => ({
   albumOpen,
   exportAlbum: vi.fn(),
   checkAlbum: vi.fn(),
   showExports: vi.fn(),
   makeProof: vi.fn(),
   showProof: vi.fn(),
+  importComments: vi.fn(),
+  hasComments,
+  nextComment: vi.fn(),
 });
 
 describe("Export palette commands", () => {
@@ -15,7 +18,7 @@ describe("Export palette commands", () => {
     expect(buildExportCommands(actions(false))).toEqual([]);
   });
 
-  it("export, check, show the files and make a proof", () => {
+  it("export, check, show the files, make a proof and import comments", () => {
     const a = actions(true);
     const list = buildExportCommands(a);
     expect(list.map((c) => c.label)).toEqual([
@@ -24,6 +27,7 @@ describe("Export palette commands", () => {
       "Show exports",
       "Make a client proof",
       "Show the latest client proof",
+      "Import client comments",
     ]);
     expect(list.every((c) => c.group === "Album")).toBe(true);
     for (const c of list) c.run();
@@ -32,5 +36,13 @@ describe("Export palette commands", () => {
     expect(a.showExports).toHaveBeenCalledOnce();
     expect(a.makeProof).toHaveBeenCalledOnce();
     expect(a.showProof).toHaveBeenCalledOnce();
+    expect(a.importComments).toHaveBeenCalledOnce();
+  });
+
+  it("offer the next comment while some are open", () => {
+    const a = actions(true, true);
+    const next = buildExportCommands(a).find((c) => c.label === "Next client comment");
+    next?.run();
+    expect(a.nextComment).toHaveBeenCalledOnce();
   });
 });
