@@ -15,6 +15,7 @@ const actions = (albumOpen: boolean, hasComments = false, sharing = false): Expo
   shareProof: vi.fn(),
   stopShare: vi.fn(),
   makeCarousel: vi.fn(),
+  makeContactSheet: vi.fn(),
 });
 
 describe("Export palette commands", () => {
@@ -22,7 +23,7 @@ describe("Export palette commands", () => {
     expect(buildExportCommands(actions(false))).toEqual([]);
   });
 
-  it("export, check, show the files, make a proof, import comments and make a carousel", () => {
+  it("export, check, show the files, make a proof, import comments, make a carousel and a sheet", () => {
     const a = actions(true);
     const list = buildExportCommands(a);
     expect(list.map((c) => c.label)).toEqual([
@@ -34,6 +35,7 @@ describe("Export palette commands", () => {
       "Import client comments",
       "Share the proof on this network",
       "Make a social carousel",
+      "Make a contact sheet of the album",
     ]);
     expect(list.every((c) => c.group === "Album")).toBe(true);
     for (const c of list) c.run();
@@ -45,6 +47,7 @@ describe("Export palette commands", () => {
     expect(a.importComments).toHaveBeenCalledOnce();
     expect(a.shareProof).toHaveBeenCalledOnce();
     expect(a.makeCarousel).toHaveBeenCalledOnce();
+    expect(a.makeContactSheet).toHaveBeenCalledOnce();
   });
 
   it("stop sharing while a proof is shared", () => {

@@ -28,6 +28,8 @@ pub enum JobKind {
     Proof,
     // Making a social carousel (Step 11.5).
     Carousel,
+    // Making a contact-sheet PDF (Step 11.6).
+    ContactSheet,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]

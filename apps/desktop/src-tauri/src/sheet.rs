@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use album_catalog::{fingerprints, layout_photos};
 use album_doc::{Album, Background, Element};
@@ -239,5 +239,36 @@ impl Cached {
 impl Images for Cached {
     fn image(&self, photo: u32) -> Option<Image> {
         self.images.get(&photo).cloned()
+    }
+}
+
+/// Photos of a contact sheet from the preview cache, each read when it is drawn and let go
+/// after, so a sheet of a whole shoot does not hold it in memory.
+pub(crate) struct OneByOne {
+    cache: PathBuf,
+    fingerprints: HashMap<u32, String>,
+}
+
+impl OneByOne {
+    pub(crate) fn new(state: &AppState, ids: &[u32]) -> Self {
+        let mut wanted = ids
+            .iter()
+            .map(|&id| (id, (String::new(), 0.0)))
+            .collect::<HashMap<_, _>>();
+        fill_fingerprints(state, &mut wanted);
+        Self {
+            cache: state.cache_dir().to_path_buf(),
+            fingerprints: wanted.into_iter().map(|(id, (fp, _))| (id, fp)).collect(),
+        }
+    }
+}
+
+impl Images for OneByOne {
+    fn image(&self, photo: u32) -> Option<Image> {
+        let fp = self.fingerprints.get(&photo).filter(|fp| !fp.is_empty())?;
+        [CachedImage::Preview, CachedImage::Thumb]
+            .iter()
+            .find_map(|&kind| fs::read(cache_path(&self.cache, fp, kind)).ok())
+            .and_then(|bytes| decode(&bytes))
     }
 }

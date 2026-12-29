@@ -58,6 +58,7 @@ pub fn make(job: &ProofJob, progress: &dyn ProofProgress) -> Result<Made, ProofE
     let name = free_name(
         job.base,
         &format!("{} proof {}", safe(&job.album.name), job.round),
+        "zip",
     );
     let part = job.base.join(format!(".{name}.part"));
     if part.exists() {
@@ -166,9 +167,10 @@ fn write_pages(
     Ok(records)
 }
 
-/// `name`, or `name (2)`, `name (3)`… when a folder or zip of that name is there already.
-pub(crate) fn free_name(base: &Path, name: &str) -> String {
-    let taken = |n: &str| base.join(n).exists() || base.join(format!("{n}.zip")).exists();
+/// `name`, or `name (2)`, `name (3)`… when a folder of that name, or a file of it with
+/// the extension `ext`, is there already.
+pub(crate) fn free_name(base: &Path, name: &str, ext: &str) -> String {
+    let taken = |n: &str| base.join(n).exists() || base.join(format!("{n}.{ext}")).exists();
     if !taken(name) {
         return name.to_owned();
     }

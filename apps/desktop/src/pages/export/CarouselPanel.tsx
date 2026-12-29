@@ -1,6 +1,7 @@
 import type { AlbumView_Serialize as AlbumView, Band } from "@pixalbum/bindings";
 import { useEffect } from "react";
 import { Choice } from "../../components/Choice";
+import { JobProgress } from "../../components/JobProgress";
 import { carouselSpreads, countLine } from "../../lib/carousel";
 import { useAlbum } from "../../store/album";
 import { useCarousel } from "../../store/carousel";
@@ -31,7 +32,6 @@ export function CarouselPanel({ album }: { album: AlbumView["album"] }) {
     s.jobs.some((j) => j.kind === "carousel" && j.state === "running"),
   );
   const job = useJobs((s) => (started === null ? undefined : s.jobs.find((j) => j.id === started)));
-  const cancel = useJobs((s) => s.cancel);
 
   useEffect(() => useCarousel.getState().open(album.id), [album.id]);
   if (!ours) return null;
@@ -101,50 +101,13 @@ export function CarouselPanel({ album }: { album: AlbumView["album"] }) {
         )}
       </div>
 
-      {job?.state === "running" ? (
-        <div aria-live="polite" className="mt-4">
-          <div className="flex items-baseline justify-between gap-4">
-            <p className="text-sm">
-              Drawing {Math.min(job.done + 1, job.total)} of {job.total}
-            </p>
-            <button
-              type="button"
-              onClick={() => void cancel(job.id)}
-              className="text-mist text-sm hover:text-ink"
-            >
-              Stop
-            </button>
-          </div>
-          <div
-            role="progressbar"
-            aria-label="Carousel progress"
-            aria-valuemin={0}
-            aria-valuemax={job.total}
-            aria-valuenow={job.done}
-            className="mt-3 h-1 overflow-hidden rounded-full bg-raised"
-          >
-            <div
-              className="h-full bg-gold transition-[width]"
-              style={{ width: `${job.total ? (job.done / job.total) * 100 : 0}%` }}
-            />
-          </div>
-        </div>
-      ) : (
-        job && (
-          <div
-            aria-live="polite"
-            className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-line border-t pt-3"
-          >
-            <p className={`text-sm ${job.state === "failed" ? "text-ember" : "text-mist"}`}>
-              {job.message}
-            </p>
-            {job.state === "done" && (
-              <button type="button" onClick={() => void showFolder()} className={button}>
-                Show folder
-              </button>
-            )}
-          </div>
-        )
+      {job && (
+        <JobProgress
+          job={job}
+          label="Carousel progress"
+          showLabel="Show folder"
+          onShow={() => void showFolder()}
+        />
       )}
       {error && (
         <p role="alert" className="mt-3 text-ember text-xs">

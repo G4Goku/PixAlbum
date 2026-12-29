@@ -193,6 +193,15 @@ export const commands = {
 	carouselMake: (album: string, spreads: number[], cover: boolean, band: Band, options?: InvokeOptions) => __TAURI_INVOKE<CarouselStarted>("carousel_make", { album, spreads, cover, band }, options),
 	/** Shows the latest carousel's folder in the file manager. */
 	carouselShow: (options?: InvokeOptions) => __TAURI_INVOKE<null>("carousel_show", undefined, options),
+	/**
+	 * Starts a contact sheet of `spreads` (spread ids; all when empty), the cover first when
+	 * `cover` and the album has one, each marked PROOF when `proof`. Returns the job.
+	 */
+	contactSheetSpreads: (album: string, spreads: number[], cover: boolean, proof: boolean, paper: SheetPaper, pictures: SheetPictures, options?: InvokeOptions) => __TAURI_INVOKE<number>("contact_sheet_spreads", { album, spreads, cover, proof, paper, pictures }, options),
+	/** Starts a contact sheet of photos `ids`, in that order. Returns the job. */
+	contactSheetPhotos: (ids: number[], paper: SheetPaper, pictures: SheetPictures, options?: InvokeOptions) => __TAURI_INVOKE<number>("contact_sheet_photos", { ids, paper, pictures }, options),
+	/** Shows the latest contact sheet in the file manager. */
+	contactSheetShow: (options?: InvokeOptions) => __TAURI_INVOKE<null>("contact_sheet_show", undefined, options),
 	/** Shares the latest proof of `album` on this computer's network. */
 	shareStart: (album: string, options?: InvokeOptions) => __TAURI_INVOKE<ShareView>("share_start", { album }, options),
 	/** Stops sharing. */
@@ -1128,7 +1137,7 @@ export type Issue_Serialize = {
 	problem: Problem_Serialize,
 };
 
-export type JobKind = "import" | "previews" | "relink" | "export" | "analysis" | "proof" | "carousel";
+export type JobKind = "import" | "previews" | "relink" | "export" | "analysis" | "proof" | "carousel" | "contact_sheet";
 
 export type JobProgress = {
 	id: number,
@@ -1858,6 +1867,11 @@ export type ShareView = {
 	url: string,
 	qr: QrView,
 };
+
+export type SheetPaper = "a4" | "a3";
+
+/**  How large the pictures are, and so how many a page holds. */
+export type SheetPictures = "large" | "medium" | "small";
 
 /**
  *  Some XMP sidecars could not be written (only when write-back is on). The marks are saved in

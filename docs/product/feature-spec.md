@@ -68,7 +68,7 @@ Priority: **P0** = MVP (M1–M3) · **P1** = v1.0 (M4–M6) · **P2** = later. �
 - P0 Export queue: parallel, cancellable, resumable; export report.
 - P1 PDF/X-4 (RGB) and PDF/X-1a (CMYK via ICC) with trim and bleed boxes. PDF/X-4 done (Step 10.8): one PDF for the album and one for the cover, each page the spread as one JPEG at the export DPI and profile, the output intent from the export profile.
 - P1 Layered PSD/PSB (photo layers with masks) for finishing in Photoshop.
-- P1 Proof exports: low-res with watermark; contact-sheet PDF.
+- P1 Proof exports: low-res with watermark; contact-sheet PDF. Built (11.6): the album's spreads (Export page) or photos of the Library (the selection or everything listed) on A4 or A3, three picture sizes, file names as text a client can copy, an optional PROOF mark.
 - P1 ★ Soft-proof with the lab's ICC profile.
 - P1 ★ Resolution rescue: local AI upscale for photos below the target PPI.
 - P2 IDML export.

@@ -11,7 +11,7 @@ use skia_safe::textlayout::{
     FontCollection, Paragraph, ParagraphBuilder, ParagraphStyle, TextAlign as Align, TextStyle,
     TypefaceFontProvider,
 };
-use skia_safe::{Canvas, Data, Font, FontMgr, FontStyle, Paint};
+use skia_safe::{Canvas, Color, Data, Font, FontMgr, FontStyle, Paint};
 
 use crate::RenderError;
 use crate::color::color4f;
@@ -65,6 +65,54 @@ impl Fonts {
         let mut font = Font::from_typeface(face, px);
         font.set_edging(Edging::AntiAlias);
         Some(font)
+    }
+
+    /// `text` on one line `width` wide, in the canvas's units, in the bundled sans with the
+    /// fallbacks for Indian scripts. Text too long is made smaller, to two thirds of `size`;
+    /// longer still, it ends in "…". `None` without fonts or text.
+    pub fn line(
+        &self,
+        text: &str,
+        size: f32,
+        bold: bool,
+        color: Color,
+        align: Align,
+        width: f32,
+    ) -> Option<Paragraph> {
+        let collection = self.collection.as_ref()?;
+        if text.is_empty() {
+            return None;
+        }
+        let lay_out = |size: f32| {
+            let mut ts = TextStyle::new();
+            ts.set_color(color);
+            ts.set_font_families(&fonts().stack("Poppins"));
+            ts.set_font_size(size);
+            ts.set_font_style(if bold {
+                FontStyle::bold()
+            } else {
+                FontStyle::normal()
+            });
+            let mut style = ParagraphStyle::new();
+            style.set_text_align(align);
+            style.set_max_lines(1);
+            style.set_ellipsis("…");
+            style.turn_hinting_off();
+            style.set_apply_rounding_hack(false);
+            style.set_text_style(&ts);
+            let mut builder = ParagraphBuilder::new(&style, collection.clone());
+            builder.push_style(&ts);
+            builder.add_text(text);
+            let mut paragraph = builder.build();
+            paragraph.layout(width);
+            paragraph
+        };
+        let paragraph = lay_out(size);
+        let wide = paragraph.max_intrinsic_width();
+        if wide <= width {
+            return Some(paragraph);
+        }
+        Some(lay_out(size * (width / wide * 0.99).max(2.0 / 3.0)))
     }
 
     /// The box's text laid out to its width, in layout units; `paint` overrides the colour

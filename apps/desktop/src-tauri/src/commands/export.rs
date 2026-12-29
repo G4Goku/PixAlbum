@@ -348,20 +348,20 @@ pub(crate) fn default_base(
     project: &str,
     album: &Album,
 ) -> Result<PathBuf, Error> {
+    Ok(project_base(app, project)?.join(safe(&album.name)))
+}
+
+/// The folder the project's exports, proofs and sheets go in.
+pub(crate) fn project_base(app: &AppHandle, project: &str) -> Result<PathBuf, Error> {
     // Debug builds can keep test exports away from the user's own export folder.
     #[cfg(debug_assertions)]
     if let Some(dir) = std::env::var_os("PIXALBUM_EXPORTS_DIR") {
-        return Ok(PathBuf::from(dir)
-            .join(safe(project))
-            .join(safe(&album.name)));
+        return Ok(PathBuf::from(dir).join(safe(project)));
     }
     // The home folder, not Pictures: Pictures is often synced to the cloud (OneDrive), which
     // would upload every print file.
     let home = app.path().home_dir().map_err(Error::internal)?;
-    Ok(home
-        .join("PixAlbum Exports")
-        .join(safe(project))
-        .join(safe(&album.name)))
+    Ok(home.join("PixAlbum Exports").join(safe(project)))
 }
 
 /// Exports never go into (or below) a folder photos were imported from.

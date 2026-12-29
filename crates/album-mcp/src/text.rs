@@ -325,6 +325,7 @@ fn kind_name(kind: JobKind) -> &'static str {
         JobKind::Analysis => "checks",
         JobKind::Proof => "proof",
         JobKind::Carousel => "carousel",
+        JobKind::ContactSheet => "contact sheet",
     }
 }
 

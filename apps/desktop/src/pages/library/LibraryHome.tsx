@@ -1,5 +1,5 @@
 import type { PhotoColumns, ProjectInfo } from "@pixalbum/bindings";
-import { Clock, ImagePlus, ListChecks } from "lucide-react";
+import { Clock, FileText, ImagePlus, ListChecks } from "lucide-react";
 import { useEffect } from "react";
 import { PageHeader } from "../../components/PageHeader";
 import { buildFilter, countLine } from "../../lib/filter";
@@ -19,6 +19,7 @@ import { Loupe } from "./Loupe";
 import { MarkToast } from "./MarkToast";
 import { MissingBanner } from "./MissingBanner";
 import { PhotoGrid } from "./PhotoGrid";
+import { PhotoSheetDialog } from "./PhotoSheet";
 import { useLibraryKeys } from "./useLibraryKeys";
 
 /** The Library page with a project open: import, then browse the photos. */
@@ -61,6 +62,7 @@ export function LibraryHome({ project }: { project: ProjectInfo }) {
         actions={
           !empty && (
             <>
+              <PhotoSheetButton />
               <ClientListButton />
               <CameraTimesButton />
               <ImportButton />
@@ -83,6 +85,7 @@ export function LibraryHome({ project }: { project: ProjectInfo }) {
           <MarkToast raised={view === "loupe"} />
           <CameraTimesDialog />
           <ClientListDialog />
+          <PhotoSheetDialog />
         </>
       )}
     </section>
@@ -122,6 +125,20 @@ export function Body({
   if (view === "loupe") return <Loupe list={list} />;
   if (view === "compare") return <Compare list={list} />;
   return <PhotoGrid list={list} checks={checks} />;
+}
+
+function PhotoSheetButton() {
+  return (
+    <button
+      type="button"
+      onClick={() => useUi.getState().setLibraryDialog("contact")}
+      title="Contact sheet of photos"
+      aria-label="Contact sheet of photos"
+      className="shrink-0 rounded-lg border border-line p-2 text-mist hover:bg-raised hover:text-ink"
+    >
+      <FileText className="size-4" aria-hidden="true" />
+    </button>
+  );
 }
 
 function ClientListButton() {

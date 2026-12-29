@@ -142,11 +142,9 @@ fn start(
 }
 
 /// Spread indices in album order for the ids asked for; every spread when none are.
-fn chosen(album: &Album, ids: &[u32]) -> Result<Vec<usize>, Error> {
+pub(crate) fn chosen(album: &Album, ids: &[u32]) -> Result<Vec<usize>, Error> {
     if album.spreads.is_empty() {
-        return Err(Error::Conflict(
-            "Add spreads to the album before making a carousel.".into(),
-        ));
+        return Err(Error::Conflict("Add spreads to the album first.".into()));
     }
     let indices: Vec<usize> = album
         .spreads

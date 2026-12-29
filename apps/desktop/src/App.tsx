@@ -26,6 +26,7 @@ import { useAlbum } from "./store/album";
 import { followAlbums } from "./store/albumEvents";
 import { useCarousel } from "./store/carousel";
 import { followComments, nextComment, useComments } from "./store/comments";
+import { useContactSheet } from "./store/contactSheet";
 import { addCover, openCover, removeCover } from "./store/cover";
 import { useCull } from "./store/cull";
 import { useEditor } from "./store/editor";
@@ -151,6 +152,7 @@ export function App() {
             selectAll: toPhotos(() => photos().selectAll()),
             cameraTimes: toLibrary(() => useUi.getState().setLibraryDialog("cameras")),
             clientList: toLibrary(() => useUi.getState().setLibraryDialog("names")),
+            contactSheet: toLibrary(() => useUi.getState().setLibraryDialog("contact")),
             measureScroll: toLibrary(() => {
               const p = photos();
               p.setView("grid");
@@ -248,6 +250,10 @@ export function App() {
           makeCarousel: toExport(async () => {
             const open = useAlbum.getState().view?.album;
             if (open) await useCarousel.getState().make(open);
+          }),
+          makeContactSheet: toExport(async () => {
+            const open = useAlbum.getState().view?.album;
+            if (open) await useContactSheet.getState().makeOfAlbum(open);
           }),
         })
       : [];

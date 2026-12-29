@@ -17,6 +17,7 @@ export interface ExportActions {
   shareProof: () => void;
   stopShare: () => void;
   makeCarousel: () => void;
+  makeContactSheet: () => void;
 }
 
 /** Export commands for the palette's Album group, offered while an album is open. */
@@ -66,6 +67,13 @@ export function buildExportCommands(a: ExportActions): PaletteCommand[] {
       "slides",
       "swipe",
       "share",
+    ]),
+    cmd("contact", "Make a contact sheet of the album", a.makeContactSheet, [
+      "pdf",
+      "print",
+      "a4",
+      "a3",
+      "overview",
     ]),
   ];
 }

@@ -14,6 +14,7 @@ function actions(over: Partial<PhotoActions> = {}): PhotoActions {
     selectAll: vi.fn(),
     cameraTimes: vi.fn(),
     clientList: vi.fn(),
+    contactSheet: vi.fn(),
     measureScroll: vi.fn(),
     ...over,
   };

@@ -166,9 +166,10 @@ Size: XL.
 
 ## Step 11 — Proofing & deliverables (after the MVP)
 Split (owner, 2026-12-29) into **11A**, local without new runtimes (offline flipbook proof, comments back as pins, approvals and version compare, LAN share, carousels, contact-sheet PDF), and **11B** later (MP4 video with FFmpeg). Details: [steps/step-11-proofing.md](steps/step-11-proofing.md).
-- [ ] Offline HTML flipbook proof with comments; import comments back as pins
-- [ ] LAN share with QR code, version compare, approvals
-- [ ] Flip-through video (MP4), social carousels, contact-sheet PDF
+- [x] Offline HTML flipbook proof with comments; import comments back as pins
+- [x] LAN share with QR code, version compare, approvals
+- [x] Social carousels, contact-sheet PDF
+- [ ] Flip-through video (MP4) (11B)
 
 Size: L.
 

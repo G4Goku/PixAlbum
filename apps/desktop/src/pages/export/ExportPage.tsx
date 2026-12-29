@@ -7,6 +7,7 @@ import { groupIssues, settingsProblem, spreadNumbers } from "../../lib/exportSet
 import { pageById } from "../../lib/pages";
 import { useAlbum } from "../../store/album";
 import { useCarousel } from "../../store/carousel";
+import { useContactSheet } from "../../store/contactSheet";
 import { useExport } from "../../store/exportPage";
 import { useJobs } from "../../store/jobs";
 import { useProject } from "../../store/project";
@@ -14,6 +15,7 @@ import { useProofs } from "../../store/proofs";
 import { useUi } from "../../store/ui";
 import { CarouselPanel } from "./CarouselPanel";
 import { CheckList } from "./CheckList";
+import { ContactSheetPanel } from "./ContactSheetPanel";
 import { ExportForm } from "./ExportForm";
 import { ExportStatus } from "./ExportStatus";
 import { PrintSheet } from "./PrintSheet";
@@ -36,6 +38,7 @@ export function ExportPage() {
       useExport.getState().reset();
       useProofs.getState().reset();
       useCarousel.getState().reset();
+      useContactSheet.getState().reset();
     }
   }, [path]);
 
@@ -98,6 +101,7 @@ function ExportView({ view, onChooseAlbum }: { view: AlbumView; onChooseAlbum: (
               <CheckList album={album} />
               <ProofPanel albumId={album.id} />
               <CarouselPanel album={album} />
+              <ContactSheetPanel album={album} />
             </div>
           </div>
         )}

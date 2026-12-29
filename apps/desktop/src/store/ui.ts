@@ -6,7 +6,7 @@ export const PAGE_IDS = ["library", "cull", "design", "export"] as const;
 export type PageId = (typeof PAGE_IDS)[number];
 export type Density = "comfortable" | "compact";
 /** Dialogs the Library opens over the photos. */
-export type LibraryDialog = "cameras" | "names";
+export type LibraryDialog = "cameras" | "names" | "contact";
 
 interface UiState {
   page: PageId;

@@ -16,6 +16,7 @@ export interface PhotoActions {
   selectAll: () => void;
   cameraTimes: () => void;
   clientList: () => void;
+  contactSheet: () => void;
   /** Times the grid's frames while it scrolls (a diagnostic). */
   measureScroll: () => void;
 }
@@ -75,6 +76,12 @@ export function buildPhotoCommands(a: PhotoActions): PaletteCommand[] {
       "favourites",
       "picks",
       "paste",
+    ]),
+    cmd("contact", "Contact sheet of photos…", a.contactSheet, undefined, [
+      "pdf",
+      "print",
+      "proof sheet",
+      "client",
     ]),
     {
       ...cmd("measure.scroll", "Measure grid scrolling", a.measureScroll, undefined, [

@@ -56,7 +56,7 @@ Direct dependencies; versions as locked in `Cargo.lock` / `pnpm-lock.yaml`. Chec
 | getrandom | 0.4 | MIT OR Apache-2.0 | The MCP token, the proof share's token |
 | qrcode (default features off: no image crates) | 0.15 | MIT OR Apache-2.0 (read 2026-12-29) | The proof share's QR code, drawn as one SVG path in the UI (Step 11.4) |
 | pdf-writer (+ itoa, memchr, ryu, bitflags) | 0.16 | MIT OR Apache-2.0 (ryu: Apache-2.0 OR BSL-1.0; memchr: Unlicense OR MIT) | PDF/X-4 export (typst's step-by-step writer) |
-| skia-safe, skia-bindings | 0.153 | MIT | Export renderer (`album-render`: Step 5 parity, Step 6 export). Downloads prebuilt Skia binaries, which bundle Skia and its libraries (see "Skia and CanvasKit" below) |
+| skia-safe, skia-bindings | 0.153 | MIT | Export renderer (`album-render`: Step 5 parity, Step 6 export) and contact-sheet PDFs (its PDF writer, Step 11.6). Downloads prebuilt Skia binaries, which bundle Skia and its libraries (see "Skia and CanvasKit" below) |
 
 ### Rust dev-only (tests, not shipped)
 | Crate | Version | Licence |
@@ -64,7 +64,7 @@ Direct dependencies; versions as locked in `Cargo.lock` / `pnpm-lock.yaml`. Chec
 | tempfile | 3.27 | MIT OR Apache-2.0 |
 | insta (+ similar, console, encode_unicode, portable-atomic) | 1.49 | Apache-2.0 (similar: Apache-2.0; console: MIT; others MIT OR Apache-2.0) |
 | tower (util) | 0.5 | MIT |
-| lopdf (default features off; + nom, weezl, flate2, encoding_rs, md-5, sha2, aes, cbc and others) | 0.48 | MIT (nom: MIT; encoding_rs: (Apache-2.0 OR MIT) AND BSD-3-Clause; brotli-decompressor: BSD-3-Clause/MIT; the rest MIT OR Apache-2.0) | Reads our PDFs back in the PDF/X-4 check |
+| lopdf (default features off; + nom, weezl, flate2, encoding_rs, md-5, sha2, aes, cbc and others) | 0.48 | MIT (nom: MIT; encoding_rs: (Apache-2.0 OR MIT) AND BSD-3-Clause; brotli-decompressor: BSD-3-Clause/MIT; the rest MIT OR Apache-2.0) | Reads our PDFs back in the PDF/X-4 check and the contact-sheet tests |
 
 ### JS packages (UI, bundled)
 | Package | Version | Licence | Notes |

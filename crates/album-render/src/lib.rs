@@ -1,7 +1,7 @@
 //! Draws album spreads with native Skia, following the renderer specification in
 //! `docs/steps/step-05-editor.md`. `packages/renderer` does the same with CanvasKit in the
 //! editor; the parity goldens in `fixtures/render/` hold both to it. `sheet` draws contact
-//! sheets of spreads or photos for Claude Code.
+//! sheets of spreads or photos for Claude Code, `print_sheet` the ones people print (PDF).
 
 mod adjust;
 mod alone;
@@ -15,6 +15,7 @@ mod mask;
 mod ornament;
 mod photo;
 mod placement;
+mod print_sheet;
 mod proof_page;
 mod shaders;
 mod sheet;
@@ -23,9 +24,9 @@ pub mod ssim;
 mod text;
 
 use album_doc::Album;
-use skia_safe::{Canvas, Color, Data, Rect, surfaces};
+use skia_safe::{Color, Data, surfaces};
 
-pub use skia_safe::Image;
+pub use skia_safe::{Canvas, Image, Rect};
 
 pub use alone::render_frame_alone;
 pub use background::gradient_points;
@@ -35,6 +36,9 @@ pub use foil::{foil_source, foil_uniforms};
 pub use mask::{RAMP, outline_path, ramp_stops};
 pub use ornament::{Cmd, ornament_path, parse as parse_ornament, placements};
 pub use placement::{Placement, photo_placement};
+pub use print_sheet::{
+    Cell, PageLayout, PageText, Paper, draw_page, page_layout, picture, picture_width, write_pdf,
+};
 pub use proof_page::{PROOF_WORD, render_proof_page, render_trimmed, watermark};
 pub use shaders::source as texture_source;
 pub use sheet::{

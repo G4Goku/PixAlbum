@@ -2,6 +2,7 @@
 //! in one offline flipbook page, numbered in rounds that the project bundle remembers.
 
 pub mod carousel;
+pub mod contact;
 pub mod feedback;
 pub mod flipbook;
 pub mod package;
@@ -20,7 +21,7 @@ pub enum ProofError {
     Cancelled,
     #[error("could not draw {0}: {1}")]
     Render(String, String),
-    #[error("could not write the proof: {0}")]
+    #[error("could not write the files: {0}")]
     Write(String),
     /// A comments file that cannot be imported, and why.
     #[error("{0}")]

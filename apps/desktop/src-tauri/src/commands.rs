@@ -9,6 +9,7 @@ pub mod carousel;
 pub mod client_comments;
 pub mod client_proof;
 pub mod client_status;
+pub mod contact_sheet;
 pub mod export;
 pub mod files;
 pub mod jobs;

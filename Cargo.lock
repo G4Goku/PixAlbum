@@ -180,6 +180,7 @@ dependencies = [
  "axum",
  "blake3",
  "getrandom 0.4.4",
+ "lopdf",
  "serde",
  "serde_json",
  "tempfile",

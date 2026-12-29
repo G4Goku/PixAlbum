@@ -96,7 +96,11 @@ pub fn make(job: &CarouselJob, progress: &dyn ProofProgress) -> Result<CarouselM
         return Err(ProofError::Write("there are no spreads to show".into()));
     }
     fs::create_dir_all(job.base)?;
-    let name = free_name(job.base, &format!("{} carousel", safe(&job.album.name)));
+    let name = free_name(
+        job.base,
+        &format!("{} carousel", safe(&job.album.name)),
+        "zip",
+    );
     let part = job.base.join(format!(".{name}.part"));
     if part.exists() {
         fs::remove_dir_all(&part)?;
