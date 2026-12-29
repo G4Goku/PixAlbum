@@ -115,6 +115,19 @@ pub fn place_page(node: &Node, side: usize, preset: &Preset, tokens: &Tokens) ->
     out
 }
 
+/// A rectangle in shares of the spread's trim box, in millimetres and cut to the bleed.
+pub(crate) fn cut_to_bleed([x, y, w, h]: [f64; 4], preset: &Preset) -> Rect {
+    let slot = FreeSlot {
+        x,
+        y,
+        w,
+        h,
+        hero: false,
+        look: None,
+    };
+    free(&slot, spread_area(preset).rect, preset).rect
+}
+
 /// A free-form slot, cut to the bleed: one that reaches past it fills the bleed exactly.
 fn free(s: &FreeSlot, area: Rect, preset: &Preset) -> SlotRect {
     let trim = preset.spread();

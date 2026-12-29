@@ -16,6 +16,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::LayoutError;
+use crate::look::{Decor, SlotLook, Tone};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -241,6 +242,9 @@ pub struct FreeSlot {
     pub h: f64,
     #[serde(default)]
     pub hero: bool,
+    /// How an album design shows the photo here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub look: Option<SlotLook>,
 }
 
 /// What a layout places.
@@ -264,6 +268,10 @@ pub struct Layout {
     pub photos: usize,
     /// Styles it suits; empty means every style.
     pub styles: Vec<String>,
+    /// The page colour an album design sets.
+    pub page: Option<Tone>,
+    /// What an album design places among its photos, bottom first.
+    pub decor: Vec<Decor>,
 }
 
 impl Layout {
@@ -291,6 +299,11 @@ pub struct LayoutSpec {
     pub fold: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub styles: Vec<String>,
+    /// Free layouts only: the page colour and what lies among the photos.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page: Option<Tone>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub decor: Vec<Decor>,
 }
 
 #[cfg(test)]

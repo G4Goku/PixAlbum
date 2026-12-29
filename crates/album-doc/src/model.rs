@@ -5,7 +5,7 @@
 //! Adding an optional field (with `#[serde(default)]`) needs no new schema version; renaming,
 //! removing or changing the meaning of one does (see `migrate.rs`).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -62,6 +62,43 @@ pub struct Spread {
     /// The story chapter it belongs to (Step 7).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chapter: Option<String>,
+    /// What an album design placed here beside the photos.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub design: Option<DesignMark>,
+}
+
+/// What an album design gave a spread, so the next layout can take it away again. Ids of
+/// elements deleted since then may still be listed.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DesignMark {
+    /// Its colour blocks, line boxes and words.
+    #[serde(default)]
+    pub placed: Vec<u32>,
+    /// Photo frames it turned black and white.
+    #[serde(default)]
+    pub mono: Vec<u32>,
+    /// Photo frames it gave an edge or round corners.
+    #[serde(default)]
+    pub edged: Vec<u32>,
+    #[serde(default)]
+    pub page: Option<PageMark>,
+}
+
+/// A page colour an album design set.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PageMark {
+    pub before: Background,
+    pub set: Background,
+}
+
+impl DesignMark {
+    fn renumber(&mut self, ids: &HashMap<u32, u32>) {
+        for list in [&mut self.placed, &mut self.mono, &mut self.edged] {
+            *list = list.iter().filter_map(|id| ids.get(id).copied()).collect();
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
@@ -156,6 +193,29 @@ impl Spread {
             elements: Vec::new(),
             template: None,
             chapter: None,
+            design: None,
+        }
+    }
+
+    /// The page without an album design's colour: the one before it, unless the user has changed
+    /// the page since.
+    pub fn own_background(&self) -> &Background {
+        match self.design.as_ref().and_then(|d| d.page.as_ref()) {
+            Some(p) if p.set == self.background => &p.before,
+            _ => &self.background,
+        }
+    }
+
+    /// Gives the spread's elements fresh ids, its design's record following.
+    pub(crate) fn renumber(&mut self, mut take: impl FnMut() -> u32) {
+        let mut ids = HashMap::new();
+        for element in &mut self.elements {
+            let new = take();
+            ids.insert(element.id(), new);
+            element.set_id(new);
+        }
+        if let Some(design) = &mut self.design {
+            design.renumber(&ids);
         }
     }
 }

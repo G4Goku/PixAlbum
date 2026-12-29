@@ -140,6 +140,7 @@ dependencies = [
  "album-imaging",
  "album-jobs",
  "album-layout",
+ "album-render",
  "image",
  "rusqlite",
  "serde_json",

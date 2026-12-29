@@ -20,6 +20,7 @@ mod previews;
 mod reflow;
 mod saved_layouts;
 mod sidecars;
+mod spread_colors;
 mod walk;
 
 pub use album_designs::album_designs;
@@ -43,8 +44,8 @@ pub use error::{LibraryError, Result};
 pub use files::{FileCheck, RelinkSummary, check_files, relink};
 pub use import::{ImportOptions, ImportSummary, import};
 pub use layouts::{
-    MAX_BLANK, MAX_SUGGESTIONS, SuggestedFrame, Suggestion, apply as apply_layout, layout_shape,
-    spread_layout, suggest as suggest_layouts,
+    FrameShown, MAX_BLANK, MAX_SUGGESTIONS, SuggestedFrame, Suggestion, apply as apply_layout,
+    layout_shape, spread_layout, suggest as suggest_layouts,
 };
 pub use looks::{MAX_LOOK_BYTES, import_look, look_uses, project_looks, remove_look};
 pub use marking::{MarkHistory, Marked, UNDO_LIMIT};
@@ -52,3 +53,4 @@ pub use previews::{Previews, ReadySink};
 pub use reflow::{ReflowSummary, copy_name, reflow_album};
 pub use saved_layouts::{MAX_SAVED, SavedLayouts};
 pub use sidecars::{ProblemSink, SidecarWriter, sidecar_path, write_sidecar};
+pub use spread_colors::SpreadColors;

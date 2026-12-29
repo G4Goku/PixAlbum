@@ -57,7 +57,9 @@ export function LayoutsPanel({ preset, spread }: { preset: Preset; spread: Sprea
   const page = useLayouts((s) => s.page);
   const shuffle = useLayouts((s) => s.shuffle);
   const busy = useLayouts((s) => s.busy);
-  const key = listKey(list, spread.elements, count);
+  const look = useLayouts((s) => s.look);
+  const setLook = useLayouts((s) => s.setLook);
+  const key = listKey(list, spread.elements, count, look);
   const blank = frames.length === 0;
   const designs = list === "designs";
 
@@ -108,6 +110,20 @@ export function LayoutsPanel({ preset, spread }: { preset: Preset; spread: Sprea
           </button>
         )}
       </div>
+      {designs && (
+        <label
+          className="flex items-center justify-between text-mist text-xs"
+          title="Off places only the photo frames, in the album's own style"
+        >
+          With colours, effects and word places
+          <input
+            type="checkbox"
+            checked={look}
+            onChange={(e) => setLook(e.target.checked)}
+            className="size-4 accent-gold"
+          />
+        </label>
+      )}
       {blank && !designs && (
         <div className="flex items-center justify-between">
           <span className="text-dim text-xs">Frames to add</span>

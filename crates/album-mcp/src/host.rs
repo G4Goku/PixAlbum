@@ -1,11 +1,12 @@
 //! What the tools need from the running app.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use album_catalog::{Catalog, MarkSet};
 use album_doc::{Album, Edit, Looks, NewAlbum, Preset};
 use album_jobs::JobProgress;
-use album_library::LayoutSpec;
+use album_library::{LayoutSpec, SpreadColors};
 
 /// The project open in the app.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -207,6 +208,9 @@ pub trait Host: Send + Sync + 'static {
     fn looks(&self) -> Looks {
         Looks::builtin()
     }
+
+    /// Colours of spreads' photos, for album designs.
+    fn colors(&self) -> Arc<SpreadColors>;
 
     /// Makes an album and opens it in the app; returns its id.
     fn create(&self, spec: NewAlbum) -> Result<String, String>;

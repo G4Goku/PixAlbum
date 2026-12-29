@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use album_doc::Spread;
+use album_doc::{Element, Spread};
 use serde::{Deserialize, Serialize};
 
 use crate::feedback::ClientFile;
@@ -54,8 +54,17 @@ impl ProofBook {
 }
 
 /// A hash of what the spread shows: its elements and background, photos by fingerprint.
+///
+/// What the client never sees does not count: an album design's sample words and its record.
 pub fn spread_hash(spread: &Spread) -> String {
-    hash_of(spread)
+    let sample = |e: &Element| matches!(e, Element::Text(t) if t.sample);
+    if spread.design.is_none() && !spread.elements.iter().any(sample) {
+        return hash_of(spread);
+    }
+    let mut seen = spread.clone();
+    seen.design = None;
+    seen.elements.retain(|e| !sample(e));
+    hash_of(&seen)
 }
 
 pub(crate) fn hash_of<T: Serialize>(value: &T) -> String {
@@ -150,5 +159,21 @@ mod tests {
         let mut changed = album.spreads[2].clone();
         changed.elements.pop();
         assert_ne!(first, spread_hash(&changed));
+
+        let mut design = album.spreads[2].clone();
+        design.design = Some(album_doc::DesignMark::default());
+        let mut words =
+            album_doc::TextBox::new(900, design.elements[0].rect(), "Names", "Lora", 18.0);
+        words.sample = true;
+        design.elements.push(Element::Text(words.clone()));
+        assert_eq!(
+            first,
+            spread_hash(&design),
+            "sample words are not on the page"
+        );
+        words.sample = false;
+        design.elements.pop();
+        design.elements.push(Element::Text(words));
+        assert_ne!(first, spread_hash(&design));
     }
 }

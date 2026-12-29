@@ -49,6 +49,11 @@ export function TextSection({
   const hasItalic = family.files["400i"] !== undefined;
   return (
     <PanelSection title="Text" hint={texts.length > 1 ? `${texts.length} boxes` : undefined}>
+      {texts.some((e) => e.sample) && (
+        <p className="mb-2 text-dim text-xs">
+          Sample words do not print. Double-click them to type your own.
+        </p>
+      )}
       <FontPicker
         value={family.family}
         disabled={locked}

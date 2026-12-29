@@ -3,12 +3,12 @@
 //! album saver.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use album_catalog::{Project, RecentList, SettingsFile};
 use album_doc::{AlbumSession, AlbumStore, Saver, UserPresets};
 use album_jobs::Jobs;
-use album_library::{Analysis, MarkHistory, Previews, SavedLayouts, SidecarWriter};
+use album_library::{Analysis, MarkHistory, Previews, SavedLayouts, SidecarWriter, SpreadColors};
 
 pub struct AppState {
     project: Mutex<Option<Project>>,
@@ -22,6 +22,8 @@ pub struct AppState {
     photos: PhotoServices,
     sidecars: SidecarWriter,
     albums: AlbumServices,
+    /// Colours of spreads' photos, for album designs.
+    colors: Arc<SpreadColors>,
     /// Where previews and thumbnails are cached (`<app cache>/previews`).
     cache_dir: PathBuf,
 }
@@ -46,6 +48,7 @@ impl AppState {
             photos,
             sidecars,
             albums,
+            colors: Arc::new(SpreadColors::new(cache_dir.clone())),
             cache_dir,
         }
     }
@@ -103,6 +106,11 @@ impl AppState {
     /// Layouts the user saved, in the app's config folder.
     pub fn layouts(&self) -> &SavedLayouts {
         &self.albums.layouts
+    }
+
+    /// Colours of spreads' photos, for album designs.
+    pub fn colors(&self) -> &Arc<SpreadColors> {
+        &self.colors
     }
 
     pub fn cache_dir(&self) -> &Path {

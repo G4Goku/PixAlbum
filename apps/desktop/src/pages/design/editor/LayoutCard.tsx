@@ -1,6 +1,7 @@
 import type { LayoutItem_Serialize as LayoutItem } from "@pixalbum/bindings";
 import { X } from "lucide-react";
-import type { Card, Percent } from "../../../lib/layouts";
+import { Fragment } from "react";
+import type { Card, CardFrame, Percent } from "../../../lib/layouts";
 import { cardText, designText } from "../../../lib/layouts";
 import { pxaUrl } from "../../../lib/pxa";
 
@@ -10,6 +11,75 @@ const at = (p: Percent) => ({
   width: `${p.width}%`,
   height: `${p.height}%`,
 });
+
+/** A length given as a percentage of the card's height. */
+const tall = (v: number) => `${v}cqh`;
+
+function Frame({ frame: f, className }: { frame: CardFrame; className: string }) {
+  const look = f.shown;
+  return (
+    <div
+      style={{
+        ...at(f.box),
+        ...(look && {
+          opacity: look.opacity,
+          borderRadius: tall(look.radius),
+          maskImage: look.mask,
+          clipPath: look.clip,
+          filter: look.mono ? "grayscale(1)" : undefined,
+        }),
+      }}
+      className={`absolute overflow-hidden ${className}`}
+    >
+      {f.photo !== null && (
+        <img
+          src={pxaUrl("t", f.photo)}
+          alt=""
+          draggable={false}
+          loading="lazy"
+          style={at(f.image)}
+          className="absolute max-w-none"
+        />
+      )}
+      {look !== null && look.edge > 0 && (
+        <div
+          style={{ borderWidth: tall(look.edge), borderRadius: tall(look.radius) }}
+          className="absolute inset-0 border-white border-solid"
+        />
+      )}
+    </div>
+  );
+}
+
+/** A design's blocks, line boxes and sample words that lie over `over` of its frames. */
+function Decor({ card, over }: { card: Card; over: number }) {
+  return card.decor
+    .filter((d) => d.over === over)
+    .map((d, i) => (
+      <div
+        // biome-ignore lint/suspicious/noArrayIndexKey: a card never reorders its decorations.
+        key={i}
+        style={{
+          ...at(d.box),
+          opacity: d.opacity,
+          backgroundColor: d.fill,
+          borderRadius: tall(d.radius),
+          ...(d.line && { border: `max(1px, ${tall(d.line.width)}) solid ${d.line.color}` }),
+          ...(d.words && {
+            color: d.words.color,
+            fontFamily: d.words.font,
+            fontSize: tall(d.words.size),
+            lineHeight: 1.2,
+            textAlign: d.words.align as "left" | "center" | "right",
+            transform: d.words.turn ? `rotate(${d.words.turn}deg)` : undefined,
+          }),
+        }}
+        className="absolute whitespace-nowrap"
+      >
+        {d.words?.text}
+      </div>
+    ));
+}
 
 /** One suggested layout or album design: the trimmed spread with its frames and photos, and what it costs. */
 export function LayoutCard({
@@ -47,28 +117,21 @@ export function LayoutCard({
         className={`w-full rounded-md p-1 text-left hover:bg-raised disabled:cursor-wait ${current ? "bg-raised" : ""}`}
       >
         <div
-          style={{ aspectRatio: card.aspect }}
+          style={{
+            aspectRatio: card.aspect,
+            containerType: "size",
+            backgroundColor: card.page ?? undefined,
+          }}
           className={`relative w-full overflow-hidden rounded-sm bg-panel outline-1 ${current ? "outline-gold" : "outline-line"}`}
         >
           {card.frames.map((f, i) => (
-            <div
-              // biome-ignore lint/suspicious/noArrayIndexKey: frames have no ids until placed, and a card never reorders them.
-              key={i}
-              style={at(f.box)}
-              className={`absolute overflow-hidden ${f.photo === null ? empty : "bg-raised"} ${edge}`}
-            >
-              {f.photo !== null && (
-                <img
-                  src={pxaUrl("t", f.photo)}
-                  alt=""
-                  draggable={false}
-                  loading="lazy"
-                  style={at(f.image)}
-                  className="absolute max-w-none"
-                />
-              )}
-            </div>
+            // biome-ignore lint/suspicious/noArrayIndexKey: frames have no ids until placed, and a card never reorders them.
+            <Fragment key={i}>
+              <Decor card={card} over={i} />
+              <Frame frame={f} className={`${f.photo === null ? empty : "bg-raised"} ${edge}`} />
+            </Fragment>
           ))}
+          <Decor card={card} over={card.frames.length} />
           {card.fold !== null && (
             <div
               style={{ left: `${card.fold}%` }}

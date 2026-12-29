@@ -154,6 +154,10 @@ pub struct TextBox {
     /// How it mixes with what is under it: left out of the file when normal.
     #[serde(default, skip_serializing_if = "Blend::is_normal")]
     pub blend: Blend,
+    /// Sample words an album design placed: the editor shows them to type over, nothing prints
+    /// them. Left out of the file when they are the user's own words.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sample: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -269,7 +273,13 @@ impl TextBox {
             hidden: false,
             group: None,
             blend: Blend::Normal,
+            sample: false,
         }
+    }
+
+    /// Whether it leaves ink: shown, with words of the user's own.
+    pub fn prints(&self) -> bool {
+        !self.hidden && !self.sample && !self.text.trim().is_empty()
     }
 }
 

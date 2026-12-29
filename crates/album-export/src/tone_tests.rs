@@ -51,6 +51,7 @@ fn scene(colours: &[(u8, u8, u8)]) -> (Album, Solid) {
         elements,
         template: None,
         chapter: None,
+        design: None,
     }];
     let photos = colours
         .iter()

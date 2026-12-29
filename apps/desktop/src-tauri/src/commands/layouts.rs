@@ -3,7 +3,7 @@
 
 use album_catalog::Catalog;
 use album_core::{Error, IpcError};
-use album_doc::{Rect, now_ms};
+use album_doc::{Background, Element, FrameMask, Rect, now_ms};
 use album_library::{
     MAX_BLANK, Suggestion, album_designs, apply_layout, spread_layout, suggest_layouts,
 };
@@ -33,6 +33,19 @@ pub struct LayoutItem {
     /// What costs it most, in words ("crops 14 % of the photos").
     pub reason: Option<String>,
     pub frames: Vec<LayoutFrame>,
+    /// An album design's page colour.
+    pub page: Option<Background>,
+    /// Its blocks, lines and sample words, bottom first.
+    pub decor: Vec<LayoutDecor>,
+}
+
+/// Something an album design places among its photos.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LayoutDecor {
+    /// How many of the frames lie under it.
+    pub over: u32,
+    pub element: Element,
 }
 
 #[derive(Debug, Clone, Serialize, Type)]
@@ -42,6 +55,20 @@ pub struct LayoutFrame {
     pub photo: Option<u32>,
     /// Where the photo lands, as fractions of the frame: x, y, width, height.
     pub image: [f64; 4],
+    /// How an album design shows the photo; None for plain.
+    pub shown: Option<LayoutShown>,
+}
+
+/// A photo's look in an album design.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LayoutShown {
+    pub opacity: f64,
+    pub mono: bool,
+    /// The width of its white edge; 0 for none.
+    pub edge_mm: f64,
+    pub radius_mm: f64,
+    pub mask: Option<FrameMask>,
 }
 
 impl LayoutSuggestions {
@@ -60,7 +87,20 @@ impl LayoutSuggestions {
                         rect: f.rect,
                         photo: f.photo,
                         image: f.image,
+                        shown: f.shown.map(|s| LayoutShown {
+                            opacity: s.opacity,
+                            mono: s.mono,
+                            edge_mm: s.edge_mm,
+                            radius_mm: s.radius_mm,
+                            mask: s.mask,
+                        }),
                     })
+                    .collect(),
+                page: s.page,
+                decor: s
+                    .decor
+                    .into_iter()
+                    .map(|(over, element)| LayoutDecor { over, element })
                     .collect(),
             })
             .collect();
@@ -111,25 +151,34 @@ pub async fn layout_suggest(
     Ok(LayoutSuggestions::new(spread, items))
 }
 
-/// The album designs with room for the spread's photos: the closest count first.
+/// The album designs with room for the spread's photos: the closest count first. `look` shows
+/// them in their look, else their photo places only.
 #[tauri::command]
 pub async fn layout_designs(
     state: State<'_, AppState>,
     spread: u32,
+    look: bool,
 ) -> Result<LayoutSuggestions, IpcError> {
     let items = with_catalog(&state, |open, catalog| {
-        Ok(album_designs(catalog, open.session.album(), spread)?)
+        let colors = look.then(|| state.colors().as_ref());
+        Ok(album_designs(
+            catalog,
+            open.session.album(),
+            spread,
+            colors,
+        )?)
     })?;
     Ok(LayoutSuggestions::new(spread, items))
 }
 
-/// Lays the spread out with `layout`, as one step to undo.
+/// Lays the spread out with `layout`, as one step to undo; `look` gives an album design its look.
 #[tauri::command]
 pub async fn layout_apply(
     state: State<'_, AppState>,
     spread: u32,
     layout: String,
     count: Option<u32>,
+    look: bool,
 ) -> Result<AlbumView, IpcError> {
     check_count(count)?;
     let saved = state.layouts().list();
@@ -141,6 +190,7 @@ pub async fn layout_apply(
             &layout,
             &saved,
             count,
+            look.then(|| state.colors().as_ref()),
         )?;
         let message = open.session.edit(&[edit], None, now_ms())?;
         Ok(changed(&state, open, message))

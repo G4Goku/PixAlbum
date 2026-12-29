@@ -171,4 +171,33 @@ describe("parity with the export renderer", () => {
     console.info(`parity SSIM cover ${score.toFixed(5)}`);
     expect(failure).toBeNull();
   });
+
+  it("shows sample words in the editor only", async () => {
+    const manifest = JSON.parse(fixture("manifest.json").toString("utf8")) as Manifest;
+    const d = await drawing(manifest);
+    const doc = album();
+    const index = manifest.goldens.findIndex((n) => n.includes("text-latin"));
+    const spread = doc.spreads[index];
+    if (!spread) throw new Error("no text spread");
+    const drawn = (elements: typeof spread.elements, samples?: number) => {
+      const { w, h } = spreadPixels(doc.preset, d.pxPerMm);
+      const surface = d.ck.MakeSurface(w, h);
+      if (!surface) throw new Error("no CPU surface");
+      surface.getCanvas().clear(d.ck.WHITE);
+      const shown = { ...doc, spreads: [{ ...spread, elements }] };
+      const options = { fonts: d.fonts, samples };
+      drawSpread(d.ck, surface.getCanvas(), shown, 0, d.pxPerMm, () => null, options);
+      surface.flush();
+      const image = surface.makeImageSnapshot();
+      const pixels = Buffer.from(rgbaPixels(d.ck, image));
+      image.delete();
+      surface.delete();
+      return pixels;
+    };
+    const bare = drawn(spread.elements.filter((e) => e.kind !== "text"));
+    const samples = spread.elements.map((e) => (e.kind === "text" ? { ...e, sample: true } : e));
+    expect(drawn(samples).equals(bare)).toBe(true);
+    expect(drawn(samples, 0.5).equals(bare)).toBe(false);
+    release(d);
+  });
 });

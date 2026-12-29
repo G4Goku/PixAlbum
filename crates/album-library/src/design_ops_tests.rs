@@ -30,16 +30,27 @@ fn reads_every_op() {
         ok("layout s3 next"),
         DesignOp::Layout {
             spread: 3,
-            pick: LayoutPick::Next
+            pick: LayoutPick::Next,
+            plain: false,
         }
     );
     assert_eq!(
         ok("layout s3 p2-hero-left"),
         DesignOp::Layout {
             spread: 3,
-            pick: LayoutPick::Id("p2-hero-left".into())
+            pick: LayoutPick::Id("p2-hero-left".into()),
+            plain: false,
         }
     );
+    assert_eq!(
+        ok("layout s3 a05-corner-drift plain"),
+        DesignOp::Layout {
+            spread: 3,
+            pick: LayoutPick::Id("a05-corner-drift".into()),
+            plain: true,
+        }
+    );
+    assert!(parse_op("layout s3 a05-corner-drift fancy").is_err());
     assert_eq!(
         ok("background s2 #1e1e1e"),
         DesignOp::Background {

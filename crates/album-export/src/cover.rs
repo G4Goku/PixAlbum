@@ -62,7 +62,7 @@ pub fn cover_checks(album: &Album) -> Vec<Issue> {
     let mut out = Vec::new();
     for e in &cover.spread.elements {
         match e {
-            Element::Text(t) if !t.hidden && !t.text.trim().is_empty() => {
+            Element::Text(t) if t.prints() => {
                 let r = bounds(t.rect, t.rotation);
                 let on_spine = b.zone(r.x + r.w / 2.0) == Zone::Spine;
                 let left = b.spine_x();

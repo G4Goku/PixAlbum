@@ -37,7 +37,10 @@ const ICON_BUTTON = "rounded p-1 text-dim hover:bg-raised hover:text-ink focus-v
 
 function layerName(e: Element): string {
   if (e.kind === "photo") return e.photo ? "Photo" : "Empty frame";
-  if (e.kind === "text") return e.text.split("\n")[0]?.trim() || "Empty text box";
+  if (e.kind === "text") {
+    const words = e.text.split("\n")[0]?.trim() || "Empty text box";
+    return e.sample ? `${words} (sample)` : words;
+  }
   if (e.shape === "ornament") return ornamentName(e.ornament);
   return e.shape === "line" ? "Line" : e.shape === "ellipse" ? "Ellipse" : "Rectangle";
 }

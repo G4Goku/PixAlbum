@@ -176,6 +176,7 @@ fn album() -> Album {
                 elements,
                 template: None,
                 chapter: None,
+                design: None,
             }
         })
         .collect();

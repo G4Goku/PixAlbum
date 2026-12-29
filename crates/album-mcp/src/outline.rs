@@ -90,10 +90,16 @@ pub fn line(album: &Album, n: u32) -> String {
         words.push(format!("[{empty} empty]"));
     }
     for text in spread.elements.iter().filter_map(|e| match e {
-        Element::Text(t) if !t.text.trim().is_empty() => Some(t.text.as_str()),
+        Element::Text(t) if !t.text.trim().is_empty() => Some(t),
         _ => None,
     }) {
-        words.push(format!("\"{}\"", cut(text)));
+        let shown = cut(&text.text);
+        // A design's sample words do not print until they are changed.
+        words.push(if text.sample {
+            format!("[sample \"{shown}\"]")
+        } else {
+            format!("\"{shown}\"")
+        });
     }
     let ornaments = spread
         .elements

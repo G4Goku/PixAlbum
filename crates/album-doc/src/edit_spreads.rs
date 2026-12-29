@@ -148,9 +148,7 @@ pub(crate) fn duplicate(album: &mut Album, ids: &[u32]) -> Result<Option<Applied
         .map(|&i| {
             let mut copy = album.spreads[i].clone();
             copy.id = album.take_id();
-            for element in &mut copy.elements {
-                element.set_id(album.take_id());
-            }
+            copy.renumber(|| album.take_id());
             copy
         })
         .collect();

@@ -4,10 +4,13 @@
 mod blueprint;
 mod build;
 mod chapters;
+mod color;
 mod cover;
 mod crop;
+mod dress;
 mod free;
 mod geometry;
+mod look;
 mod planner;
 mod prefer;
 mod reflow;
@@ -31,10 +34,13 @@ pub use chapters::{
     ChapterPlan, Chapters, MIN_BREAK_MS, MIN_CHAPTER, auto_spreads, share_spreads, spaced,
     time_order,
 };
+pub use color::{Rgb, contrast, hex, luminance, mix, rgb};
 pub use cover::{SPINE_TITLE_MM, new_cover};
 pub use crop::{Area, CropChoice, Keep, Region, judge, placement, smart_crop};
+pub use dress::{Dressed, Look, Setting, Thumb, dress};
 pub use free::{Side, free_space};
 pub use geometry::{SlotRect, place, place_page, signature, usable};
+pub use look::{Align, Decor, Face, Item, Palette, SlotLook, Tone};
 pub use prefer::{NEUTRAL_KEEP, thin_bursts, worth};
 pub use reflow::{Reflowed, reflow};
 pub use report::{
@@ -42,7 +48,7 @@ pub use report::{
     SpreadReport,
 };
 pub use score::{PhotoInfo, Ranked, Reason, Why, assign, rank, score, score_with};
-pub use spread::{Group, arrange, group, saved_spec};
+pub use spread::{Arranged, Group, arrange, group, saved_spec};
 pub use style::{Density, FALLBACK, Tokens, scale, styles_with_tokens, tokens, tokens_for};
 pub use template::{Bleed, FreeSlot, Layout, LayoutSpec, Node, Part, Parts, Role, Scope};
 pub use title::{Title, title_elements};
@@ -92,7 +98,7 @@ static DESIGNS: LazyLock<Library> = LazyLock::new(|| {
 });
 
 impl Library {
-    /// The spreads of finished albums as free-form layouts (photo places only), to pick by hand.
+    /// The spreads of finished albums as free-form layouts with their look, to pick by hand.
     /// Kept apart from `builtin`, so suggestions, Auto Build and re-flow do not use them.
     pub fn album_designs() -> &'static Library {
         &DESIGNS
@@ -246,9 +252,15 @@ fn resolve(s: &LayoutSpec, pages: &HashMap<&str, Node>) -> Result<Layout, Layout
             if !ok {
                 return Err(invalid(&s.id, "a free slot lies outside the page"));
             }
+            if let Some(why) = f.look.as_ref().and_then(SlotLook::problem) {
+                return Err(invalid(&s.id, why));
+            }
         }
         Parts::Free(free)
     };
+    if !matches!(parts, Parts::Free(_)) && (s.page.is_some() || !s.decor.is_empty()) {
+        return Err(invalid(&s.id, "only a free layout has a look"));
+    }
     if s.scope == Scope::Page && s.fold {
         return Err(invalid(&s.id, "a page layout never crosses the fold"));
     }
@@ -263,6 +275,9 @@ fn resolve(s: &LayoutSpec, pages: &HashMap<&str, Node>) -> Result<Layout, Layout
             format!("a layout has 1 to {MAX_SLOTS} photos"),
         ));
     }
+    if let Some(why) = s.decor.iter().find_map(|d| d.problem(photos)) {
+        return Err(invalid(&s.id, why));
+    }
     Ok(Layout {
         id: s.id.clone(),
         scope: s.scope,
@@ -270,6 +285,8 @@ fn resolve(s: &LayoutSpec, pages: &HashMap<&str, Node>) -> Result<Layout, Layout
         fold: s.fold,
         photos,
         styles: s.styles.clone(),
+        page: s.page,
+        decor: s.decor.clone(),
     })
 }
 

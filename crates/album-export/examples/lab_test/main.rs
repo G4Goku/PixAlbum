@@ -54,6 +54,7 @@ fn album(name: &str, preset_id: &str, single: bool, dpi: u32) -> Album {
         elements,
         template: None,
         chapter: None,
+        design: None,
     }];
     album
 }

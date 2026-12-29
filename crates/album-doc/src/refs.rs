@@ -2,7 +2,7 @@
 //! the UI and Claude Code name photos by id only.
 
 use crate::edit::Edit;
-use crate::model::{Background, Element, PhotoRef, Spread};
+use crate::model::{Background, DesignMark, Element, PhotoRef, Spread};
 
 impl Edit {
     /// Every photo the edit places, in frames and photo backgrounds.
@@ -11,8 +11,19 @@ impl Edit {
         match self {
             Edit::AddElements { elements, .. }
             | Edit::InsertElements { elements, .. }
-            | Edit::UpdateElements { elements, .. }
-            | Edit::SetLayout { elements, .. } => in_elements(elements, &mut out),
+            | Edit::UpdateElements { elements, .. } => in_elements(elements, &mut out),
+            Edit::SetLayout {
+                elements,
+                background,
+                design,
+                ..
+            } => {
+                in_elements(elements, &mut out);
+                if let Some(background) = background {
+                    in_background(background, &mut out);
+                }
+                in_design(design.as_deref_mut(), &mut out);
+            }
             Edit::SetBackground { background, .. } => in_background(background, &mut out),
             Edit::InsertSpreads { spreads, .. } => {
                 for spread in spreads {
@@ -44,7 +55,15 @@ impl Edit {
 
 fn in_spread<'a>(spread: &'a mut Spread, out: &mut Vec<&'a mut PhotoRef>) {
     in_background(&mut spread.background, out);
+    in_design(spread.design.as_mut(), out);
     in_elements(&mut spread.elements, out);
+}
+
+/// The page before an album design's colour may be a photo.
+fn in_design<'a>(design: Option<&'a mut DesignMark>, out: &mut Vec<&'a mut PhotoRef>) {
+    if let Some(page) = design.and_then(|d| d.page.as_mut()) {
+        in_background(&mut page.before, out);
+    }
 }
 
 fn in_background<'a>(background: &'a mut Background, out: &mut Vec<&'a mut PhotoRef>) {

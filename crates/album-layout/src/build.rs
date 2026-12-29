@@ -232,6 +232,7 @@ impl<'p, 'a> Assembly<'p, 'a> {
             elements,
             template: Some(TITLE.to_owned()),
             chapter: None,
+            design: None,
         });
         self.reports.push(SpreadReport {
             layout: TITLE.to_owned(),
@@ -324,6 +325,7 @@ impl<'p, 'a> Assembly<'p, 'a> {
             elements,
             template: Some(r.layout.id.clone()),
             chapter: Some(chapter.to_owned()),
+            design: None,
         });
         self.reports.push(SpreadReport {
             layout: r.layout.id.clone(),

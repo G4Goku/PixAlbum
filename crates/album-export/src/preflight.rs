@@ -296,7 +296,7 @@ pub fn preflight(
                         issues.push(issue(Level::Warning, Some(f.id), None, Problem::EmptyFrame))
                     }
                 },
-                Element::Text(t) if !t.hidden && !t.text.trim().is_empty() => {
+                Element::Text(t) if t.prints() => {
                     let b = bounds(t.rect, t.rotation);
                     let inside = b.x >= safe - EPS
                         && b.y >= safe - EPS

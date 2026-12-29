@@ -2,14 +2,15 @@
 //! size, stars and pick; `album-layout` ranks and arranges. Shared by the app and MCP.
 
 use album_catalog::{Catalog, layout_photos};
-use album_doc::{Album, Edit, Rect};
+use album_doc::{Album, Background, Edit, Element, FrameMask, PhotoFrame, Rect};
 use album_layout::{
-    Group, LayoutSpec, Library, Node, Parts, PhotoInfo, Ranked, Why, arrange, group, rank,
-    saved_spec, tokens_for,
+    Group, LayoutSpec, Library, Look, Node, Parts, PhotoInfo, Ranked, Setting, Why, arrange, dress,
+    group, rank, saved_spec, tokens_for,
 };
 
 use crate::album_designs;
 use crate::error::{LibraryError, Result};
+use crate::spread_colors::SpreadColors;
 
 /// The most suggestions one call gives.
 pub const MAX_SUGGESTIONS: usize = 24;
@@ -30,6 +31,10 @@ pub struct Suggestion {
     /// What costs it most, if anything does.
     pub reason: Option<String>,
     pub frames: Vec<SuggestedFrame>,
+    /// An album design's page colour.
+    pub page: Option<Background>,
+    /// Its blocks, lines and words, bottom first, each with how many frames lie under it.
+    pub decor: Vec<(u32, Element)>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -38,11 +43,44 @@ pub struct SuggestedFrame {
     pub photo: Option<u32>,
     /// Where the photo lands, as fractions of the frame: x, y, width, height.
     pub image: [f64; 4],
+    /// How an album design shows the photo; None for plain.
+    pub shown: Option<FrameShown>,
+}
+
+/// A photo's look in an album design.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FrameShown {
+    pub opacity: f64,
+    pub mono: bool,
+    /// The width of its white edge; 0 for none.
+    pub edge_mm: f64,
+    pub radius_mm: f64,
+    pub mask: Option<FrameMask>,
+}
+
+impl FrameShown {
+    fn of(f: &PhotoFrame) -> Option<Self> {
+        let shown = Self {
+            opacity: f.opacity,
+            mono: f.adjust.as_ref().is_some_and(|a| a.mono),
+            edge_mm: f.border.as_ref().map_or(0.0, |b| b.width_mm),
+            radius_mm: f.radius_mm,
+            mask: f.mask,
+        };
+        let plain = Self {
+            opacity: 1.0,
+            mono: false,
+            edge_mm: 0.0,
+            radius_mm: 0.0,
+            mask: None,
+        };
+        (shown != plain).then_some(shown)
+    }
 }
 
 /// The spread's place, the frames a layout arranges, and the facts about their photos.
 pub(crate) struct Spread {
-    index: usize,
+    pub(crate) index: usize,
     pub(crate) group: Group,
     pub(crate) photos: Vec<PhotoInfo>,
     /// Layouts of the spreads just before, nearest first.
@@ -191,13 +229,40 @@ pub(crate) fn suggestion(r: &Ranked, group: &Group, no_photos: bool) -> Suggesti
                 rect: r.slots[k].rect,
                 photo: photo_of(k),
                 image: r.images[k],
+                shown: None,
             })
             .collect(),
+        page: None,
+        decor: Vec::new(),
     }
 }
 
+/// `suggestion` with the look an album design would have on the spread.
+pub(crate) fn dressed_suggestion(r: &Ranked, s: &Spread, album: &Album, look: &Look) -> Suggestion {
+    let tokens = tokens_for(&album.style, &album.preset);
+    let with = Setting {
+        preset: &album.preset,
+        tokens: &tokens,
+        look: Some(look),
+    };
+    let page = album.spreads[s.index].own_background();
+    let dressed = dress(r, &s.group, page, &with);
+    let mut out = suggestion(r, &s.group, s.photos.is_empty());
+    for (frame, f) in out.frames.iter_mut().zip(&dressed.frames) {
+        frame.shown = FrameShown::of(f);
+    }
+    out.page = dressed.page;
+    out.decor = dressed
+        .decor
+        .into_iter()
+        .map(|(over, e)| (over as u32, e))
+        .collect();
+    out
+}
+
 /// The edit that lays the spread out with `layout` (an album design may have more frames than the
-/// spread has photos), worked out afresh from the album as it is.
+/// spread has photos), worked out afresh from the album as it is. `colors` dresses a design in its
+/// look; None places its photos only.
 pub fn apply(
     catalog: &Catalog,
     album: &Album,
@@ -205,9 +270,10 @@ pub fn apply(
     layout: &str,
     saved: &[LayoutSpec],
     count: Option<u32>,
+    colors: Option<&SpreadColors>,
 ) -> Result<Edit> {
     if Library::album_designs().get(layout).is_some() {
-        return album_designs::apply(catalog, album, spread_id, layout);
+        return album_designs::apply(catalog, album, spread_id, layout, colors);
     }
     let s = spread(catalog, album, spread_id, count)?;
     if s.photos.is_empty() {
@@ -222,16 +288,24 @@ pub fn apply(
             "Layout {layout} does not fit this spread's photos."
         ))
     })?;
-    Ok(lay_out(album, &s, chosen))
+    Ok(lay_out(album, &s, chosen, None))
 }
 
-pub(crate) fn lay_out(album: &Album, s: &Spread, chosen: &Ranked) -> Edit {
+pub(crate) fn lay_out(album: &Album, s: &Spread, chosen: &Ranked, look: Option<&Look>) -> Edit {
     let spread = &album.spreads[s.index];
     let tokens = tokens_for(&album.style, &album.preset);
+    let with = Setting {
+        preset: &album.preset,
+        tokens: &tokens,
+        look,
+    };
+    let laid = arrange(spread, chosen, &s.group, &with, album.next_id);
     Edit::SetLayout {
         spread: spread.id,
         template: Some(chosen.layout.id.clone()),
-        elements: arrange(spread, chosen, &s.group, &tokens),
+        elements: laid.elements,
+        background: Some(laid.background).filter(|b| *b != spread.background),
+        design: laid.design.map(Box::new),
     }
 }
 

@@ -23,9 +23,11 @@ const item = (over: Partial<LayoutItem> = {}): LayoutItem => ({
   score: 92,
   reason: null,
   frames: [
-    { rect: r(-3, -3, 303, 206), photo: 7, image: [0, -0.1, 1, 1.2] },
-    { rect: r(330, 20, 240, 160), photo: null, image: [0, 0, 1, 1] },
+    { rect: r(-3, -3, 303, 206), photo: 7, image: [0, -0.1, 1, 1.2], shown: null },
+    { rect: r(330, 20, 240, 160), photo: null, image: [0, 0, 1, 1], shown: null },
   ],
+  page: null,
+  decor: [],
   ...over,
 });
 
@@ -52,6 +54,10 @@ describe("listKey", () => {
   it("is the suggestions' own key for that list", () => {
     expect(listKey("suggested", [], 6)).toBe("blank:6");
     expect(listKey("designs", [], 6)).not.toBe(listKey("suggested", [], 6));
+  });
+
+  it("asks again when the look is switched off", () => {
+    expect(listKey("designs", [], 4, false)).not.toBe(listKey("designs", [], 4, true));
   });
 
   it("follows only the photos for designs, so trying one keeps the list", () => {
@@ -121,5 +127,48 @@ describe("card words", () => {
     expect(frameCount([full, full])).toBe("2 photos");
     expect(frameCount([empty, empty, empty])).toBe("3 empty frames");
     expect(frameCount([empty, full, full])).toBe("3 frames, 2 with photos");
+  });
+});
+
+describe("a design's card", () => {
+  const words = { ...text(0, r(60, 80, 120, 10)), text: "Names", sizePt: 72 / 2.54, rotation: -90 };
+  const design = item({
+    page: { kind: "color", color: "#EFE3D8" },
+    frames: [
+      {
+        rect: r(0, 0, 300, 200),
+        photo: 7,
+        image: [0, 0, 1, 1],
+        shown: {
+          opacity: 0.3,
+          mono: true,
+          edgeMm: 2,
+          radiusMm: 4,
+          mask: { shape: "circle", fade: { edge: "bottom", size: 0.4 } },
+        },
+      },
+    ],
+    decor: [{ over: 1, element: words }],
+  });
+
+  it("shows the photo's look in shares of the card's height", () => {
+    const card = cardOf(design, book);
+    expect(card.page).toBe("#EFE3D8");
+    expect(card.frames[0]?.shown).toEqual({
+      opacity: 0.3,
+      mono: true,
+      edge: 1,
+      radius: 2,
+      mask: "linear-gradient(to top, transparent, black 40%)",
+      clip: "circle(closest-side)",
+    });
+  });
+
+  it("places the words, turned and sized", () => {
+    const [d] = cardOf(design, book).decor;
+    expect(d?.over).toBe(1);
+    expect(d?.box).toEqual({ left: 10, top: 40, width: 20, height: 5 });
+    expect(d?.words).toMatchObject({ text: "Names", turn: -90 });
+    expect(d?.words?.size).toBeCloseTo(5, 5);
   });
 });

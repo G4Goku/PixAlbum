@@ -14,6 +14,8 @@ const PASTEBOARD = [0x1e / 255, 0x1e / 255, 0x1e / 255, 1] as const;
 /** Frames whose photo is still loading, and frames with no photo yet. */
 const PENDING_FILL = "#3A3A3A";
 const EMPTY_FILL = "#D9D6D0";
+/** How strongly a design's sample words show: they are there to type over, and never print. */
+const SAMPLES = 0.5;
 
 interface Props {
   ck: CanvasKit;
@@ -80,6 +82,7 @@ export function EditorCanvas({ ck, album, index, view, size, dpr, hide, onFailed
     drawSpread(ck, c, album, index, view.zoom, (id) => g.cache.best(id), {
       pendingFill: PENDING_FILL,
       emptyFill: EMPTY_FILL,
+      samples: SAMPLES,
       fonts: fontSet(ck),
       looks: lookImages(ck),
       hide: hide ?? undefined,

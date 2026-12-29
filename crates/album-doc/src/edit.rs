@@ -9,9 +9,10 @@ use crate::catalog::styles;
 use crate::cover::{Cover, CoverSpec};
 use crate::edit_cover as cover;
 use crate::edit_elements as elements;
+use crate::edit_layout::Laid;
 use crate::edit_spreads as spreads;
 use crate::error::{DocError, Result};
-use crate::model::{Album, Background, Element, Spread};
+use crate::model::{Album, Background, DesignMark, Element, Spread};
 
 const MAX_NAME: usize = 120;
 
@@ -85,11 +86,17 @@ pub enum Edit {
         order: Vec<u32>,
     },
     /// Puts these elements (bottom first) in place of the spread's and records the layout they
-    /// came from. Id 0 gets a new id; other ids must be the spread's own or unused.
+    /// came from. Id 0 gets a new id; other ids must be the spread's own or unused. An album
+    /// design may also change the page, and records what it placed.
     SetLayout {
         spread: u32,
         template: Option<String>,
         elements: Vec<Element>,
+        /// None leaves the page as it is.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        background: Option<Background>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        design: Option<Box<DesignMark>>,
     },
     /// Gives the album a cover (it must have none) with this background and these elements, in
     /// mm from the back board's top-left; they get new ids.
@@ -155,7 +162,18 @@ fn apply_one(album: &mut Album, edit: &Edit) -> Result<Option<Applied>> {
             spread,
             template,
             elements,
-        } => crate::edit_layout::set_layout(album, *spread, template.clone(), elements),
+            background,
+            design,
+        } => crate::edit_layout::set_layout(
+            album,
+            *spread,
+            &Laid {
+                template: template.clone(),
+                elements: elements.clone(),
+                background: background.clone(),
+                design: design.as_deref().cloned(),
+            },
+        ),
         Edit::AddCover {
             spec,
             background,

@@ -107,7 +107,7 @@ fn applying_is_one_step_that_undoes_exactly() {
     let best = suggest(&catalog, &start, spread, &[], None).unwrap()[0]
         .id
         .clone();
-    let edit = apply(&catalog, &start, spread, &best, &[], None).unwrap();
+    let edit = apply(&catalog, &start, spread, &best, &[], None, None).unwrap();
     let mut a = start.clone();
     let applied = apply_edit(&mut a, &edit).unwrap().expect("a change");
     a.check().unwrap();
@@ -122,7 +122,7 @@ fn applying_is_one_step_that_undoes_exactly() {
         apply_edit(&mut a, e).unwrap();
     }
     assert_eq!(a.spreads, start.spreads);
-    let err = apply(&catalog, &start, spread, "no-such-layout", &[], None).unwrap_err();
+    let err = apply(&catalog, &start, spread, "no-such-layout", &[], None, None).unwrap_err();
     assert!(err.to_string().contains("does not fit"), "{err}");
 }
 
@@ -136,7 +136,7 @@ fn an_empty_spread_lays_out_the_frames_asked_for() {
             .unwrap()
             .is_empty()
     );
-    assert!(apply(&catalog, &start, spread, "s4-cols-cols", &[], None).is_err());
+    assert!(apply(&catalog, &start, spread, "s4-cols-cols", &[], None, None).is_err());
     let four = suggest(&catalog, &start, spread, &[], Some(4)).unwrap();
     assert!(
         four.iter()
@@ -149,7 +149,7 @@ fn an_empty_spread_lays_out_the_frames_asked_for() {
             .all(|w| !w.contains("crop") && !w.contains("PPI")),
         "empty frames have no photos to crop: {words:?}"
     );
-    let edit = apply(&catalog, &start, spread, &four[0].id, &[], Some(4)).unwrap();
+    let edit = apply(&catalog, &start, spread, &four[0].id, &[], Some(4), None).unwrap();
     let mut a = start.clone();
     apply_edit(&mut a, &edit).unwrap();
     let frames = a.spreads[0]

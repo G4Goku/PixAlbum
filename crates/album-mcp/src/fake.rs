@@ -7,7 +7,7 @@ use album_catalog::{
 };
 use album_doc::{Album, AlbumSession, History, NewAlbum, Preset, builtin_presets};
 use album_jobs::JobProgress;
-use album_library::LayoutSpec;
+use album_library::{LayoutSpec, SpreadColors};
 use tempfile::TempDir;
 
 use crate::host::{
@@ -315,6 +315,10 @@ impl Host for FakeHost {
             Some(root) => album_library::project_looks(root),
             None => album_doc::Looks::builtin(),
         }
+    }
+
+    fn colors(&self) -> Arc<SpreadColors> {
+        Arc::new(SpreadColors::new("no-previews".into()))
     }
 
     fn create(&self, spec: NewAlbum) -> Result<String, String> {

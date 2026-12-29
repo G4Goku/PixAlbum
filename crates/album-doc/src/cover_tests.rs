@@ -257,6 +257,8 @@ fn element_and_background_edits_reach_the_cover_but_layouts_and_moves_do_not() {
         &Edit::SetLayout {
             spread: id,
             template: None,
+            background: None,
+            design: None,
             elements: vec![],
         },
     )

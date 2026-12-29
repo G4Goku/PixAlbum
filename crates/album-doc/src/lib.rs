@@ -51,9 +51,9 @@ pub use looks::{LOOKS_DIR, LookEntry, Looks, cube_title, slug_id};
 pub use mask::{Blend, Brush, Fade, FadeEdge, FrameMask, MaskShape};
 pub use migrate::{album_from_json, album_from_value, album_to_json};
 pub use model::{
-    Album, Background, Crop, DEFAULT_BACKGROUND, Element, MAX_SPREADS, NewAlbum, PhotoFrame,
-    PhotoRef, Rect, SCHEMA_VERSION, Shadow, Shape, ShapeKind, Spread, Stroke, TextAlign, TextBox,
-    Texture,
+    Album, Background, Crop, DEFAULT_BACKGROUND, DesignMark, Element, MAX_SPREADS, NewAlbum,
+    PageMark, PhotoFrame, PhotoRef, Rect, SCHEMA_VERSION, Shadow, Shape, ShapeKind, Spread, Stroke,
+    TextAlign, TextBox, Texture,
 };
 pub use ornament::{
     Foil, Foils, Ornament, OrnamentCatalog, OrnamentKind, Pack, ornaments, strip_tiles,

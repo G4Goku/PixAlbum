@@ -1,7 +1,7 @@
-use album_doc::{Background, Rect, Shape, ShapeKind, TextBox, builtin_presets};
+use album_doc::{Crop, PhotoFrame, Shape, ShapeKind, TextBox, builtin_presets};
 
 use super::*;
-use crate::{Library, Parts, PhotoInfo, rank, tokens_for};
+use crate::{Library, Parts, PhotoInfo, Tokens, rank, tokens_for};
 
 fn preset() -> &'static Preset {
     builtin_presets()
@@ -50,6 +50,14 @@ fn spread() -> Spread {
     s
 }
 
+fn plain<'a>(preset: &'a Preset, tokens: &'a Tokens) -> Setting<'a> {
+    Setting {
+        preset,
+        tokens,
+        look: None,
+    }
+}
+
 fn photos(g: &Group) -> Vec<PhotoInfo> {
     g.photos
         .iter()
@@ -82,17 +90,17 @@ fn arranging_keeps_everything_else_in_its_place() {
     let t = tokens_for("editorial", preset());
     let ranked = rank(&fits, &photos(&g), preset(), &t, &[]);
     let best = &ranked[0];
-    let out = arrange(&s, best, &g, &t);
+    let out = arrange(&s, best, &g, &plain(preset(), &t), 100).elements;
     let ids: Vec<u32> = out.iter().map(Element::id).collect();
     assert_eq!(
         ids,
-        [2, 0, 0, 4, 5],
+        [2, 100, 101, 4, 5],
         "new frames where the first old one was"
     );
     let new: Vec<&PhotoFrame> = out
         .iter()
         .filter_map(|e| match e {
-            Element::Photo(f) if f.id == 0 => Some(f),
+            Element::Photo(f) if f.id >= 100 => Some(f),
             _ => None,
         })
         .collect();
@@ -125,9 +133,9 @@ fn a_styled_frame_passes_its_look_on() {
     let t = tokens_for("royal-heritage", p);
     let fits = Library::builtin().fitting(p, "royal-heritage");
     let best = &rank(&fits, &photos(&g), p, &t, &[])[0];
-    for e in arrange(&s, best, &g, &t) {
+    for e in arrange(&s, best, &g, &plain(p, &t), 100).elements {
         if let Element::Photo(f) = e
-            && f.id == 0
+            && f.id >= 100
         {
             assert_eq!((f.radius_mm, f.border.is_none()), (3.0, true));
         }
@@ -152,7 +160,7 @@ fn an_empty_spread_gets_empty_frames_at_the_bottom() {
         3
     ];
     let best = &rank(&fits, &blanks, p, &t, &[])[0];
-    let out = arrange(&s, best, &g, &t);
+    let out = arrange(&s, best, &g, &plain(p, &t), 100).elements;
     assert_eq!(out.len(), 3 + 3);
     assert!(
         out[..3]

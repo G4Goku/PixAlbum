@@ -10,6 +10,7 @@ use album_layout::LayoutSpec;
 use crate::design_ops::{DesignOp, LayoutPick};
 use crate::error::{LibraryError, Result};
 use crate::layouts::{apply as apply_layout, suggest};
+use crate::spread_colors::SpreadColors;
 use photos::{SMALL, with_photo};
 
 /// The edits for a call's ops.
@@ -37,6 +38,7 @@ pub fn design_edits(
     album: &Album,
     saved: &[LayoutSpec],
     looks: &Looks,
+    colors: &SpreadColors,
     ops: &[DesignOp],
     confirm: bool,
 ) -> std::result::Result<Designed, OpFailed> {
@@ -44,6 +46,7 @@ pub fn design_edits(
         catalog,
         saved,
         looks,
+        colors,
         album: album.clone(),
         edits: Vec::new(),
         touched: Vec::new(),
@@ -76,6 +79,7 @@ pub fn design_edits(
 struct Work<'a> {
     catalog: &'a Catalog,
     saved: &'a [LayoutSpec],
+    colors: &'a SpreadColors,
     looks: &'a Looks,
     album: Album,
     edits: Vec<Edit>,
@@ -113,7 +117,7 @@ impl Work<'_> {
                     spread: id,
                     elements,
                 })?;
-                self.relayout(id, LayoutPick::Best)?;
+                self.relayout(id, LayoutPick::Best, false)?;
                 let n = photos.len();
                 Ok(format!("Added {} to spread {spread}", photos_text(n)))
             }
@@ -126,18 +130,22 @@ impl Work<'_> {
                     ids: vec![frame.id],
                 })?;
                 if has_photo_frames(&self.album, id) {
-                    self.relayout(id, LayoutPick::Best)?;
+                    self.relayout(id, LayoutPick::Best, false)?;
                 }
                 Ok("Removed a photo".into())
             }
-            DesignOp::Layout { spread, pick } => {
+            DesignOp::Layout {
+                spread,
+                pick,
+                plain,
+            } => {
                 let id = self.album.spreads[self.spread_at(*spread)?].id;
                 if !has_photo_frames(&self.album, id) {
                     return Err(invalid(format!(
                         "Spread {spread} has no photos to lay out: add some first (add s{spread} p12 …)."
                     )));
                 }
-                self.relayout(id, pick.clone())?;
+                self.relayout(id, pick.clone(), *plain)?;
                 Ok(format!("Changed the layout of spread {spread}"))
             }
             DesignOp::Photos { spread, photos } => self.photos_on(*spread, photos),
@@ -224,10 +232,13 @@ impl Work<'_> {
         }
     }
 
-    /// Lays the spread out again with a ranked layout.
-    fn relayout(&mut self, spread: u32, pick: LayoutPick) -> Result<()> {
+    /// Lays the spread out again with a ranked layout, or an album design in its look (`plain`:
+    /// its photo places only).
+    fn relayout(&mut self, spread: u32, pick: LayoutPick, plain: bool) -> Result<()> {
         if let LayoutPick::Id(id) = &pick {
-            let edit = apply_layout(self.catalog, &self.album, spread, id, self.saved, None)?;
+            let colors = (!plain).then_some(self.colors);
+            let (catalog, saved) = (self.catalog, self.saved);
+            let edit = apply_layout(catalog, &self.album, spread, id, saved, None, colors)?;
             return self.push(edit);
         }
         let ranked = suggest(self.catalog, &self.album, spread, self.saved, None)?;
@@ -247,7 +258,8 @@ impl Work<'_> {
             LayoutPick::Prev => ranked[at.map_or(n - 1, |i| (i + n - 1) % n)].id.clone(),
             LayoutPick::Id(id) => id,
         };
-        let edit = apply_layout(self.catalog, &self.album, spread, &chosen, self.saved, None)?;
+        let (catalog, saved) = (self.catalog, self.saved);
+        let edit = apply_layout(catalog, &self.album, spread, &chosen, saved, None, None)?;
         self.push(edit)
     }
 

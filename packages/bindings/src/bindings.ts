@@ -141,10 +141,13 @@ export const commands = {
 	albumCatalog: (options?: InvokeOptions) => __TAURI_INVOKE<AlbumCatalog>("album_catalog", undefined, options),
 	/** Layouts for the spread's unlocked photo frames, or for `count` empty frames when it has none. */
 	layoutSuggest: (spread: number, count: number | null, options?: InvokeOptions) => __TAURI_INVOKE<LayoutSuggestions_Serialize>("layout_suggest", { spread, count }, options),
-	/** The album designs with room for the spread's photos: the closest count first. */
-	layoutDesigns: (spread: number, options?: InvokeOptions) => __TAURI_INVOKE<LayoutSuggestions_Serialize>("layout_designs", { spread }, options),
-	/** Lays the spread out with `layout`, as one step to undo. */
-	layoutApply: (spread: number, layout: string, count: number | null, options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("layout_apply", { spread, layout, count }, options),
+	/**
+	 * The album designs with room for the spread's photos: the closest count first. `look` shows
+	 * them in their look, else their photo places only.
+	 */
+	layoutDesigns: (spread: number, look: boolean, options?: InvokeOptions) => __TAURI_INVOKE<LayoutSuggestions_Serialize>("layout_designs", { spread, look }, options),
+	/** Lays the spread out with `layout`, as one step to undo; `look` gives an album design its look. */
+	layoutApply: (spread: number, layout: string, count: number | null, look: boolean, options?: InvokeOptions) => __TAURI_INVOKE<AlbumView_Serialize>("layout_apply", { spread, layout, count, look }, options),
 	/** Keeps the spread's photo frames as a layout of the user's own. Returns what to tell them. */
 	layoutSave: (spread: number, options?: InvokeOptions) => __TAURI_INVOKE<string>("layout_save", { spread }, options),
 	layoutRemove: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("layout_remove", { id }, options),
@@ -859,6 +862,40 @@ export type Crop = {
 	zoom: number | null,
 };
 
+/**
+ *  What an album design gave a spread, so the next layout can take it away again. Ids of
+ *  elements deleted since then may still be listed.
+ */
+export type DesignMark = DesignMark_Serialize | DesignMark_Deserialize;
+
+/**
+ *  What an album design gave a spread, so the next layout can take it away again. Ids of
+ *  elements deleted since then may still be listed.
+ */
+export type DesignMark_Deserialize = {
+	/**  Its colour blocks, line boxes and words. */
+	placed?: number[],
+	/**  Photo frames it turned black and white. */
+	mono?: number[],
+	/**  Photo frames it gave an edge or round corners. */
+	edged?: number[],
+	page?: PageMark | null,
+};
+
+/**
+ *  What an album design gave a spread, so the next layout can take it away again. Ids of
+ *  elements deleted since then may still be listed.
+ */
+export type DesignMark_Serialize = {
+	/**  Its colour blocks, line boxes and words. */
+	placed: number[],
+	/**  Photo frames it turned black and white. */
+	mono: number[],
+	/**  Photo frames it gave an edge or round corners. */
+	edged: number[],
+	page: PageMark | null,
+};
+
 export type Edit = Edit_Serialize | Edit_Deserialize;
 
 export type Edit_Deserialize = { op: "rename"; name: string } | 
@@ -887,9 +924,12 @@ export type Edit_Deserialize = { op: "rename"; name: string } |
 { op: "arrangeElements"; spread: number; order: number[] } | 
 /**
  *  Puts these elements (bottom first) in place of the spread's and records the layout they
- *  came from. Id 0 gets a new id; other ids must be the spread's own or unused.
+ *  came from. Id 0 gets a new id; other ids must be the spread's own or unused. An album
+ *  design may also change the page, and records what it placed.
  */
-{ op: "setLayout"; spread: number; template?: string | null; elements: Element_Deserialize[] } | 
+{ op: "setLayout"; spread: number; template?: string | null; elements: Element_Deserialize[]; 
+/**  None leaves the page as it is. */
+background?: Background | null; design?: DesignMark_Deserialize | null } | 
 /**
  *  Gives the album a cover (it must have none) with this background and these elements, in
  *  mm from the back board's top-left; they get new ids.
@@ -929,9 +969,12 @@ export type Edit_Serialize = { op: "rename"; name: string } |
 { op: "arrangeElements"; spread: number; order: number[] } | 
 /**
  *  Puts these elements (bottom first) in place of the spread's and records the layout they
- *  came from. Id 0 gets a new id; other ids must be the spread's own or unused.
+ *  came from. Id 0 gets a new id; other ids must be the spread's own or unused. An album
+ *  design may also change the page, and records what it placed.
  */
-{ op: "setLayout"; spread: number; template: string | null; elements: Element_Serialize[] } | 
+{ op: "setLayout"; spread: number; template: string | null; elements: Element_Serialize[]; 
+/**  None leaves the page as it is. */
+background?: Background; design?: DesignMark_Serialize } | 
 /**
  *  Gives the album a cover (it must have none) with this background and these elements, in
  *  mm from the back board's top-left; they get new ids.
@@ -1156,6 +1199,23 @@ export type JobProgressEvent = JobProgress;
 
 export type JobState = "running" | "done" | "cancelled" | "failed";
 
+/**  Something an album design places among its photos. */
+export type LayoutDecor = LayoutDecor_Serialize | LayoutDecor_Deserialize;
+
+/**  Something an album design places among its photos. */
+export type LayoutDecor_Deserialize = {
+	/**  How many of the frames lie under it. */
+	over: number,
+	element: Element_Deserialize,
+};
+
+/**  Something an album design places among its photos. */
+export type LayoutDecor_Serialize = {
+	/**  How many of the frames lie under it. */
+	over: number,
+	element: Element_Serialize,
+};
+
 export type LayoutFrame = LayoutFrame_Serialize | LayoutFrame_Deserialize;
 
 export type LayoutFrame_Deserialize = {
@@ -1163,6 +1223,8 @@ export type LayoutFrame_Deserialize = {
 	photo?: number | null,
 	/**  Where the photo lands, as fractions of the frame: x, y, width, height. */
 	image: [(number | null), (number | null), (number | null), (number | null)],
+	/**  How an album design shows the photo; None for plain. */
+	shown?: LayoutShown_Deserialize | null,
 };
 
 export type LayoutFrame_Serialize = {
@@ -1170,6 +1232,8 @@ export type LayoutFrame_Serialize = {
 	photo: number | null,
 	/**  Where the photo lands, as fractions of the frame: x, y, width, height. */
 	image: [(number | null), (number | null), (number | null), (number | null)],
+	/**  How an album design shows the photo; None for plain. */
+	shown: LayoutShown_Serialize | null,
 };
 
 export type LayoutItem = LayoutItem_Serialize | LayoutItem_Deserialize;
@@ -1183,6 +1247,10 @@ export type LayoutItem_Deserialize = {
 	/**  What costs it most, in words ("crops 14 % of the photos"). */
 	reason?: string | null,
 	frames: LayoutFrame_Deserialize[],
+	/**  An album design's page colour. */
+	page?: Background | null,
+	/**  Its blocks, lines and sample words, bottom first. */
+	decor: LayoutDecor_Deserialize[],
 };
 
 export type LayoutItem_Serialize = {
@@ -1194,6 +1262,33 @@ export type LayoutItem_Serialize = {
 	/**  What costs it most, in words ("crops 14 % of the photos"). */
 	reason: string | null,
 	frames: LayoutFrame_Serialize[],
+	/**  An album design's page colour. */
+	page: Background | null,
+	/**  Its blocks, lines and sample words, bottom first. */
+	decor: LayoutDecor_Serialize[],
+};
+
+/**  A photo's look in an album design. */
+export type LayoutShown = LayoutShown_Serialize | LayoutShown_Deserialize;
+
+/**  A photo's look in an album design. */
+export type LayoutShown_Deserialize = {
+	opacity: number | null,
+	mono: boolean,
+	/**  The width of its white edge; 0 for none. */
+	edgeMm: number | null,
+	radiusMm: number | null,
+	mask?: FrameMask_Deserialize | null,
+};
+
+/**  A photo's look in an album design. */
+export type LayoutShown_Serialize = {
+	opacity: number | null,
+	mono: boolean,
+	/**  The width of its white edge; 0 for none. */
+	edgeMm: number | null,
+	radiusMm: number | null,
+	mask: FrameMask_Serialize | null,
 };
 
 export type LayoutSuggestions = LayoutSuggestions_Serialize | LayoutSuggestions_Deserialize;
@@ -1406,6 +1501,12 @@ export type NewAlbum_Serialize = {
 };
 
 export type Pacing = "airy" | "balanced" | "dense";
+
+/**  A page colour an album design set. */
+export type PageMark = {
+	before: Background,
+	set: Background,
+};
 
 export type PageStatusView = {
 	/**  The editor's spread id, the cover's included. */
@@ -1908,6 +2009,8 @@ export type Spread_Deserialize = {
 	template?: string | null,
 	/**  The story chapter it belongs to (Step 7). */
 	chapter?: string | null,
+	/**  What an album design placed here beside the photos. */
+	design?: DesignMark_Deserialize | null,
 };
 
 export type Spread_Serialize = {
@@ -1918,6 +2021,8 @@ export type Spread_Serialize = {
 	template?: string,
 	/**  The story chapter it belongs to (Step 7). */
 	chapter?: string,
+	/**  What an album design placed here beside the photos. */
+	design?: DesignMark_Serialize,
 };
 
 export type Stroke = {
@@ -1960,6 +2065,11 @@ export type TextBox_Deserialize = {
 	group?: number | null,
 	/**  How it mixes with what is under it: left out of the file when normal. */
 	blend?: Blend,
+	/**
+	 *  Sample words an album design placed: the editor shows them to type over, nothing prints
+	 *  them. Left out of the file when they are the user's own words.
+	 */
+	sample?: boolean,
 };
 
 export type TextBox_Serialize = {
@@ -1986,6 +2096,11 @@ export type TextBox_Serialize = {
 	group: number | null,
 	/**  How it mixes with what is under it: left out of the file when normal. */
 	blend?: Blend,
+	/**
+	 *  Sample words an album design placed: the editor shows them to type over, nothing prints
+	 *  them. Left out of the file when they are the user's own words.
+	 */
+	sample?: boolean,
 };
 
 /**  Textures drawn by shaders in `assets/shaders/`, the same code in the editor and export. */

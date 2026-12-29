@@ -41,6 +41,8 @@ export interface DrawOptions {
   fonts?: FontSet;
   /** An element not drawn: the text box being edited over the canvas. */
   hide?: number;
+  /** Shows album designs' sample words this strongly (the editor); without it they are left out. */
+  samples?: number;
   /** Looks by id; `null` while one is loading or not known (the frame draws without it). */
   looks?: (id: string) => LookImage | null;
 }
@@ -199,13 +201,15 @@ function drawElement(
   options: DrawOptions,
 ): void {
   if (element.hidden || element.id === options.hide) return;
+  const sample = element.kind === "text" && element.sample;
+  if (sample && !options.samples) return;
   const { rect } = element;
   const w = num(rect.w);
   const h = num(rect.h);
   const cx = num(rect.x) + w / 2;
   const cy = num(rect.y) + h / 2;
   const rotation = num(element.rotation);
-  const opacity = num(element.opacity, 1);
+  const opacity = num(element.opacity, 1) * (sample ? num(options.samples) : 1);
   const blend = element.blend ?? "normal";
   const layered = opacity < 1 || blend !== "normal";
   if (layered) {

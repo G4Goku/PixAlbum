@@ -17,6 +17,7 @@ pub mod sample;
 mod scan;
 #[cfg(any(test, feature = "testkit"))]
 pub mod testkit;
+mod tiny;
 mod xmp;
 mod xmp_write;
 
@@ -25,5 +26,6 @@ pub use fingerprint::{HEAD_BYTES, Sample, TAIL_BYTES, sample};
 pub use format::{Format, Kind, classify, sniff};
 pub use render::{PREVIEW_EDGE, RenderError, Rendered, THUMB_EDGE, fit, render, to_srgb};
 pub use scan::{ScanError, Scanned, scan};
+pub use tiny::tiny;
 pub use xmp::{XmpInfo, parse as parse_xmp};
 pub use xmp_write::{XmpWriteError, with_marks as xmp_with_marks};

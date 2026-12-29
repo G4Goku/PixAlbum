@@ -8,6 +8,8 @@ import type {
   LayoutItem_Serialize as LayoutItem,
   Preset_Serialize as Preset,
 } from "@pixalbum/bindings";
+import { MM_PER_PT } from "@pixalbum/renderer";
+import { cssStack } from "./editor/fonts";
 import { spreadGuides } from "./editor/guides";
 import { isPhotoFrame } from "./editor/photos";
 
@@ -39,10 +41,15 @@ export function suggestionKey(elements: readonly Element[], count: number): stri
  * What the list showing depends on. Designs follow only which photos are on the spread, so the
  * list stays where it is while one design after another is tried.
  */
-export function listKey(list: LayoutList, elements: readonly Element[], count: number): string {
+export function listKey(
+  list: LayoutList,
+  elements: readonly Element[],
+  count: number,
+  look = true,
+): string {
   if (list === "suggested") return suggestionKey(elements, count);
   const photos = layoutFrames(elements).flatMap((e) => (e.photo ? [e.photo.id] : []));
-  return `designs:${photos.sort((a, b) => a - b).join(",")}`;
+  return `${look ? "designs" : "places"}:${photos.sort((a, b) => a - b).join(",")}`;
 }
 
 /** The cards on `page`, which wraps round; Shuffle steps it. */
@@ -66,6 +73,31 @@ export interface CardFrame {
   photo: number | null;
   /** Where the photo lands, as percentages of the frame. */
   image: Percent;
+  /** An album design's look; null for a plain photo. */
+  shown: FrameShown | null;
+}
+
+export interface FrameShown {
+  opacity: number;
+  mono: boolean;
+  /** The white edge and the corner radius, as percentages of the card's height. */
+  edge: number;
+  radius: number;
+  /** CSS for the fade and the shape. */
+  mask?: string;
+  clip?: string;
+}
+
+/** A design's block, line box or words. */
+export interface CardDecor {
+  /** How many frames lie under it. */
+  over: number;
+  box: Percent;
+  fill?: string;
+  opacity: number;
+  radius: number;
+  line?: { width: number; color: string };
+  words?: { text: string; font: string; size: number; color: string; align: string; turn: number };
 }
 
 export interface Card {
@@ -74,6 +106,9 @@ export interface Card {
   /** The fold, as a percentage from the left; null for single pages. */
   fold: number | null;
   frames: CardFrame[];
+  /** The page colour an album design sets. */
+  page: string | null;
+  decor: CardDecor[];
 }
 
 const pct = (v: number | null, of: number) => ((v ?? 0) / of) * 100;
@@ -84,19 +119,69 @@ export function cardColumns(preset: Preset): 1 | 2 {
   return trim.w / trim.h > 2 ? 1 : 2;
 }
 
+const FADE_TO = { left: "to right", right: "to left", top: "to bottom", bottom: "to top" };
+
+function shownOf(shown: LayoutItem["frames"][number]["shown"], height: number): FrameShown | null {
+  if (!shown) return null;
+  const fade = shown.mask?.fade;
+  const size = (fade?.size ?? 0) * 100;
+  const shape = shown.mask?.shape ?? "rect";
+  return {
+    opacity: shown.opacity ?? 1,
+    mono: shown.mono,
+    edge: pct(shown.edgeMm, height),
+    radius: pct(shown.radiusMm, height),
+    ...(fade && fade.edge !== "edges"
+      ? { mask: `linear-gradient(${FADE_TO[fade.edge]}, transparent, black ${size}%)` }
+      : {}),
+    ...(shape === "circle" ? { clip: "circle(closest-side)" } : {}),
+    ...(shape === "oval" ? { clip: "ellipse(closest-side closest-side)" } : {}),
+  };
+}
+
+function decorOf(
+  { over, element: e }: LayoutItem["decor"][number],
+  box: Percent,
+  height: number,
+): CardDecor {
+  const base = { over, box, opacity: e.opacity ?? 1, radius: 0 };
+  if (e.kind === "text") {
+    return {
+      ...base,
+      words: {
+        text: e.text,
+        font: cssStack(e.font),
+        size: pct((e.sizePt ?? 0) * MM_PER_PT, height),
+        color: e.color,
+        align: e.align,
+        turn: e.rotation ?? 0,
+      },
+    };
+  }
+  if (e.kind === "photo") return base;
+  const { fill, stroke } = e;
+  return {
+    ...base,
+    radius: pct(e.radiusMm, height),
+    ...(fill ? { fill } : {}),
+    ...(stroke ? { line: { width: pct(stroke.widthMm, height), color: stroke.color } } : {}),
+  };
+}
+
 /** Where a suggestion's frames sit on the trimmed spread, and its photos in them. */
 export function cardOf(item: LayoutItem, preset: Preset): Card {
   const { trim, fold } = spreadGuides(preset);
+  const boxOf = (r: LayoutItem["frames"][number]["rect"]): Percent => ({
+    left: pct(r.x, trim.w),
+    top: pct(r.y, trim.h),
+    width: pct(r.w, trim.w),
+    height: pct(r.h, trim.h),
+  });
   return {
     aspect: trim.w / trim.h,
     fold: fold === null ? null : pct(fold, trim.w),
     frames: item.frames.map((f) => ({
-      box: {
-        left: pct(f.rect.x, trim.w),
-        top: pct(f.rect.y, trim.h),
-        width: pct(f.rect.w, trim.w),
-        height: pct(f.rect.h, trim.h),
-      },
+      box: boxOf(f.rect),
       photo: f.photo,
       image: {
         left: pct(f.image[0], 1),
@@ -104,7 +189,10 @@ export function cardOf(item: LayoutItem, preset: Preset): Card {
         width: pct(f.image[2], 1),
         height: pct(f.image[3], 1),
       },
+      shown: shownOf(f.shown, trim.h),
     })),
+    page: item.page?.kind === "color" ? item.page.color : null,
+    decor: item.decor.map((d) => decorOf(d, boxOf(d.element.rect), trim.h)),
   };
 }
 

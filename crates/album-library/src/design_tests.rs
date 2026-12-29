@@ -47,12 +47,18 @@ fn ops(lines: &[&str]) -> Vec<DesignOp> {
     lines.iter().map(|l| parse_op(l).unwrap()).collect()
 }
 
+/// No thumbnails: designs take the style's colours.
+pub(super) fn no_colors() -> SpreadColors {
+    SpreadColors::new("no-previews".into())
+}
+
 pub(super) fn run(catalog: &Catalog, album: &Album, lines: &[&str]) -> Designed {
     design_edits(
         catalog,
         album,
         &[],
         &album_doc::Looks::builtin(),
+        &no_colors(),
         &ops(lines),
         true,
     )
@@ -72,6 +78,7 @@ pub(super) fn failed(
         album,
         &[],
         &album_doc::Looks::builtin(),
+        &no_colors(),
         &ops(lines),
         confirm,
     )

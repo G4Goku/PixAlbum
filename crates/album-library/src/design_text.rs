@@ -73,6 +73,7 @@ impl Work<'_> {
         let mut changed = nth(&boxes, n, spread)?.clone();
         if let Some(t) = text {
             changed.text = t.to_owned();
+            changed.sample = false;
         }
         restyle(&mut changed, look);
         self.push(Edit::UpdateElements {

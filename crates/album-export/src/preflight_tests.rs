@@ -19,6 +19,7 @@ fn spread(id: u32, elements: Vec<Element>) -> Spread {
         elements,
         template: None,
         chapter: None,
+        design: None,
     }
 }
 
@@ -195,6 +196,8 @@ fn text_past_the_safe_area_warns() {
     let mut hidden = TextBox::new(14, rect(0.0, 0.0, 20.0, 5.0), "hidden", "Lora", 12.0);
     hidden.hidden = true;
     let blank = TextBox::new(15, rect(0.0, 0.0, 20.0, 5.0), "  ", "Lora", 12.0);
+    let mut sample = TextBox::new(16, rect(0.0, 0.0, 20.0, 5.0), "Names", "Lora", 12.0);
+    sample.sample = true; // does not print, so nothing to warn about
     let a = album(vec![spread(
         1,
         vec![
@@ -204,6 +207,7 @@ fn text_past_the_safe_area_warns() {
             Element::Text(rotated),
             Element::Text(hidden),
             Element::Text(blank),
+            Element::Text(sample),
         ],
     )]);
     assert_eq!(

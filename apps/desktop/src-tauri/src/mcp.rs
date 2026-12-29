@@ -9,7 +9,7 @@ use album_catalog::MarkSet;
 use album_core::{Error, IpcError};
 use album_doc::{Album, NewAlbum, Preset};
 use album_jobs::JobProgress;
-use album_library::LayoutSpec;
+use album_library::{LayoutSpec, SpreadColors};
 use album_mcp::{
     AlbumBrief, Changed, Checked, ClientNotes, Host, Marked, McpConfig, OpenProject, ProofStarted,
     Running, Sheet, SheetOf, Started, Work,
@@ -251,6 +251,10 @@ impl Host for AppHost {
 
     fn looks(&self) -> album_doc::Looks {
         crate::commands::looks::looks_of(&self.0.state::<AppState>())
+    }
+
+    fn colors(&self) -> Arc<SpreadColors> {
+        self.0.state::<AppState>().colors().clone()
     }
 
     fn create(&self, spec: NewAlbum) -> Result<String, String> {

@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use album_doc::{Album, CoverBox, Element, Preset, Rect, Size, Zone, default_paper};
 
 use crate::Library;
+use crate::dress::Setting;
 use crate::geometry::SlotRect;
 use crate::score::{PhotoInfo, rank, score_with};
 use crate::spread::{arrange, group};
@@ -124,6 +125,11 @@ pub fn reflow(
         y: new.h / old.h,
     };
     let tokens = tokens_for(&album.style, preset);
+    let with = Setting {
+        preset,
+        tokens: &tokens,
+        look: None,
+    };
     let fits = library.fitting(preset, &album.style);
     let blank = PhotoInfo {
         width: BLANK.0,
@@ -190,15 +196,16 @@ pub fn reflow(
             changed += 1;
         }
         let r = &r;
-        let mut elements = arrange(spread, r, &g, &tokens);
-        let at = g.at[0];
-        for (k, e) in elements[at..at + r.slots.len()].iter_mut().enumerate() {
+        // An album design's look does not follow it to another size: its places are laid out new.
+        let mut laid = arrange(spread, r, &g, &with, next_id);
+        let first = next_id;
+        next_id += r.slots.len() as u32;
+        for e in &mut laid.elements {
             let Element::Photo(f) = e else { continue };
-            f.id = next_id;
-            next_id += 1;
-            if f.photo.is_none() {
+            if f.id < first || f.photo.is_none() {
                 continue;
             }
+            let k = (f.id - first) as usize;
             if r.crops[k].ppi < dpi {
                 low_ppi += 1;
             }
@@ -212,7 +219,9 @@ pub fn reflow(
                 f.crop = old.crop;
             }
         }
-        spread.elements = elements;
+        spread.elements = laid.elements;
+        spread.background = laid.background;
+        spread.design = laid.design;
         spread.template = Some(r.layout.id.clone());
         recent.insert(0, r.layout.id.clone());
         recent.truncate(2);

@@ -337,3 +337,31 @@ fn skia_matches_the_goldens() {
         );
     }
 }
+
+/// Every way out of the app (export, PDF, proof, carousel, contact sheet) draws through here.
+#[test]
+fn sample_words_are_never_drawn() {
+    let index = scenes::NAMES
+        .iter()
+        .position(|n| *n == "text-latin")
+        .unwrap();
+    let mut album = scenes::album();
+    let fonts = fonts();
+    let drawn = |album: &album_doc::Album| {
+        let image = render_spread(album, index, PX_PER_MM, &album_render::NoImages, &fonts);
+        rgba_pixels(&image.unwrap()).unwrap()
+    };
+    let with_words = drawn(&album);
+    let mut bare = album.clone();
+    bare.spreads[index]
+        .elements
+        .retain(|e| !matches!(e, Element::Text(_)));
+    let without = drawn(&bare);
+    assert!(with_words != without);
+    for e in &mut album.spreads[index].elements {
+        if let Element::Text(t) = e {
+            t.sample = true;
+        }
+    }
+    assert!(drawn(&album) == without, "sample words left ink");
+}

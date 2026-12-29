@@ -4,10 +4,13 @@
 
 use album_catalog::Catalog;
 use album_doc::{Album, Edit, Preset};
-use album_layout::{Library, Ranked, score, tokens_for};
+use album_layout::{Library, Look, Ranked, score, tokens_for};
 
 use crate::error::{LibraryError, Result};
-use crate::layouts::{Spread, Suggestion, blank_info, lay_out, spread, suggestion};
+use crate::layouts::{
+    Spread, Suggestion, blank_info, dressed_suggestion, lay_out, spread, suggestion,
+};
+use crate::spread_colors::SpreadColors;
 
 /// Width over height of the spreads each album's designs come from, by the first letter of the id.
 const SHAPES: [(char, f64); 6] = [
@@ -22,8 +25,16 @@ const SHAPES: [(char, f64); 6] = [
 /// The designs with room for the spread's photos, the closest count first, then the best score.
 /// On a spread without photos: all of them, fewest frames first, those from an album shaped most
 /// like this one before the others.
-pub fn album_designs(catalog: &Catalog, album: &Album, spread_id: u32) -> Result<Vec<Suggestion>> {
+///
+/// `colors` shows them in their look; None shows the photo places only.
+pub fn album_designs(
+    catalog: &Catalog,
+    album: &Album,
+    spread_id: u32,
+    colors: Option<&SpreadColors>,
+) -> Result<Vec<Suggestion>> {
     let s = filled(catalog, album, spread_id)?;
+    let look = look(album, &s, colors);
     let empty = s.photos.is_empty();
     let mut found = placed(album, &s, None);
     // Stable: equal designs keep the file's order.
@@ -37,7 +48,10 @@ pub fn album_designs(catalog: &Catalog, album: &Album, spread_id: u32) -> Result
     });
     Ok(found
         .iter()
-        .map(|r| suggestion(r, &s.group, empty))
+        .map(|r| match &look {
+            Some(look) => dressed_suggestion(r, &s, album, look),
+            None => suggestion(r, &s.group, empty),
+        })
         .collect())
 }
 
@@ -53,23 +67,38 @@ fn stretch(id: &str, preset: &Preset) -> f64 {
 }
 
 /// The edit that lays the spread out with the design `id`.
-pub(crate) fn apply(catalog: &Catalog, album: &Album, spread_id: u32, id: &str) -> Result<Edit> {
+pub(crate) fn apply(
+    catalog: &Catalog,
+    album: &Album,
+    spread_id: u32,
+    id: &str,
+    colors: Option<&SpreadColors>,
+) -> Result<Edit> {
     let s = filled(catalog, album, spread_id)?;
     let found = placed(album, &s, Some(id));
     let chosen = found.first().ok_or_else(|| {
         LibraryError::NotFound(format!("Layout {id} does not fit this spread's photos."))
     })?;
-    Ok(lay_out(album, &s, chosen))
+    let look = look(album, &s, colors);
+    Ok(lay_out(album, &s, chosen, look.as_ref()))
+}
+
+fn look(album: &Album, s: &Spread, colors: Option<&SpreadColors>) -> Option<Look> {
+    let tokens = tokens_for(&album.style, &album.preset);
+    Some(colors?.look(&s.group.photos, &tokens))
 }
 
 /// The spread with only its filled frames as photos: a design replaces the empty ones. In id
 /// order, not stacking order, so that a list of designs stays true after one is applied.
 fn filled(catalog: &Catalog, album: &Album, spread_id: u32) -> Result<Spread> {
     let mut s = spread(catalog, album, spread_id, None)?;
-    let mut both: Vec<_> = s.group.photos.into_iter().zip(s.photos).collect();
-    both.retain(|(photo, _)| photo.is_some());
-    both.sort_by_key(|(photo, _)| photo.as_ref().map(|p| p.id));
-    (s.group.photos, s.photos) = both.into_iter().unzip();
+    let photos = s.group.photos.into_iter().zip(s.group.adjust);
+    let mut both: Vec<_> = photos.zip(s.photos).collect();
+    both.retain(|((photo, _), _)| photo.is_some());
+    both.sort_by_key(|((photo, _), _)| photo.as_ref().map(|p| p.id));
+    let photos: Vec<_>;
+    (photos, s.photos) = both.into_iter().unzip();
+    (s.group.photos, s.group.adjust) = photos.into_iter().unzip();
     Ok(s)
 }
 

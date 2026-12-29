@@ -86,7 +86,7 @@ impl Work<'_> {
                 elements: added,
             })?;
         }
-        self.relayout(id, LayoutPick::Best)?;
+        self.relayout(id, LayoutPick::Best, false)?;
         self.relayout_all(&emptied)?;
         Ok(format!("Put {} on spread {n}", photos_text(ids.len())))
     }
@@ -111,7 +111,15 @@ impl Work<'_> {
             .ok_or_else(|| invalid("No layout fits that many photos on one spread: use fewer."))?
             .id
             .clone();
-        let edit = apply_layout(self.catalog, &self.album, id, &chosen, self.saved, None)?;
+        let edit = apply_layout(
+            self.catalog,
+            &self.album,
+            id,
+            &chosen,
+            self.saved,
+            None,
+            None,
+        )?;
         self.push(edit)?;
         let mut largest: Option<(usize, f64)> = None;
         let mut at = None;
@@ -177,7 +185,7 @@ impl Work<'_> {
     fn relayout_all(&mut self, spreads: &[u32]) -> Result<()> {
         for &spread in spreads {
             if has_photo_frames(&self.album, spread) {
-                self.relayout(spread, LayoutPick::Best)?;
+                self.relayout(spread, LayoutPick::Best, false)?;
             }
         }
         Ok(())

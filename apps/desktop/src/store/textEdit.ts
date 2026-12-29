@@ -99,7 +99,8 @@ export async function finishTextEdit(): Promise<void> {
       .edit([{ op: "removeElements", spread: spread.id, ids: [saved.id] }], "Deleted the text box");
     return;
   }
-  const next = await fitted({ ...saved, text });
+  // Words typed over a design's sample are the user's own, and print.
+  const next = await fitted({ ...saved, text, sample: false });
   await commitElements(
     spread.elements.map((e) => (e.id === next.id ? next : e)),
     "Edited the text",

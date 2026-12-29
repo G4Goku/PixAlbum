@@ -27,7 +27,14 @@ fn wide_canvas(canvas: &Canvas) -> bool {
 fn parts(e: &Element) -> (MmRect, f64, f64, Option<&Shadow>, bool) {
     match e {
         Element::Photo(f) => (f.rect, f.rotation, f.opacity, f.shadow.as_ref(), f.hidden),
-        Element::Text(t) => (t.rect, t.rotation, t.opacity, t.shadow.as_ref(), t.hidden),
+        Element::Text(t) => (
+            t.rect,
+            t.rotation,
+            t.opacity,
+            t.shadow.as_ref(),
+            // A design's sample words are for the editor: nothing made here shows them.
+            t.hidden || t.sample,
+        ),
         Element::Shape(s) => (s.rect, s.rotation, s.opacity, s.shadow.as_ref(), s.hidden),
     }
 }

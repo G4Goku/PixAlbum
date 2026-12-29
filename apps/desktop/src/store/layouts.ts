@@ -16,6 +16,8 @@ export type RightTab = "arrange" | "layouts" | "comments";
 interface LayoutsState {
   tab: RightTab;
   list: LayoutList;
+  /** Album designs come with their colours, effects and word places, not only photo places. */
+  look: boolean;
   /** The spread and key the suggestions are for; see `listKey`. */
   spread: number | null;
   key: string | null;
@@ -29,13 +31,17 @@ interface LayoutsState {
   busy: boolean;
   setTab: (tab: RightTab) => void;
   setList: (list: LayoutList) => void;
+  setLook: (look: boolean) => void;
   setCount: (count: number) => void;
   shuffle: () => void;
 }
 
+const LOOK_KEY = "pixalbum.designLook";
+
 export const useLayouts = create<LayoutsState>()((set) => ({
   tab: "arrange",
   list: "suggested",
+  look: localStorage.getItem(LOOK_KEY) !== "off",
   spread: null,
   key: null,
   items: null,
@@ -45,6 +51,10 @@ export const useLayouts = create<LayoutsState>()((set) => ({
   busy: false,
   setTab: (tab) => set({ tab }),
   setList: (list) => set({ list }),
+  setLook: (look) => {
+    localStorage.setItem(LOOK_KEY, look ? "on" : "off");
+    set({ look });
+  },
   setCount: (count) => set({ count: Math.min(Math.max(Math.round(count), 1), MAX_BLANK) }),
   shuffle: () => set((s) => ({ page: s.page + 1 })),
 }));
@@ -71,7 +81,7 @@ export async function loadLayouts(spread: number, key: string, force = false): P
   useLayouts.setState({ spread, key, error: null, ...(fresh ? { items: null, page: 0 } : {}) });
   try {
     const got = await (s.list === "designs"
-      ? commands.layoutDesigns(spread)
+      ? commands.layoutDesigns(spread, s.look)
       : commands.layoutSuggest(spread, blankCount()));
     if (ask === asked) useLayouts.setState({ items: got.items });
   } catch (err) {
@@ -94,8 +104,9 @@ export async function applyLayout(layout: string): Promise<void> {
   const spread = openSpread();
   if (!spread) return;
   const count = blankCount();
+  const { look } = useLayouts.getState();
   await busy(async () => {
-    await useAlbum.getState().run(() => commands.layoutApply(spread.id, layout, count));
+    await useAlbum.getState().run(() => commands.layoutApply(spread.id, layout, count, look));
   });
 }
 
