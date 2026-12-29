@@ -1,21 +1,25 @@
 /**
- * The bundled fonts in the editor. Vite serves the files from `assets/fonts/`; each is fetched
+ * The fonts in the editor. Vite serves the bundled files from `assets/fonts/`, the app's `pxa`
+ * protocol the user's own (their file ids change with their content); each is fetched
  * once, when a text first needs it, then given to CanvasKit (one font set for the canvas and
  * the strip) and to the page as a CSS font face (text editing, the font picker).
  */
 
-import type { Element_Serialize as Element } from "@pixalbum/bindings";
+import type { Element_Serialize as Element, FontEntry } from "@pixalbum/bindings";
 import {
   FONTS,
   FontSet,
   faceStyle,
   filesFor,
   fontStack,
+  ownFonts,
   resolveFamily,
   type StyleKey,
+  setOwnFonts,
   type TextElement,
 } from "@pixalbum/renderer";
 import type { CanvasKit } from "canvaskit-wasm";
+import { fontUrl } from "../pxa";
 
 const PREFIX = "assets/fonts/";
 
@@ -40,6 +44,26 @@ const FACES = new Map(
   ),
 );
 
+/** The user's own file `id`'s family and style, if it is one. */
+function ownFace(id: string): { family: string; key: StyleKey } | undefined {
+  for (const f of ownFonts()) {
+    const style = Object.entries(f.files).find(([, file]) => file === id);
+    if (style) return { family: f.family, key: style[0] as StyleKey };
+  }
+  return undefined;
+}
+
+/** Takes the user's own fonts as the app lists them; draw again afterwards. */
+export function changeOwnFonts(entries: readonly Pick<FontEntry, "family" | "files">[]): void {
+  setOwnFonts(entries);
+  // One that failed may have come back.
+  for (const file of failed) {
+    fetched.delete(file);
+    faces.delete(file);
+  }
+  failed.clear();
+}
+
 const sets = new WeakMap<CanvasKit, FontSet>();
 
 /** The editor's CanvasKit font set. */
@@ -58,10 +82,10 @@ const failed = new Set<string>();
 function bytesOf(file: string): Promise<ArrayBuffer | null> {
   let pending = fetched.get(file);
   if (!pending) {
-    const url = URLS.get(file);
+    const url = URLS.get(file) ?? (ownFace(file) && fontUrl(file));
     pending = (async () => {
       try {
-        if (!url) throw new Error("not bundled");
+        if (!url) throw new Error("no such font");
         const response = await fetch(url);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return await response.arrayBuffer();
@@ -102,7 +126,7 @@ export async function loadFonts(ck: CanvasKit, files: readonly string[]): Promis
   return got.some(Boolean);
 }
 
-/** The CSS family name of a bundled family (prefixed, so an installed copy is never used). */
+/** The CSS name of a family (prefixed, so a copy installed on the computer is never used). */
 export function cssFamily(family: string): string {
   return `"PixAlbum ${family}"`;
 }
@@ -119,7 +143,7 @@ export function loadCssFonts(files: readonly string[]): Promise<void> {
   return Promise.all(
     files.map((file) => {
       let pending = faces.get(file);
-      const face = FACES.get(file);
+      const face = FACES.get(file) ?? ownFace(file);
       if (!pending && face) {
         pending = (async () => {
           const bytes = await bytesOf(file);

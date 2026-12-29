@@ -26,6 +26,7 @@ import {
   selectAll,
   useElements,
 } from "../../../store/elements";
+import { useFonts } from "../../../store/fonts";
 import {
   groupSelected,
   type PanelTab,
@@ -55,6 +56,7 @@ const ACTIONS = {
   pasteStyle: () => void pasteStyle(),
   resetAdjust: () => void changeSelected(withAdjust(null), "Reset the adjustments"),
   importLook: () => void useLooks.getState().importLook(),
+  addFonts: () => void useFonts.getState().add(),
   removeLook: (id: string) => void useLooks.getState().removeLook(id),
   front: () => void restackSelected("front"),
   back: () => void restackSelected("back"),

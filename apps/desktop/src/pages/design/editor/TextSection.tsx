@@ -1,7 +1,8 @@
 import type { Element_Serialize as Element, TextAlign } from "@pixalbum/bindings";
-import { faceStyle, num, resolveFamily, type TextElement } from "@pixalbum/renderer";
+import { faceStyle, fontFamily, num, resolveFamily, type TextElement } from "@pixalbum/renderer";
 import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, PencilLine } from "lucide-react";
 import { type ComponentType, useEffect, useRef, useState } from "react";
+import { useFonts } from "../../../store/fonts";
 import { changeSelected, previewSelected, savePreview } from "../../../store/style";
 import { startTextEdit } from "../../../store/textEdit";
 import { ColorField } from "./ColorField";
@@ -39,10 +40,13 @@ export function TextSection({
   chosen: readonly Element[];
   swatches: readonly string[];
 }) {
+  // A font added or removed changes what the boxes can take.
+  useFonts((s) => s.version);
   const texts = chosen.filter((e): e is TextElement => e.kind === "text");
   const t = texts[0];
   if (!t || texts.length !== chosen.length) return null;
   const locked = texts.every((e) => e.locked);
+  const missing = fontFamily(t.font) === undefined;
   const family = resolveFamily(t.font);
   const face = faceStyle(family, t.weight, t.italic);
   const hasBold = family.files["700"] !== undefined;
@@ -55,10 +59,16 @@ export function TextSection({
         </p>
       )}
       <FontPicker
-        value={family.family}
+        value={t.font}
         disabled={locked}
         onChange={(font) => set({ font }, `Set the text in ${font}`)}
       />
+      {missing && (
+        <p className="mt-1 text-ember text-xs">
+          {t.font} is not installed. The text shows and prints in {family.family} until you add the
+          font or pick another.
+        </p>
+      )}
       <div className="mt-2 flex items-center gap-0.5">
         <button
           type="button"

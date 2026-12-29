@@ -16,6 +16,7 @@ import { Thumbs } from "../../../lib/editor/thumbs";
 import { useAlbum } from "../../../store/album";
 import { useComments } from "../../../store/comments";
 import { useEditor } from "../../../store/editor";
+import { useFonts } from "../../../store/fonts";
 import { useSpreadDrag } from "../useSpreadDrag";
 
 /** Thumbnail height in CSS pixels. */
@@ -329,7 +330,9 @@ function StripThumb({
   );
   const id = spread.id;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `content` and `fresh` say when to draw again
+  const fonts = useFonts((s) => s.version);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `content`, `fresh` and `fonts` say when to draw again
   useEffect(() => {
     let live = true;
     const job = () => {
@@ -346,7 +349,7 @@ function StripThumb({
       live = false;
       queue.remove(id);
     };
-  }, [content, fresh, dpr, id, thumbs, queue]);
+  }, [content, fresh, fonts, dpr, id, thumbs, queue]);
 
   return <canvas ref={ref} className="block bg-white" style={{ width, height: THUMB_H }} />;
 }

@@ -45,6 +45,8 @@ export interface SpreadActions {
   resetAdjust: () => void;
   /** Asks for a .cube file and adds it to the project's looks. */
   importLook: () => void;
+  /** Asks for font files and adds them to the user's own. */
+  addFonts: () => void;
   /** Removes look `id` from the project (refused while a photo uses it). */
   removeLook: (id: string) => void;
   front: () => void;
@@ -85,6 +87,9 @@ export function buildSpreadCommands(s: SpreadState, a: SpreadActions): PaletteCo
   commands.push(cmd("selectAll", "Select all elements", a.selectAll, "Mod+A"));
   commands.push(
     cmd("importLook", "Import a look", a.importLook, undefined, ["cube", "lut", "grade"]),
+  );
+  commands.push(
+    cmd("addFonts", "Add fonts", a.addFonts, undefined, ["ttf", "otf", "typeface", "import"]),
   );
   for (const look of s.projectLooks) {
     commands.push(

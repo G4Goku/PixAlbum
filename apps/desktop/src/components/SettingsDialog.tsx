@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { type Density, useUi } from "../store/ui";
 import { ClaudeCodeSetting } from "./ClaudeCodeSetting";
+import { FontsSetting } from "./FontsSetting";
 import { StudioSetting } from "./StudioSetting";
 import { XmpSetting } from "./XmpSetting";
 
@@ -78,6 +79,8 @@ export function SettingsDialog({
         <XmpSetting open={open} />
 
         <StudioSetting open={open} />
+
+        <FontsSetting open={open} />
 
         <ClaudeCodeSetting open={open} />
 

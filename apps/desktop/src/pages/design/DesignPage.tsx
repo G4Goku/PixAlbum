@@ -4,6 +4,7 @@ import { Toast } from "../../components/Toast";
 import { pageById } from "../../lib/pages";
 import { useAlbum } from "../../store/album";
 import { useEditor } from "../../store/editor";
+import { useFonts } from "../../store/fonts";
 import { useLooks } from "../../store/looks";
 import { useProject } from "../../store/project";
 import { AlbumEditor } from "./AlbumEditor";
@@ -34,6 +35,7 @@ export function DesignPage() {
     void a.load();
     void a.loadCatalog();
     void useLooks.getState().load();
+    void useFonts.getState().load();
   }, [path]);
 
   if (!project) return <EmptyPage page={pageById("design")} />;

@@ -8,6 +8,7 @@ import { ImageCache } from "../../../lib/editor/imageCache";
 import { frameLooks, loadLooks, lookImages, pendingLooks } from "../../../lib/editor/looks";
 import { photoNeeds } from "../../../lib/editor/needs";
 import type { View } from "../../../lib/editor/viewport";
+import { useFonts } from "../../../store/fonts";
 
 /** Around the spread (theme `panel`). */
 const PASTEBOARD = [0x1e / 255, 0x1e / 255, 0x1e / 255, 1] as const;
@@ -44,6 +45,7 @@ interface Gpu {
  */
 export function EditorCanvas({ ck, album, index, view, size, dpr, hide, onFailed }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const fonts = useFonts((s) => s.version);
   const gpu = useRef<Gpu | null>(null);
   const frame = useRef(0);
   const latest = useRef({ album, index, view, size, dpr, hide });
@@ -128,7 +130,7 @@ export function EditorCanvas({ ck, album, index, view, size, dpr, hide, onFailed
   }, [ck, request]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: draws again whenever any input changes
-  useEffect(request, [album, index, view, size, dpr, hide, request]);
+  useEffect(request, [album, index, view, size, dpr, hide, fonts, request]);
 
   return (
     <canvas ref={ref} role="img" aria-label="The spread" className="absolute inset-0 size-full" />

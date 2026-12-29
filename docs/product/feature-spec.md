@@ -41,7 +41,7 @@ Priority: **P0** = MVP (M1–M3) · **P1** = v1.0 (M4–M6) · **P2** = later. �
 - P0 Drag photos into frames; pan/zoom inside a frame; swap (drop onto another photo), replace, fit/fill.
 - P0 Smart guides and snapping, align/distribute, uniform gaps and margins that reflow the layout.
 - P0 Backgrounds: colour, gradient, image, texture; ★ colours suggested from the photos' palette.
-- P0 Text: fonts, size, tracking, alignment; ★ Indic scripts (Devanagari, Malayalam, Tamil, Telugu, Kannada, Bengali, Gujarati) with correct shaping.
+- P0 Text: fonts, size, tracking, alignment; ★ Indic scripts (Devanagari, Malayalam, Tamil, Telugu, Kannada, Bengali, Gujarati) with correct shaping. Your own fonts (`.ttf`, `.otf`), added once for every project; a project keeps copies of those it uses.
 - P0 Frames: border, corner radius, drop shadow, opacity; shapes and lines.
 - P0 Layers panel, lock/hide, group, multi-select, copy style.
 - P0 Undo/redo, autosave, version snapshots.

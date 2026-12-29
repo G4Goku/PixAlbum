@@ -122,6 +122,9 @@ Result (7.8 check): 400 photos → 30 spreads in 115 ms end to end through MCP (
 ## Step 7B — Creative layouts from the studio's albums (next)
 New layout patterns learned from 6 album PDFs the owner supplies. 10B, 8B and 11B come after it, in a later build and version (owner, 2026-12-29). Details: [steps/step-07b-creative-layouts.md](steps/step-07b-creative-layouts.md).
 
+## Step 7C — Your own fonts (done)
+`.ttf` and `.otf` files the owner adds, for text in every project. Details: [steps/step-07c-custom-fonts.md](steps/step-07c-custom-fonts.md).
+
 ## Step 8 — Smart selection (after the MVP) (8A ✅, 8B to come)
 Goal: find the best photos and explain why, fully offline. Split (owner, 2026-12-25) into **8A**, pure Rust without models (technical scores, duplicates and bursts, keep score, Cull page, filters, MCP, Auto Build), and **8B**, models downloaded on first use (faces, eyes, aesthetics, people). Details: `docs/steps/step-08-selection.md`.
 

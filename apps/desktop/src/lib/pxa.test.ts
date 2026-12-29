@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lookUrl, pxaUrl } from "./pxa";
+import { fontUrl, lookUrl, pxaUrl } from "./pxa";
 
 describe("pxaUrl", () => {
   it("uses the form each platform's webview expects", () => {
@@ -14,5 +14,6 @@ describe("pxaUrl", () => {
   it("names a project look by its id", () => {
     expect(lookUrl("film-400", "Windows NT 10.0")).toBe("http://pxa.localhost/look/film-400");
     expect(lookUrl("night", "Macintosh")).toBe("pxa://localhost/look/night");
+    expect(fontUrl("nila-0f.ttf", "Windows NT")).toBe("http://pxa.localhost/font/nila-0f.ttf");
   });
 });
