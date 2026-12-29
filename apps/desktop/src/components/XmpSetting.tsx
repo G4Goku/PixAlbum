@@ -1,6 +1,7 @@
 import { commands } from "@pixalbum/bindings";
 import { useEffect, useState } from "react";
 import { errorMessage, inApp } from "../lib/app";
+import { changeSettings } from "../lib/settings";
 
 /**
  * The XMP write-back setting. Off: PixAlbum never writes into photo folders. On: ratings, rejects
@@ -29,7 +30,7 @@ export function XmpSetting({ open }: { open: boolean }) {
   const change = (next: boolean) => {
     setError(null);
     setOn(next);
-    commands.settingsSet({ xmpWriteBack: next }).catch((err: unknown) => {
+    changeSettings({ xmpWriteBack: next }).catch((err: unknown) => {
       setOn(!next);
       setError(errorMessage(err));
     });

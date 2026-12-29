@@ -74,7 +74,7 @@ Priority: **P0** = MVP (M1–M3) · **P1** = v1.0 (M4–M6) · **P2** = later. �
 - P2 IDML export.
 
 ## 8. Proofing & deliverables
-- P1 ★ Offline HTML flipbook (one folder or zip, works without our servers) with client comments; import comments back as pins.
+- P1 ★ Offline HTML flipbook (one folder or zip, works without our servers) with client comments; import comments back as pins. Built (11.1): proofs from the Export page, the palette or MCP `deliver action=proof`; low-res pages marked PROOF and the studio name; per-spread and album approval; comments saved as a file to send back.
 - P1 ★ LAN share with QR code for in-studio review on phones and tablets.
 - P1 Version compare and approval tracking.
 - P1 Flip-through video (MP4), social carousels (4:5) from spreads.

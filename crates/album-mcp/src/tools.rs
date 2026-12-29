@@ -197,7 +197,7 @@ impl Tools {
     }
 
     #[tool(
-        description = "Check an album for print problems, or export it with its saved settings."
+        description = "Preflight an album, export it with its saved settings, or make a client proof."
     )]
     pub(crate) async fn deliver(
         &self,

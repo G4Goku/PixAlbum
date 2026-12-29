@@ -6,6 +6,8 @@ export interface ExportActions {
   exportAlbum: () => void;
   checkAlbum: () => void;
   showExports: () => void;
+  makeProof: () => void;
+  showProof: () => void;
 }
 
 /** Export commands for the palette's Album group, offered while an album is open. */
@@ -22,5 +24,13 @@ export function buildExportCommands(a: ExportActions): PaletteCommand[] {
     cmd("start", "Export album", a.exportAlbum, ["print", "lab", "jpeg", "tiff", "files"]),
     cmd("check", "Check album for print", a.checkAlbum, ["preflight", "problems", "resolution"]),
     cmd("show", "Show exports", a.showExports, ["folder", "files", "explorer"]),
+    cmd("proof", "Make a client proof", a.makeProof, [
+      "proof",
+      "client",
+      "share",
+      "flipbook",
+      "review",
+    ]),
+    cmd("proof-show", "Show the latest client proof", a.showProof, ["proof", "client", "folder"]),
   ];
 }

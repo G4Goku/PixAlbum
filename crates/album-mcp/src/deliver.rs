@@ -16,7 +16,7 @@ const MAX_NAMED: usize = 5;
 #[derive(Debug, Default, Deserialize, schemars::JsonSchema)]
 #[schemars(crate = "rmcp::schemars")]
 pub(crate) struct DeliverArgs {
-    /// preflight (default) or export.
+    /// preflight (default), export or proof.
     pub action: Option<String>,
     /// Album id or name; default: the open or only album.
     pub album: Option<String>,
@@ -30,7 +30,12 @@ pub(crate) fn deliver(host: &dyn Host, args: DeliverArgs) -> Result<String, Stri
     let export = match args.action.as_deref().map(str::trim) {
         None | Some("" | "preflight") => false,
         Some("export") => true,
-        Some(other) => return Err(format!("action is preflight or export, not {other:?}.")),
+        Some("proof") => return proof(host, &args),
+        Some(other) => {
+            return Err(format!(
+                "action is preflight, export or proof, not {other:?}."
+            ));
+        }
     };
     let albums = host.albums()?;
     let album = pick(&albums, args.album.as_deref())?;
@@ -79,6 +84,24 @@ pub(crate) fn deliver(host: &dyn Host, args: DeliverArgs) -> Result<String, Stri
     }
     out.push_str("\nFollow it with status wait_s=20.");
     Ok(out)
+}
+
+/// Starts the album's next client proof: every spread, low resolution, watermarked.
+fn proof(host: &dyn Host, args: &DeliverArgs) -> Result<String, String> {
+    if args.range.as_deref().is_some_and(|r| !r.trim().is_empty())
+        || args.dest.as_deref().is_some_and(|d| !d.trim().is_empty())
+    {
+        return Err(
+            "A proof holds the whole album beside its exports: leave out range and dest.".into(),
+        );
+    }
+    let albums = host.albums()?;
+    let album = pick(&albums, args.album.as_deref())?;
+    let started = host.proof(&album.id)?;
+    Ok(format!(
+        "album {} {}\nProof {} started: job {} to {}\nFollow it with status wait_s=20.",
+        album.id, album.name, started.round, started.job, started.folder
+    ))
 }
 
 /// The problems as a table, or that there are none.

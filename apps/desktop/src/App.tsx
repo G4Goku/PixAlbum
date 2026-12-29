@@ -34,6 +34,7 @@ import { followLibrary, followPreviews, useLibrary } from "./store/library";
 import { followMarks, useMarks } from "./store/marks";
 import { usePhotos } from "./store/photos";
 import { useProject } from "./store/project";
+import { useProofs } from "./store/proofs";
 import { useReflow } from "./store/reflow";
 import { useSample } from "./store/sample";
 import { useUi } from "./store/ui";
@@ -197,6 +198,18 @@ export function App() {
               .load(id)
               .then(() => exp().showFiles()),
           ),
+          makeProof: toExport((id) =>
+            useProofs
+              .getState()
+              .make(id)
+              .then(() => undefined),
+          ),
+          showProof: toExport(async (id) => {
+            const proofs = useProofs.getState();
+            await proofs.load(id);
+            const latest = useProofs.getState().rounds?.[0];
+            if (latest) await proofs.showFolder(latest.n);
+          }),
         })
       : [];
     const appCommands = buildPaletteCommands({

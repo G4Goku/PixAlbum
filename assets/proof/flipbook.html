@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>__TITLE__</title>
+<style>/*__STYLE__*/</style>
+</head>
+<body>
+<header class="top">
+  <div class="names">
+    <p class="studio" id="studio"></p>
+    <h1 id="album"></h1>
+    <p class="round" id="round"></p>
+  </div>
+  <div class="who">
+    <label for="client">Your name</label>
+    <input id="client" autocomplete="name" maxlength="120">
+  </div>
+  <div class="save">
+    <button type="button" id="save" class="primary">Save comments</button>
+    <p id="saved" class="saved" aria-live="polite"></p>
+  </div>
+</header>
+<main class="book">
+  <section class="stage" id="stage" aria-label="Spread">
+    <button type="button" class="nav" id="prev" aria-label="Previous spread">&#8249;</button>
+    <div class="frame" id="frame">
+      <img id="spread" alt="">
+      <div class="pins" id="pins"></div>
+    </div>
+    <button type="button" class="nav" id="next" aria-label="Next spread">&#8250;</button>
+    <p class="hint" id="pinHint" hidden>Click the spot you want to comment on. Esc cancels.</p>
+  </section>
+  <aside class="notes" aria-labelledby="pageLabel">
+    <div class="head">
+      <h2 id="pageLabel"></h2>
+      <p class="count" id="pageCount"></p>
+    </div>
+    <fieldset class="verdict">
+      <legend>This spread is</legend>
+      <label class="ok"><input type="radio" name="verdict" value="approved"><span>Approved</span></label>
+      <label class="change"><input type="radio" name="verdict" value="changes"><span>Needs changes</span></label>
+    </fieldset>
+    <ol class="comments" id="comments"></ol>
+    <form id="form" class="write">
+      <label for="text" class="sr">Comment</label>
+      <textarea id="text" rows="3" maxlength="4000" placeholder="Write a comment on this spread"></textarea>
+      <p class="pending" id="pending" hidden></p>
+      <div class="row">
+        <button type="submit" id="add">Add comment</button>
+        <button type="button" id="pin" class="quiet">Pin to a spot</button>
+      </div>
+    </form>
+  </aside>
+</main>
+<nav class="strip" id="strip" aria-label="All spreads"></nav>
+<footer class="bottom">
+  <p id="tally"></p>
+  <button type="button" id="approve" class="approve">Approve the album</button>
+</footer>
+<script type="application/json" id="proof">__DATA__</script>
+<script type="module">/*__SCRIPT__*/</script>
+</body>
+</html>

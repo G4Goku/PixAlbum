@@ -18,6 +18,7 @@ album-imaging = { path = "crates/album-imaging" }
 album-library = { path = "crates/album-library" }
 album-mcp = { path = "crates/album-mcp" }
 album-export = { path = "crates/album-export" }
+album-proof = { path = "crates/album-proof" }
 album-render = { path = "crates/album-render" }
 # MCP server (Streamable HTTP on 127.0.0.1): axum serves rmcp's tower service.
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }

@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { type Density, useUi } from "../store/ui";
 import { ClaudeCodeSetting } from "./ClaudeCodeSetting";
+import { StudioSetting } from "./StudioSetting";
 import { XmpSetting } from "./XmpSetting";
 
 const DENSITIES: { id: Density; label: string }[] = [
@@ -75,6 +76,8 @@ export function SettingsDialog({
         </fieldset>
 
         <XmpSetting open={open} />
+
+        <StudioSetting open={open} />
 
         <ClaudeCodeSetting open={open} />
 

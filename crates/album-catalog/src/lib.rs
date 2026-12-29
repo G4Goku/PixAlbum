@@ -48,4 +48,4 @@ pub use query::{
 };
 pub use recent::{RecentList, RecentProject};
 pub use rows::{LibraryCounts, PhotoPage, PhotoRow, count_matching, library_counts, photo_rows};
-pub use settings::{Settings, SettingsFile};
+pub use settings::{MAX_STUDIO_NAME, Settings, SettingsFile};

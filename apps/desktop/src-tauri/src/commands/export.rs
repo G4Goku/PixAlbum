@@ -343,7 +343,11 @@ fn photos_of(
     Ok((facts, CatalogSources(sources)))
 }
 
-fn default_base(app: &AppHandle, project: &str, album: &Album) -> Result<PathBuf, Error> {
+pub(crate) fn default_base(
+    app: &AppHandle,
+    project: &str,
+    album: &Album,
+) -> Result<PathBuf, Error> {
     // Debug builds can keep test exports away from the user's own export folder.
     #[cfg(debug_assertions)]
     if let Some(dir) = std::env::var_os("PIXALBUM_EXPORTS_DIR") {
@@ -361,7 +365,7 @@ fn default_base(app: &AppHandle, project: &str, album: &Album) -> Result<PathBuf
 }
 
 /// Exports never go into (or below) a folder photos were imported from.
-fn refuse_library_folder(state: &AppState, folder: &Path) -> Result<(), Error> {
+pub(crate) fn refuse_library_folder(state: &AppState, folder: &Path) -> Result<(), Error> {
     let folders = {
         let guard = state.project();
         let project = guard

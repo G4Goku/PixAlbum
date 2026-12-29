@@ -14,6 +14,7 @@ mod mask;
 mod ornament;
 mod photo;
 mod placement;
+mod proof_page;
 mod shaders;
 mod sheet;
 mod sheet_tags;
@@ -32,6 +33,7 @@ pub use foil::{foil_source, foil_uniforms};
 pub use mask::{RAMP, outline_path, ramp_stops};
 pub use ornament::{Cmd, ornament_path, parse as parse_ornament, placements};
 pub use placement::{Placement, photo_placement};
+pub use proof_page::{PROOF_WORD, render_proof_page, watermark};
 pub use shaders::source as texture_source;
 pub use sheet::{
     MAX_SIDE, MIN_WIDTH, SheetLayout, encode_jpeg, photo_layout, photo_sheet, spread_layout,

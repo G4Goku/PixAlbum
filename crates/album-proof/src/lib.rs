@@ -1,0 +1,25 @@
+//! Client proofs (Step 11): an album sent to the client as low-resolution, watermarked pages
+//! in one offline flipbook page, numbered in rounds that the project bundle remembers.
+
+pub mod flipbook;
+pub mod package;
+pub mod round;
+
+pub use package::{Made, ProofJob, ProofProgress, make, page_count};
+pub use round::{ProofBook, ProofPage, ProofRound, load_book, proof_id, save_book, spread_hash};
+
+#[derive(Debug, thiserror::Error)]
+pub enum ProofError {
+    #[error("the proof was stopped")]
+    Cancelled,
+    #[error("could not draw {0}: {1}")]
+    Render(String, String),
+    #[error("could not write the proof: {0}")]
+    Write(String),
+}
+
+impl From<std::io::Error> for ProofError {
+    fn from(e: std::io::Error) -> Self {
+        Self::Write(e.to_string())
+    }
+}

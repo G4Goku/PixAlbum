@@ -165,6 +165,7 @@ Split (owner, 2026-12-25) into **10A**, local without models (adjustments and lo
 Size: XL.
 
 ## Step 11 — Proofing & deliverables (after the MVP)
+Split (owner, 2026-12-29) into **11A**, local without new runtimes (offline flipbook proof, comments back as pins, approvals and version compare, LAN share, carousels, contact-sheet PDF), and **11B** later (MP4 video with FFmpeg). Details: [steps/step-11-proofing.md](steps/step-11-proofing.md).
 - [ ] Offline HTML flipbook proof with comments; import comments back as pins
 - [ ] LAN share with QR code, version compare, approvals
 - [ ] Flip-through video (MP4), social carousels, contact-sheet PDF

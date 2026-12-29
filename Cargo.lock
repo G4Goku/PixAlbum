@@ -171,6 +171,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "album-proof"
+version = "0.4.0"
+dependencies = [
+ "album-doc",
+ "album-export",
+ "album-render",
+ "blake3",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.23",
+]
+
+[[package]]
 name = "album-render"
 version = "0.4.0"
 dependencies = [
@@ -3194,6 +3208,7 @@ dependencies = [
  "album-jobs",
  "album-library",
  "album-mcp",
+ "album-proof",
  "album-render",
  "serde",
  "serde_json",

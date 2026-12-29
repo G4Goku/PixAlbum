@@ -1,0 +1,161 @@
+//! A proof of the parity album: every page at the proof width, the flipbook naming each image,
+//! the zip holding them all, and nothing left behind when it is stopped.
+
+use std::cell::Cell;
+use std::collections::HashMap;
+use std::path::Path;
+
+use album_doc::{Album, album_from_json};
+use album_proof::{Made, ProofError, ProofJob, ProofProgress, make, page_count};
+use album_render::{Fonts, Image, Images, decode};
+
+struct Photos(HashMap<u32, Image>);
+
+impl Images for Photos {
+    fn image(&self, photo: u32) -> Option<Image> {
+        self.0.get(&photo).cloned()
+    }
+}
+
+fn fixtures() -> &'static Path {
+    Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/render"
+    ))
+}
+
+fn album() -> Album {
+    album_from_json(&std::fs::read(fixtures().join("album.json")).unwrap()).unwrap()
+}
+
+fn photos() -> Photos {
+    let mut map = HashMap::new();
+    for id in [1u32, 2] {
+        let bytes = std::fs::read(fixtures().join(format!("photo-{id}.png"))).unwrap();
+        map.insert(id, decode(&bytes).unwrap());
+    }
+    Photos(map)
+}
+
+fn fonts() -> Fonts {
+    Fonts::load(&fixtures().join("../../assets/fonts")).unwrap()
+}
+
+/// Stops after `stop_after` pages.
+struct Counter {
+    done: Cell<usize>,
+    stop_after: usize,
+}
+
+impl ProofProgress for Counter {
+    fn cancelled(&self) -> bool {
+        self.done.get() >= self.stop_after
+    }
+    fn page_done(&self) {
+        self.done.set(self.done.get() + 1);
+    }
+}
+
+fn run(base: &Path, album: &Album, round: u32, stop_after: usize) -> Result<Made, ProofError> {
+    let (photos, fonts) = (photos(), fonts());
+    let job = ProofJob {
+        album,
+        images: &photos,
+        fonts: &fonts,
+        base,
+        round,
+        id: "0123456789abcdef",
+        studio: Some("Studio Lumen"),
+        at_ms: 1_767_000_000_000.0,
+    };
+    make(
+        &job,
+        &Counter {
+            done: Cell::new(0),
+            stop_after,
+        },
+    )
+}
+
+#[test]
+fn a_proof_holds_every_page_and_its_flipbook() {
+    let dir = tempfile::tempdir().unwrap();
+    let album = album();
+    let made = run(dir.path(), &album, 1, usize::MAX).unwrap();
+    let count = page_count(&album);
+    assert_eq!(
+        count,
+        album.spreads.len() + 1,
+        "the parity album has a cover"
+    );
+    assert_eq!(made.pages.len(), count);
+    assert_eq!(made.pages[0].spread, None);
+    assert_eq!(made.pages[1].spread, Some(album.spreads[0].id));
+    assert_eq!(made.folder.file_name().unwrap(), "Parity proof 1");
+
+    let html = std::fs::read_to_string(made.folder.join("index.html")).unwrap();
+    let mut names: Vec<String> = std::fs::read_dir(made.folder.join("spreads"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    assert_eq!(names.len(), count);
+    assert_eq!(names[0], "01.jpg");
+    assert!(names.contains(&"cover.jpg".to_owned()));
+    for name in &names {
+        assert!(
+            html.contains(&format!("spreads/{name}")),
+            "{name} is in the page"
+        );
+        let bytes = std::fs::read(made.folder.join("spreads").join(name)).unwrap();
+        assert_eq!(decode(&bytes).unwrap().width(), 1600, "{name}");
+    }
+    let spread = decode(&std::fs::read(made.folder.join("spreads/01.jpg")).unwrap()).unwrap();
+    let trim = album.preset.spread();
+    assert_eq!(
+        spread.height(),
+        (trim.h * 1600.0 / trim.w).round() as i32,
+        "trimmed, no bleed"
+    );
+
+    let zip = std::fs::read(&made.zip).unwrap();
+    assert_eq!(made.zip.file_name().unwrap(), "Parity proof 1.zip");
+    for name in names.iter().map(|n| format!("Parity proof 1/spreads/{n}")) {
+        assert!(contains(&zip, name.as_bytes()), "{name} is in the zip");
+    }
+    assert!(contains(&zip, b"Parity proof 1/index.html"));
+    let hidden: Vec<_> = std::fs::read_dir(dir.path())
+        .unwrap()
+        .filter(|e| {
+            e.as_ref()
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with('.')
+        })
+        .collect();
+    assert!(hidden.is_empty(), "no part files are left");
+}
+
+#[test]
+fn a_taken_name_gets_a_number() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("Parity proof 1")).unwrap();
+    let mut album = album();
+    album.spreads.truncate(1);
+    let made = run(dir.path(), &album, 1, usize::MAX).unwrap();
+    assert_eq!(made.folder.file_name().unwrap(), "Parity proof 1 (2)");
+    assert_eq!(made.zip.file_name().unwrap(), "Parity proof 1 (2).zip");
+}
+
+#[test]
+fn a_stopped_proof_leaves_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let result = run(dir.path(), &album(), 1, 3);
+    assert!(matches!(result, Err(ProofError::Cancelled)));
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+}
+
+fn contains(haystack: &[u8], needle: &[u8]) -> bool {
+    haystack.windows(needle.len()).any(|w| w == needle)
+}

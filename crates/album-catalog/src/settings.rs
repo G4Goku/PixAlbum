@@ -17,6 +17,30 @@ pub struct Settings {
     /// Lightroom, Bridge and other apps. Off by default: then PixAlbum never writes in photo
     /// folders.
     pub xmp_write_back: bool,
+    /// Shown on client proofs; empty for none.
+    pub studio_name: String,
+}
+
+/// The longest studio name.
+pub const MAX_STUDIO_NAME: usize = 60;
+
+impl Settings {
+    /// The settings tidied for saving: the studio name trimmed, without control characters.
+    /// An over-long name is an error.
+    pub fn checked(mut self) -> std::result::Result<Self, String> {
+        let name: String = self
+            .studio_name
+            .chars()
+            .filter(|c| !c.is_control())
+            .collect();
+        self.studio_name = name.trim().to_owned();
+        if self.studio_name.chars().count() > MAX_STUDIO_NAME {
+            return Err(format!(
+                "Keep the studio name to {MAX_STUDIO_NAME} characters."
+            ));
+        }
+        Ok(self)
+    }
 }
 
 /// The settings and the file they live in.
@@ -72,8 +96,13 @@ mod tests {
         settings
             .set(Settings {
                 xmp_write_back: true,
+                studio_name: "Lumen".into(),
             })
             .unwrap();
+        assert!(SettingsFile::load(file.clone()).get().xmp_write_back);
+        assert_eq!(SettingsFile::load(file.clone()).get().studio_name, "Lumen");
+        // A file from before the studio name still reads.
+        fs::write(&file, "{\"xmpWriteBack\": true}").unwrap();
         assert!(SettingsFile::load(file.clone()).get().xmp_write_back);
 
         // Unknown or missing fields fall back to the defaults.
@@ -81,5 +110,19 @@ mod tests {
         assert_eq!(SettingsFile::load(file.clone()).get(), &Settings::default());
         fs::write(&file, "not json").unwrap();
         assert_eq!(SettingsFile::load(file).get(), &Settings::default());
+    }
+
+    #[test]
+    fn the_studio_name_is_tidied_and_held_to_a_length() {
+        let s = Settings {
+            studio_name: "  Lumen\tStudio\n ".into(),
+            ..Settings::default()
+        };
+        assert_eq!(s.checked().unwrap().studio_name, "LumenStudio");
+        let long = Settings {
+            studio_name: "x".repeat(MAX_STUDIO_NAME + 1),
+            ..Settings::default()
+        };
+        assert!(long.checked().is_err());
     }
 }

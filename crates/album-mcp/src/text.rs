@@ -323,6 +323,7 @@ fn kind_name(kind: JobKind) -> &'static str {
         JobKind::Relink => "relink",
         JobKind::Export => "export",
         JobKind::Analysis => "checks",
+        JobKind::Proof => "proof",
     }
 }
 

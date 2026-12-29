@@ -48,7 +48,12 @@ pub async fn settings_get(state: State<'_, AppState>) -> Result<Settings, IpcErr
 /// Saves the settings. Turning XMP write-back on affects marks made from then on.
 #[tauri::command]
 pub async fn settings_set(state: State<'_, AppState>, settings: Settings) -> Result<(), IpcError> {
-    tracing::info!(xmp_write_back = settings.xmp_write_back, "settings changed");
+    let settings = settings.checked().map_err(Error::InvalidInput)?;
+    tracing::info!(
+        xmp_write_back = settings.xmp_write_back,
+        studio = !settings.studio_name.is_empty(),
+        "settings changed"
+    );
     state.settings().set(settings).map_err(Error::from)?;
     Ok(())
 }

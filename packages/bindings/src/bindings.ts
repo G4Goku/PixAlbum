@@ -169,6 +169,12 @@ export const commands = {
 	 * cannot print are painted over.
 	 */
 	spreadProof: (spread: number, width: number, paper: boolean, marks: boolean, options?: InvokeOptions) => __TAURI_INVOKE<ProofView>("spread_proof", { spread, width, paper, marks }, options),
+	/** The album's proofs, newest first. */
+	proofRounds: (album: string, options?: InvokeOptions) => __TAURI_INVOKE<ProofRoundView[]>("proof_rounds", { album }, options),
+	/** Starts making the album's next proof. */
+	proofMake: (album: string, options?: InvokeOptions) => __TAURI_INVOKE<ProofStarted>("proof_make", { album }, options),
+	/** Shows proof `n`'s folder in the file manager. */
+	proofOpenFolder: (album: string, n: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("proof_open_folder", { album, n }, options),
 };
 
 /** Events */
@@ -985,7 +991,7 @@ export type Issue_Serialize = {
 	problem: Problem_Serialize,
 };
 
-export type JobKind = "import" | "previews" | "relink" | "export" | "analysis";
+export type JobKind = "import" | "previews" | "relink" | "export" | "analysis" | "proof";
 
 export type JobProgress = {
 	id: number,
@@ -1548,6 +1554,23 @@ export type ProjectInfo = {
 	photoCount: number,
 };
 
+export type ProofRoundView = {
+	n: number,
+	atMs: number | null,
+	folder: string,
+	zip: string,
+	pages: number,
+	/**  The folder is still where the proof put it. */
+	there: boolean,
+};
+
+export type ProofStarted = {
+	job: number,
+	round: number,
+	/**  The folder the proof's folder and zip go in. */
+	folder: string,
+};
+
 export type ProofView = {
 	/**  Load it from `pxa://localhost/proof/<token>`. */
 	token: number,
@@ -1597,6 +1620,8 @@ export type Settings_Deserialize = {
 	 *  folders.
 	 */
 	xmpWriteBack?: boolean,
+	/**  Shown on client proofs; empty for none. */
+	studioName?: string,
 };
 
 export type Settings_Serialize = {
@@ -1606,6 +1631,8 @@ export type Settings_Serialize = {
 	 *  folders.
 	 */
 	xmpWriteBack: boolean,
+	/**  Shown on client proofs; empty for none. */
+	studioName: string,
 };
 
 /**  A soft drop shadow behind the element. */

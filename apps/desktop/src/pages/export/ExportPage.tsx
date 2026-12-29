@@ -9,11 +9,13 @@ import { useAlbum } from "../../store/album";
 import { useExport } from "../../store/exportPage";
 import { useJobs } from "../../store/jobs";
 import { useProject } from "../../store/project";
+import { useProofs } from "../../store/proofs";
 import { useUi } from "../../store/ui";
 import { CheckList } from "./CheckList";
 import { ExportForm } from "./ExportForm";
 import { ExportStatus } from "./ExportStatus";
 import { PrintSheet } from "./PrintSheet";
+import { ProofPanel } from "./ProofPanel";
 
 const goldButton =
   "rounded-lg bg-gold px-4 py-2 font-medium text-canvas text-sm hover:bg-sunbeam disabled:cursor-not-allowed disabled:opacity-45";
@@ -28,7 +30,10 @@ export function ExportPage() {
 
   useEffect(() => {
     if (path) void useAlbum.getState().load();
-    else useExport.getState().reset();
+    else {
+      useExport.getState().reset();
+      useProofs.getState().reset();
+    }
   }, [path]);
 
   if (!project) return <EmptyPage page={pageById("export")} />;
@@ -88,6 +93,7 @@ function ExportView({ view, onChooseAlbum }: { view: AlbumView; onChooseAlbum: (
               />
               <ExportStatus />
               <CheckList album={album} />
+              <ProofPanel albumId={album.id} />
             </div>
           </div>
         )}

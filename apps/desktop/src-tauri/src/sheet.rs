@@ -133,6 +133,21 @@ pub(crate) fn previews(state: &AppState, album: &Album, spreads: &[usize], ppm: 
     Cached::read(state.cache_dir(), &wanted)
 }
 
+/// Every photo on the album's spreads and its cover from the preview cache, for pages drawn
+/// `width` pixels across their trim (client proofs).
+pub(crate) fn album_previews(state: &AppState, album: &Album, width: f64) -> Cached {
+    let all: Vec<usize> = (0..album.spreads.len()).collect();
+    let mut wanted = drawn_sizes(album, &all, width / album.preset.spread().w);
+    if let Some(cover) = album.cover_view() {
+        for (id, (fp, px)) in drawn_sizes(&cover, &[0], width / cover.preset.spread().w) {
+            let entry = wanted.entry(id).or_insert_with(|| (fp, 0.0));
+            entry.1 = entry.1.max(px);
+        }
+    }
+    fill_fingerprints(state, &mut wanted);
+    Cached::read(state.cache_dir(), &wanted)
+}
+
 /// Each photo on the spreads: its fingerprint and the most pixels it is drawn across.
 fn drawn_sizes(album: &Album, spreads: &[usize], ppm: f64) -> HashMap<u32, (String, f64)> {
     let mut wanted: HashMap<u32, (String, f64)> = HashMap::new();

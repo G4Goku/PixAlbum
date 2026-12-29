@@ -174,6 +174,25 @@ fn ranges() {
     assert_eq!(range_text(&[1, 2, 3, 5, 7, 8]), "1-3,5,7-8");
     assert_eq!(
         run(&FakeHost::wedding(), args("ship", "", "")).unwrap_err(),
-        "action is preflight or export, not \"ship\"."
+        "action is preflight, export or proof, not \"ship\"."
     );
+}
+
+#[test]
+fn proof_starts_the_next_round() {
+    let host = FakeHost::wedding();
+    let text = run(&host, args("proof", "Wedding", "")).unwrap();
+    insta::assert_snapshot!(text, @r"
+    album 1a2b3c4d Wedding
+    Proof 2 started: job 8 to C:/Users/me/PixAlbum Exports/Wedding
+    Follow it with status wait_s=20.
+    ");
+    assert_eq!(
+        host.delivered.lock().unwrap()[0],
+        ("1a2b3c4d".into(), vec![], Some("proof".into()))
+    );
+    let err = run(&host, args("proof", "Wedding", "1-3")).unwrap_err();
+    assert!(err.contains("leave out range"), "{err}");
+    let err = run(&host, args("send", "Wedding", "")).unwrap_err();
+    assert!(err.contains("preflight, export or proof"), "{err}");
 }

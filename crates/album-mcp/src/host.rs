@@ -62,6 +62,15 @@ pub struct Started {
     pub folder: String,
 }
 
+/// A client proof the app started.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProofStarted {
+    pub job: u32,
+    pub round: u32,
+    /// The folder the proof goes in.
+    pub folder: String,
+}
+
 /// Edits worked out for an album, and the undo step's name.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Change {
@@ -135,6 +144,9 @@ pub trait Host: Send + Sync + 'static {
     /// Starts exporting an album with its saved settings, without changing them. `dest`
     /// overrides the default folder.
     fn export(&self, album: &str, spreads: &[u32], dest: Option<&str>) -> Result<Started, String>;
+
+    /// Starts making the album's next client proof (Step 11).
+    fn proof(&self, album: &str) -> Result<ProofStarted, String>;
 
     /// An album as it is now: the open one's live state, another's saved file.
     fn album(&self, id: &str) -> Result<Album, String>;

@@ -11,7 +11,8 @@ use album_library::LayoutSpec;
 use tempfile::TempDir;
 
 use crate::host::{
-    AlbumBrief, Changed, Checked, Finding, Host, Marked, OpenProject, Sheet, SheetOf, Started, Work,
+    AlbumBrief, Changed, Checked, Finding, Host, Marked, OpenProject, ProofStarted, Sheet, SheetOf,
+    Started, Work,
 };
 
 /// 2026-12-20 00:00 as local wall-clock ms.
@@ -382,6 +383,18 @@ impl Host for FakeHost {
             folder: dest
                 .unwrap_or("C:/Users/me/PixAlbum Exports/Wedding/Wedding")
                 .into(),
+        })
+    }
+
+    fn proof(&self, album: &str) -> Result<ProofStarted, String> {
+        self.delivered
+            .lock()
+            .unwrap()
+            .push((album.into(), vec![], Some("proof".into())));
+        Ok(ProofStarted {
+            job: 8,
+            round: 2,
+            folder: "C:/Users/me/PixAlbum Exports/Wedding".into(),
         })
     }
 

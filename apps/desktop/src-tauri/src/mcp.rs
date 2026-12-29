@@ -11,8 +11,8 @@ use album_doc::{Album, NewAlbum, Preset};
 use album_jobs::JobProgress;
 use album_library::LayoutSpec;
 use album_mcp::{
-    AlbumBrief, Changed, Checked, Host, Marked, McpConfig, OpenProject, Running, Sheet, SheetOf,
-    Started, Work,
+    AlbumBrief, Changed, Checked, Host, Marked, McpConfig, OpenProject, ProofStarted, Running,
+    Sheet, SheetOf, Started, Work,
 };
 use serde::Serialize;
 use specta::Type;
@@ -203,6 +203,18 @@ impl Host for AppHost {
             .map_err(|e| IpcError::from(e).message)?;
         tracing::info!(album, job = started.job, "export started by Claude");
         Ok(started)
+    }
+
+    fn proof(&self, album: &str) -> Result<ProofStarted, String> {
+        let started =
+            crate::commands::client_proof::start_proof(&self.0, &self.0.state::<AppState>(), album)
+                .map_err(|e| IpcError::from(e).message)?;
+        tracing::info!(album, job = started.job, "proof started by Claude");
+        Ok(ProofStarted {
+            job: started.job,
+            round: started.round,
+            folder: started.folder,
+        })
     }
 
     fn album(&self, id: &str) -> Result<Album, String> {

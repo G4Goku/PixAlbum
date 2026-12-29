@@ -17,8 +17,8 @@ use album_doc::{Saver, UserPresets};
 use album_jobs::{Jobs, Pool, default_threads};
 use album_library::{Analysis, Previews, SavedLayouts, SidecarWriter};
 use commands::{
-    album_versions, albums, app as app_cmd, build, cameras, export, files, jobs, layouts, library,
-    looks, marks, mcp as mcp_cmd, photos, project, proof, reflow, sample,
+    album_versions, albums, app as app_cmd, build, cameras, client_proof, export, files, jobs,
+    layouts, library, looks, marks, mcp as mcp_cmd, photos, project, proof, reflow, sample,
 };
 use events::{
     AlbumChangedEvent, AlbumSavedEvent, AnalysisChangedEvent, FilesCheckedEvent, JobProgressEvent,
@@ -109,6 +109,9 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             export::export_start,
             export::export_open_folder,
             proof::spread_proof,
+            client_proof::proof_rounds,
+            client_proof::proof_make,
+            client_proof::proof_open_folder,
         ])
         .events(collect_events![
             JobProgressEvent,
