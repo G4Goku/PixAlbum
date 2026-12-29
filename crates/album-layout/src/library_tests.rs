@@ -84,11 +84,11 @@ fn bad_entries_are_refused() {
     );
     refused(
         &[r#"{"id": "a", "scope": "page", "layout": "_"}"#],
-        "1 to 24 photos",
+        "1 to 30 photos",
     );
     refused(
         &[r#"{"id": "a", "scope": "spread", "pages": ["_", "_"]}"#],
-        "1 to 24 photos",
+        "1 to 30 photos",
     );
     refused(&[r#"{"id": "a", "scope": "page"}"#], "one of layout");
     refused(
@@ -272,7 +272,7 @@ fn styles_shape_what_is_offered() {
 #[test]
 fn the_album_designs_load_beside_the_seed_library() {
     let designs = Library::album_designs();
-    assert_eq!(designs.layouts().len(), 58);
+    assert_eq!(designs.layouts().len(), 103);
     let p = builtin_presets()
         .iter()
         .find(|p| p.id == "square-12")

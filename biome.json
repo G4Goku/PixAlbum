@@ -11,6 +11,7 @@
       "!apps/desktop/public/splash.html",
       "!assets/proof/flipbook.html",
       "!assets/templates/layouts.json",
+      "!assets/templates/album_designs.json",
       "!brand",
       "!docs",
       "!**/*.md"

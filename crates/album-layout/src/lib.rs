@@ -51,7 +51,7 @@ const LAYOUTS_JSON: &str = include_str!("../../../assets/templates/layouts.json"
 const DESIGNS_JSON: &str = include_str!("../../../assets/templates/album_designs.json");
 
 /// The most photo slots one layout may have.
-pub const MAX_SLOTS: usize = 24;
+pub const MAX_SLOTS: usize = 30;
 
 #[derive(Debug, thiserror::Error, PartialEq)]
 pub enum LayoutError {

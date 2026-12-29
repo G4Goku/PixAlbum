@@ -3,14 +3,18 @@
 //! empty. One with too few is not offered, so no photo is ever dropped.
 
 use album_catalog::Catalog;
-use album_doc::{Album, Edit};
+use album_doc::{Album, Edit, Preset};
 use album_layout::{Library, Ranked, score, tokens_for};
 
 use crate::error::{LibraryError, Result};
 use crate::layouts::{Spread, Suggestion, blank_info, lay_out, spread, suggestion};
 
+/// Width over height of the spreads each album's designs come from, by the first letter of the id.
+const SHAPES: [(char, f64); 2] = [('a', 24.0 / 16.0), ('b', 30.0 / 12.0)];
+
 /// The designs with room for the spread's photos, the closest count first, then the best score.
-/// On a spread without photos: all of them, fewest frames first, in the albums' order.
+/// On a spread without photos: all of them, fewest frames first, those from an album shaped most
+/// like this one before the others.
 pub fn album_designs(catalog: &Catalog, album: &Album, spread_id: u32) -> Result<Vec<Suggestion>> {
     let s = filled(catalog, album, spread_id)?;
     let empty = s.photos.is_empty();
@@ -18,7 +22,7 @@ pub fn album_designs(catalog: &Catalog, album: &Album, spread_id: u32) -> Result
     // Stable: equal designs keep the file's order.
     found.sort_by(|a, b| {
         let by_score = if empty {
-            std::cmp::Ordering::Equal
+            stretch(&a.layout.id, &album.preset).total_cmp(&stretch(&b.layout.id, &album.preset))
         } else {
             b.score.total_cmp(&a.score)
         };
@@ -28,6 +32,17 @@ pub fn album_designs(catalog: &Catalog, album: &Album, spread_id: u32) -> Result
         .iter()
         .map(|r| suggestion(r, &s.group, empty))
         .collect())
+}
+
+/// How much a design is stretched on the preset: 0 on a spread of the shape it was made for.
+fn stretch(id: &str, preset: &Preset) -> f64 {
+    let spread = preset.spread();
+    SHAPES
+        .iter()
+        .find(|(letter, _)| id.starts_with(*letter))
+        .map_or(f64::MAX, |(_, shape)| {
+            (spread.w / spread.h / shape).ln().abs()
+        })
 }
 
 /// The edit that lays the spread out with the design `id`.

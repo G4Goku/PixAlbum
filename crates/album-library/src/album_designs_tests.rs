@@ -4,6 +4,11 @@ use super::*;
 use crate::layouts::layout_shape;
 use crate::layouts::tests::{album, catalog};
 
+/// All the designs there are.
+fn total() -> usize {
+    Library::album_designs().layouts().len()
+}
+
 fn photo_ids(elements: &[Element]) -> Vec<u32> {
     let mut ids: Vec<u32> = elements
         .iter()
@@ -22,7 +27,7 @@ fn an_empty_spread_is_offered_every_design() {
     let start = album(&[]);
     let spread = start.spreads[0].id;
     let all = album_designs(&catalog, &start, spread).unwrap();
-    assert_eq!(all.len(), 58);
+    assert_eq!(all.len(), total());
     assert!(
         all.windows(2)
             .all(|w| w[0].frames.len() <= w[1].frames.len())
@@ -39,12 +44,31 @@ fn an_empty_spread_is_offered_every_design() {
 }
 
 #[test]
+fn an_empty_spread_shows_designs_from_an_album_of_its_shape_first() {
+    let (catalog, _) = catalog();
+    let mut a = album(&[]);
+    let first = |a: &Album, count: usize| {
+        let all = album_designs(&catalog, a, a.spreads[0].id).unwrap();
+        let found = all.iter().find(|d| d.frames.len() == count).unwrap();
+        found.id.chars().next().unwrap()
+    };
+    let h = a.preset.page.h;
+    a.preset.page.w = h * 0.75;
+    assert_eq!(first(&a, 4), 'a', "3:2, as 24 x 16 in");
+    a.preset.page.w = h * 1.25;
+    assert_eq!(first(&a, 4), 'b', "5:2, as 30 x 12 in");
+    for d in Library::album_designs().layouts() {
+        assert!(stretch(&d.id, &a.preset) < 2.0, "{} has a shape", d.id);
+    }
+}
+
+#[test]
 fn a_design_holds_every_photo_once_and_leaves_spare_frames_empty() {
     let (catalog, ids) = catalog();
     let start = album(&ids);
     let spread = start.spreads[1].id;
     let all = album_designs(&catalog, &start, spread).unwrap();
-    assert!(all.len() < 58, "designs for two photos are left out");
+    assert!(all.len() < total(), "designs for two photos are left out");
     assert_eq!(all[0].frames.len(), 3, "the closest count first");
     for d in &all {
         let mut placed: Vec<u32> = d.frames.iter().filter_map(|f| f.photo).collect();
@@ -120,7 +144,7 @@ fn press_books_get_no_design_across_the_fold() {
     let mut a = album(&[]);
     a.preset.binding = Binding::PressBook;
     let all = album_designs(&catalog, &a, a.spreads[0].id).unwrap();
-    assert!(!all.is_empty() && all.len() < 58);
+    assert!(!all.is_empty() && all.len() < total());
     assert!(
         all.iter()
             .all(|d| !Library::album_designs().get(&d.id).unwrap().fold)
