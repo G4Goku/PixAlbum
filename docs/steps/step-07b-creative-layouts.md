@@ -137,5 +137,5 @@ Owner's choices: colours come from the photos on the spread (an empty spread: th
 - [x] 1.6 Album 6's spreads (22 designs)
 - [x] 2 After the PDFs: plan the layout format for what split trees cannot say (plan mode)
 - [x] 3 Add the look to the designs, review sheet (`cargo run -p album-library --example design_sheet -- <folder> [id prefix]`)
-- [ ] 3.1 Owner's pick: designs to take out
+- [x] 3.1 Owner's pick (2026-12-29): all 257 designs stay
 - [ ] 4 Auto Build uses them with variety; styles, backgrounds and ornaments to match
