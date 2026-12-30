@@ -1,7 +1,17 @@
 import type { AlbumView_Serialize as AlbumView } from "@pixalbum/bindings";
 import type { CanvasKit } from "canvaskit-wasm";
-import { ChevronLeft, ChevronRight, LayoutGrid, Minus, Plus, Printer, Ruler } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  LayoutGrid,
+  Maximize,
+  Minimize,
+  Minus,
+  Plus,
+  Printer,
+  Ruler,
+} from "lucide-react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { errorMessage } from "../../../lib/app";
 import { loadCanvasKit } from "../../../lib/canvaskit";
 import { shownAlbum } from "../../../lib/cover";
@@ -9,12 +19,14 @@ import { zoomPercent } from "../../../lib/editor/viewport";
 import { shortcutKeys } from "../../../lib/shortcuts";
 import { useAlbum } from "../../../store/album";
 import { stepIds, stepSpread, useEditor, useShownView, zoomStep } from "../../../store/editor";
+import { usePanels, useShownPanels } from "../../../store/panels";
 import { followPhotoList, usePhotoList } from "../../../store/photoList";
 import { useProject } from "../../../store/project";
 import { useProof } from "../../../store/proof";
 import { SaveState, UndoRedo } from "../AlbumEditor";
 import { EditorStage } from "./EditorStage";
 import { LeftPanel } from "./LeftPanel";
+import { PanelHandle } from "./PanelHandle";
 import { PhotoDragGhost } from "./PhotoDragGhost";
 import { ProofBar } from "./ProofBar";
 import { RightPanel } from "./RightPanel";
@@ -32,6 +44,7 @@ export function SpreadEditor({ view, spreadId }: { view: AlbumView; spreadId: nu
   const shown = useMemo(() => shownAlbum(view, spreadId), [view, spreadId]);
   const { album, index } = shown;
   const spread = album.spreads[index];
+  const panels = useShownPanels();
   usePhotosFollowed();
 
   return (
@@ -41,16 +54,27 @@ export function SpreadEditor({ view, spreadId }: { view: AlbumView; spreadId: nu
       {engine.ck && index >= 0 ? (
         <>
           <div className="flex min-h-0 flex-1">
-            <LeftPanel album={view.album} elements={spread?.elements ?? NO_ELEMENTS} />
-            <EditorStage ck={engine.ck} album={album} index={index} />
-            <RightPanel
-              preset={album.preset}
-              spread={spread}
-              elements={spread?.elements ?? NO_ELEMENTS}
-              cover={shown.cover ? view : null}
-            />
+            <Shown when={panels.left}>
+              <LeftPanel album={view.album} elements={spread?.elements ?? NO_ELEMENTS} />
+            </Shown>
+            <div className="relative flex min-w-0 flex-1">
+              <EditorStage ck={engine.ck} album={album} index={index} />
+              <PanelHandle panel="left" />
+              <PanelHandle panel="right" />
+              <PanelHandle panel="strip" />
+            </div>
+            <Shown when={panels.right}>
+              <RightPanel
+                preset={album.preset}
+                spread={spread}
+                elements={spread?.elements ?? NO_ELEMENTS}
+                cover={shown.cover ? view : null}
+              />
+            </Shown>
           </div>
-          <SpreadStrip ck={engine.ck} view={view} spreadId={spreadId} />
+          <Shown when={panels.strip}>
+            <SpreadStrip ck={engine.ck} view={view} spreadId={spreadId} />
+          </Shown>
           <PhotoDragGhost />
         </>
       ) : (
@@ -60,6 +84,11 @@ export function SpreadEditor({ view, spreadId }: { view: AlbumView; spreadId: nu
       )}
     </section>
   );
+}
+
+/** A panel, or its place kept while hidden: it stays mounted, with its scroll and thumbnails. */
+function Shown({ when, children }: { when: boolean; children: ReactNode }) {
+  return <div className={when ? "contents" : "hidden"}>{children}</div>;
 }
 
 /** The Photos panel's list, loaded with the editor and kept current while it is open. */
@@ -119,16 +148,21 @@ function EditorBar({
   const toggleGuides = useEditor((s) => s.toggleGuides);
   const proofing = useProof((s) => s.on);
   const toggleProof = useProof((s) => s.toggle);
+  const full = usePanels((s) => s.full);
+  const setFull = usePanels((s) => s.setFull);
   const mod = shortcutKeys("Mod")[0];
   const count = album.spreads.length;
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-line border-b px-4">
+    <header
+      data-editor-bar=""
+      className={`flex shrink-0 items-center gap-2 border-line border-b px-4 ${full ? "h-10" : "h-14"}`}
+    >
       <button
         type="button"
         onClick={closeSpread}
-        title="All spreads (Esc)"
-        className="flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-1.5 text-mist text-sm hover:text-ink"
+        title={full ? "All spreads" : "All spreads (Esc)"}
+        className={`flex items-center gap-2 rounded-lg border border-line bg-panel px-3 ${full ? "py-1" : "py-1.5"} text-mist text-sm hover:text-ink`}
       >
         <LayoutGrid className="size-4" aria-hidden="true" />
         All spreads
@@ -183,6 +217,20 @@ function EditorBar({
         className={`${ICON_BUTTON} ${proofing ? "text-gold" : ""}`}
       >
         <Printer className="size-4" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        aria-pressed={full}
+        aria-label="Full screen"
+        onClick={() => setFull(!full)}
+        title={full ? "Leave full screen (F)" : "Full screen (F)"}
+        className={`${ICON_BUTTON} ${full ? "text-gold" : ""}`}
+      >
+        {full ? (
+          <Minimize className="size-4" aria-hidden="true" />
+        ) : (
+          <Maximize className="size-4" aria-hidden="true" />
+        )}
       </button>
       <div className="ml-2 flex items-center gap-2">
         <UndoRedo undo={undo} redo={redo} />

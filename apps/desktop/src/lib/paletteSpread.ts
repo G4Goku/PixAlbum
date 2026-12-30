@@ -1,3 +1,4 @@
+import type { Panel } from "../store/panels";
 import type { DrawTool } from "./editor/create";
 import type { PaletteCommand } from "./palette";
 
@@ -24,6 +25,9 @@ export interface SpreadState {
   projectLooks: { id: string; name: string }[];
   /** The soft-proof shows, with its marks, simulating the paper. */
   proof: { on: boolean; marks: boolean; paper: boolean };
+  /** The panels around the canvas that show, and full screen. */
+  panels: Record<Panel, boolean>;
+  full: boolean;
   /** The spread was in a client proof, so it can be compared with it. */
   canCompare: boolean;
 }
@@ -59,27 +63,69 @@ export interface SpreadActions {
   proof: () => void;
   proofMarks: (on: boolean) => void;
   proofPaper: (on: boolean) => void;
+  fullScreen: () => void;
+  /** Hides every panel, or brings them back. */
+  allPanels: () => void;
+  panel: (panel: Panel) => void;
   /** Shows the spread as the client saw it beside the spread now. */
   compare: () => void;
 }
 
+type MakeCommand = (
+  id: string,
+  label: string,
+  run: () => void,
+  shortcut?: string,
+  keywords?: string[],
+) => PaletteCommand;
+
 const TOOLS: { tool: DrawTool; label: string; key: string; keywords: string[] }[] = [
-  { tool: "frame", label: "Add a photo frame", key: "F", keywords: ["image", "picture"] },
+  { tool: "frame", label: "Add a photo frame", key: "K", keywords: ["image", "picture"] },
   { tool: "text", label: "Add text", key: "T", keywords: ["caption", "title", "words"] },
   { tool: "rect", label: "Add a rectangle", key: "R", keywords: ["shape", "box"] },
   { tool: "ellipse", label: "Add an ellipse", key: "E", keywords: ["shape", "circle"] },
   { tool: "line", label: "Add a line", key: "L", keywords: ["shape", "rule"] },
 ];
 
+const PANELS: { panel: Panel; name: string }[] = [
+  { panel: "left", name: "the left panel" },
+  { panel: "right", name: "the right panel" },
+  { panel: "strip", name: "the spread strip" },
+];
+
+/** Full screen and the panels around the canvas. */
+function roomCommands(s: SpreadState, a: SpreadActions, cmd: MakeCommand): PaletteCommand[] {
+  const room = ["room", "collapse", "expand", "sidebar", "view"];
+  const any = PANELS.some(({ panel }) => s.panels[panel]);
+  return [
+    cmd("full", s.full ? "Leave full screen" : "Full screen", a.fullScreen, "F", [
+      "fullscreen",
+      "maximize",
+      "f11",
+    ]),
+    cmd("panels", any ? "Hide all panels" : "Show the panels", a.allPanels, "Tab", room),
+    ...PANELS.map(({ panel, name }) =>
+      cmd(
+        `panel.${panel}`,
+        `${s.panels[panel] ? "Hide" : "Show"} ${name}`,
+        () => a.panel(panel),
+        undefined,
+        room,
+      ),
+    ),
+  ];
+}
+
 /** The palette's commands for the spread open in the editor, in the Album group. */
 export function buildSpreadCommands(s: SpreadState, a: SpreadActions): PaletteCommand[] {
-  const cmd = (
-    id: string,
-    label: string,
-    run: () => void,
-    shortcut?: string,
-    keywords?: string[],
-  ): PaletteCommand => ({ id: `spread.${id}`, group: "Album", label, run, shortcut, keywords });
+  const cmd: MakeCommand = (id, label, run, shortcut, keywords) => ({
+    id: `spread.${id}`,
+    group: "Album",
+    label,
+    run,
+    shortcut,
+    keywords,
+  });
 
   const commands = TOOLS.map(({ tool, label, key, keywords }) =>
     cmd(`tool.${tool}`, label, () => a.tool(tool), key, keywords),
@@ -166,6 +212,7 @@ export function buildSpreadCommands(s: SpreadState, a: SpreadActions): PaletteCo
           ]),
         ]),
   );
+  commands.push(...roomCommands(s, a, cmd));
   const { proof } = s;
   commands.push(
     cmd(

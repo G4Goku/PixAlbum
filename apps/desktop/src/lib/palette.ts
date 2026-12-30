@@ -23,6 +23,9 @@ export interface PaletteActions {
   goTo: (page: PageId) => void;
   openSettings: () => void;
   openHelp: () => void;
+  /** The app menu is a narrow column of icons. */
+  smallMenu: boolean;
+  toggleMenu: () => void;
   openSample: () => void;
   openLogFolder: () => void;
   newProject: () => void;
@@ -121,6 +124,13 @@ export function buildPaletteCommands(actions: PaletteActions): PaletteCommand[] 
       shortcut: "F1",
       keywords: ["keys", "keyboard", "about", "credits", "licences"],
       run: actions.openHelp,
+    },
+    {
+      id: "app.menu",
+      group: "App",
+      label: actions.smallMenu ? "Show the full menu" : "Make the menu small",
+      keywords: ["sidebar", "collapse", "expand", "icons", "room"],
+      run: actions.toggleMenu,
     },
     {
       id: "app.logs",

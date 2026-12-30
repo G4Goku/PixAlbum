@@ -17,6 +17,7 @@ import { useAlbum } from "../../../store/album";
 import { useComments } from "../../../store/comments";
 import { useEditor } from "../../../store/editor";
 import { useFonts } from "../../../store/fonts";
+import { useShownPanels } from "../../../store/panels";
 import { useSpreadDrag } from "../useSpreadDrag";
 
 /** Thumbnail height in CSS pixels. */
@@ -78,6 +79,7 @@ export function SpreadStrip({
   const about = (name: string, id: number) =>
     withComments(name, counts.get(id), states.get(id)?.state);
   const { album } = view;
+  const shown = useShownPanels().strip;
   const order = album.spreads.map((s) => s.id);
   const box = spreadBox(album.preset);
   const width = Math.round((box.w / box.h) * THUMB_H);
@@ -113,10 +115,11 @@ export function SpreadStrip({
   }, [ck]);
 
   useEffect(() => {
+    if (!shown) return;
     document
       .querySelector(`[data-spread-id="${spreadId}"]`)
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [spreadId]);
+  }, [spreadId, shown]);
 
   const add = async () => {
     const a = useAlbum.getState();

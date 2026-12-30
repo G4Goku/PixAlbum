@@ -1,6 +1,8 @@
 import { useEffect } from "react";
+import { useEditor } from "../store/editor";
 import { useProject } from "../store/project";
 import { PAGE_IDS, useUi } from "../store/ui";
+import { followFocus } from "./focusWalk";
 
 export const isMac = typeof navigator !== "undefined" && /Mac/i.test(navigator.userAgent);
 
@@ -11,6 +13,7 @@ export function shortcutKeys(shortcut: string): string[] {
 
 /** App-wide keys: Mod+K palette, Mod+, settings, Mod+N/O projects, Mod+1…4 workflow pages, F1 help. */
 export function useShortcuts(): void {
+  useEffect(followFocus, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "F1" && !(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey)) {
@@ -37,6 +40,8 @@ export function useShortcuts(): void {
         ui.goTo("library");
         void useProject.getState().pickAndOpen();
       } else {
+        // In the spread editor Ctrl+1 shows the actual size, as in Photoshop (useEditorKeys).
+        if (key === "1" && ui.page === "design" && useEditor.getState().spreadId !== null) return;
         const page = PAGE_IDS[Number(e.key) - 1];
         if (page) {
           e.preventDefault();

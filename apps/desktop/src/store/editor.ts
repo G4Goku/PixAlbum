@@ -12,6 +12,7 @@ import {
   ACTUAL_SIZE,
   fitView,
   minZoom,
+  panBy,
   type View,
   ZOOM_STEP,
   zoomAt,
@@ -58,7 +59,14 @@ export const useEditor = create<EditorState>()((set) => ({
   },
   closeSpread: () => set({ spreadId: null, view: null }),
   setView: (view) => set({ view }),
-  setSize: (size) => set((s) => (s.size.w === size.w && s.size.h === size.h ? s : { size })),
+  setSize: (size) =>
+    set((s) => {
+      const [dw, dh] = [size.w - s.size.w, size.h - s.size.h];
+      if (dw === 0 && dh === 0) return s;
+      // What is in the middle of the canvas stays there as panels and the window change.
+      const known = s.size.w > 0 && s.size.h > 0 && size.w > 0 && size.h > 0;
+      return { size, view: s.view && known ? panBy(s.view, dw / 2, dh / 2) : s.view };
+    }),
   toggleGuides: () => set((s) => ({ guides: !s.guides })),
 }));
 

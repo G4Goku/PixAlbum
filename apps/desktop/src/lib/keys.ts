@@ -22,9 +22,9 @@ const CONTROL_KEYS = new Set([
  * only the keys it uses, so Ctrl+Z still undoes after one is moved.
  */
 export function typingOrDialog(e: KeyboardEvent): boolean {
+  if (dialogOpen(e)) return true;
   const t = e.target;
   if (t instanceof HTMLElement) {
-    if (t.closest("dialog[open]")) return true;
     if (t instanceof HTMLInputElement && CONTROLS.has(t.type)) {
       if (CONTROL_KEYS.has(e.key)) return true;
     } else if (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) {
@@ -33,6 +33,12 @@ export function typingOrDialog(e: KeyboardEvent): boolean {
     // A focused button keeps Enter and Space for itself.
     if (["BUTTON", "A"].includes(t.tagName) && (e.key === "Enter" || e.key === " ")) return true;
   }
+  return false;
+}
+
+/** True while a dialog or the palette has the keyboard. */
+export function dialogOpen(e: KeyboardEvent): boolean {
+  if (e.target instanceof HTMLElement && e.target.closest("dialog[open]")) return true;
   const ui = useUi.getState();
   return (
     ui.paletteOpen ||

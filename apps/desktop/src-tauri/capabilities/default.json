@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Permissions for the main window. The splash window needs none.",
   "windows": ["main"],
-  "permissions": ["core:default", "dialog:allow-open"]
+  "permissions": ["core:default", "core:window:allow-set-fullscreen", "dialog:allow-open"]
 }

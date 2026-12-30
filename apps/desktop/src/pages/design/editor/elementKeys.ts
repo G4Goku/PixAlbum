@@ -27,7 +27,7 @@ const NUDGE_BIG = 10;
 
 const TOOL_KEYS: Record<string, Tool> = {
   v: "select",
-  f: "frame",
+  k: "frame",
   t: "text",
   r: "rect",
   e: "ellipse",
@@ -45,7 +45,7 @@ const ARROWS: Record<string, [number, number]> = {
  * Keys for the open spread's elements: Del deletes, the arrows nudge (Shift for 10 mm),
  * Ctrl+D duplicates, Ctrl+A selects all, [ and ] restack (with Ctrl: to the back or front),
  * Ctrl+C/X/V copy, cut and paste, Ctrl+Alt+C/V copy and paste the style, Ctrl+G groups and
- * Ctrl+Shift+G ungroups, Ctrl+Shift+L locks and Ctrl+Shift+H hides (or undo that), V F T R E L
+ * Ctrl+Shift+G ungroups, Ctrl+Shift+L locks and Ctrl+Shift+H hides (or undo that), V K T R E L
  * pick a tool, Esc clears the selection, then the tool. Enter crops the selected photo or edits
  * the selected text; Enter or Esc ends crop mode. True when the key was used.
  */

@@ -6,6 +6,7 @@ import { useAlbum } from "../../store/album";
 import { useEditor } from "../../store/editor";
 import { useFonts } from "../../store/fonts";
 import { useLooks } from "../../store/looks";
+import { useShownPanels } from "../../store/panels";
 import { useProject } from "../../store/project";
 import { AlbumEditor } from "./AlbumEditor";
 import { AlbumList } from "./AlbumList";
@@ -26,6 +27,7 @@ export function DesignPage() {
   const message = useAlbum((s) => s.message);
   const messageKey = useAlbum((s) => s.messageKey);
   const editing = view !== null && spreadId !== null;
+  const strip = useShownPanels().strip;
   useDesignKeys(view !== null && !editing);
   useEditorKeys(editing);
 
@@ -53,7 +55,7 @@ export function DesignPage() {
       <VersionsDialog />
       <ReflowDialog />
       {view && spreadId === null && <AutoBuildDialog />}
-      <Toast message={message} messageKey={messageKey} raised={editing} />
+      <Toast message={message} messageKey={messageKey} raised={editing && strip} />
     </div>
   );
 }

@@ -18,6 +18,8 @@ describe("help", () => {
       goTo: fn,
       openSettings: fn,
       openHelp: fn,
+      smallMenu: false,
+      toggleMenu: fn,
       openSample: fn,
       openLogFolder: fn,
       newProject: fn,

@@ -11,7 +11,7 @@ export const TOOLS: {
   Icon: ComponentType<{ className?: string }>;
 }[] = [
   { tool: "select", name: "Select", key: "V", Icon: MousePointer2 },
-  { tool: "frame", name: "Photo frame", key: "F", Icon: Image },
+  { tool: "frame", name: "Photo frame", key: "K", Icon: Image },
   { tool: "text", name: "Text", key: "T", Icon: Type },
   { tool: "rect", name: "Rectangle", key: "R", Icon: Square },
   { tool: "ellipse", name: "Ellipse", key: "E", Icon: Circle },

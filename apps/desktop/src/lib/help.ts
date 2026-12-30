@@ -57,8 +57,11 @@ export const SHORTCUT_SECTIONS: readonly ShortcutSection[] = [
   {
     title: "Spread editor",
     rows: [
+      { keys: ["F", "F11"], what: "Full screen, and back" },
+      { keys: ["Tab"], what: "Hide or show the panels" },
+      { keys: ["F6"], what: "Go to the top bar's buttons with the keyboard" },
       { keys: ["V"], what: "Select" },
-      { keys: ["F"], what: "Photo frame" },
+      { keys: ["K"], what: "Photo frame" },
       { keys: ["T"], what: "Text" },
       { keys: ["R", "E", "L"], what: "Rectangle, ellipse, line" },
       { keys: ["Mod+0"], what: "Fit the spread" },
@@ -74,7 +77,7 @@ export const SHORTCUT_SECTIONS: readonly ShortcutSection[] = [
       { keys: ["Mod+G", "Mod+Shift+G"], what: "Group or ungroup" },
       { keys: ["Mod+Shift+L", "Mod+Shift+H"], what: "Lock or hide" },
       { keys: ["Enter"], what: "Crop the photo or edit the text" },
-      { keys: ["Esc"], what: "Clear the selection, then back to all spreads" },
+      { keys: ["Esc"], what: "Clear the selection, leave full screen, then back to all spreads" },
     ],
   },
 ];

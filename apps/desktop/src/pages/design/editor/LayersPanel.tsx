@@ -70,7 +70,7 @@ export function LayersPanel({ elements }: { elements: readonly Element[] }) {
   if (rows.length === 0) {
     return (
       <p className="px-3 pt-4 text-dim text-xs">
-        Nothing on this spread yet. Drag in a photo, or add a frame (F), text (T) or a shape.
+        Nothing on this spread yet. Drag in a photo, or add a frame (K), text (T) or a shape.
       </p>
     );
   }

@@ -36,6 +36,7 @@ import {
 } from "../../../store/layers";
 import { saveLayout, useLayouts } from "../../../store/layouts";
 import { useLooks } from "../../../store/looks";
+import { type Panel, usePanels, useShownPanels } from "../../../store/panels";
 import { useProof } from "../../../store/proof";
 import { changeSelected } from "../../../store/style";
 import { compareWidth } from "./CompareDialog";
@@ -67,6 +68,9 @@ const ACTIONS = {
   proof: () => useProof.getState().toggle(),
   proofMarks: (on: boolean) => useProof.getState().setMarks(on),
   proofPaper: (on: boolean) => useProof.getState().setPaper(on),
+  fullScreen: () => usePanels.getState().setFull(!usePanels.getState().full),
+  allPanels: () => usePanels.getState().toggleAll(),
+  panel: (panel: Panel) => usePanels.getState().toggle(panel),
   compare: () => {
     const spread = useEditor.getState().spreadId;
     if (spread === null) return;
@@ -88,6 +92,8 @@ export function useSpreadCommands(onDesign: boolean): PaletteCommand[] {
   const proofOn = useProof((s) => s.on);
   const marks = useProof((s) => s.marks);
   const paper = useProof((s) => s.paper);
+  const panels = useShownPanels();
+  const full = usePanels((s) => s.full);
   const canCompare = useComments(
     (s) => spreadId !== null && (s.pages.get(spreadId)?.proofed ?? 0) > 0,
   );
@@ -114,6 +120,8 @@ export function useSpreadCommands(onDesign: boolean): PaletteCommand[] {
         canSaveLayout: layoutFrames(spread.elements).length > 0,
         projectLooks,
         proof: { on: proofOn, marks, paper },
+        panels,
+        full,
         canCompare,
       },
       ACTIONS,
@@ -131,6 +139,8 @@ export function useSpreadCommands(onDesign: boolean): PaletteCommand[] {
     proofOn,
     marks,
     paper,
+    panels,
+    full,
     canCompare,
   ]);
 }

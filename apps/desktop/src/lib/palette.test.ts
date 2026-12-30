@@ -5,6 +5,8 @@ const actions = (overrides: Partial<PaletteActions> = {}): PaletteActions => ({
   goTo: vi.fn(),
   openSettings: vi.fn(),
   openHelp: vi.fn(),
+  smallMenu: false,
+  toggleMenu: vi.fn(),
   openSample: vi.fn(),
   openLogFolder: vi.fn(),
   newProject: vi.fn(),

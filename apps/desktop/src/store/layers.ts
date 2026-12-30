@@ -17,6 +17,7 @@ import {
 import { useAlbum } from "./album";
 import { useEditor } from "./editor";
 import { openSpread, selectedElements, useElements } from "./elements";
+import { usePanels } from "./panels";
 
 export type PanelTab = "photos" | "ornaments" | "layers";
 
@@ -25,6 +26,7 @@ interface LayersState {
   tab: PanelTab;
   /** Groups shown with their members. */
   open: ReadonlySet<number>;
+  /** Shows a list, and the panel when it is hidden. */
   setTab: (tab: PanelTab) => void;
   toggleOpen: (group: number) => void;
 }
@@ -32,7 +34,10 @@ interface LayersState {
 export const useLayers = create<LayersState>()((set) => ({
   tab: "photos",
   open: new Set(),
-  setTab: (tab) => set({ tab }),
+  setTab: (tab) => {
+    set({ tab });
+    usePanels.getState().show("left");
+  },
   toggleOpen: (group) =>
     set((s) => {
       const open = new Set(s.open);

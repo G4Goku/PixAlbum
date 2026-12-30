@@ -10,6 +10,7 @@ import { DEFAULT_BLANK, type LayoutList, layoutFrames, MAX_BLANK } from "../lib/
 import { useAlbum } from "./album";
 import { useEditor } from "./editor";
 import { openSpread } from "./elements";
+import { usePanels } from "./panels";
 
 export type RightTab = "arrange" | "layouts" | "comments";
 
@@ -29,6 +30,7 @@ interface LayoutsState {
   count: number;
   /** A layout is being applied, saved or removed. */
   busy: boolean;
+  /** Shows a tab, and the panel when it is hidden. */
   setTab: (tab: RightTab) => void;
   setList: (list: LayoutList) => void;
   setLook: (look: boolean) => void;
@@ -49,7 +51,10 @@ export const useLayouts = create<LayoutsState>()((set) => ({
   page: 0,
   count: DEFAULT_BLANK,
   busy: false,
-  setTab: (tab) => set({ tab }),
+  setTab: (tab) => {
+    set({ tab });
+    usePanels.getState().show("right");
+  },
   setList: (list) => set({ list }),
   setLook: (look) => {
     localStorage.setItem(LOOK_KEY, look ? "on" : "off");

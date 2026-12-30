@@ -35,6 +35,7 @@ import { followFiles } from "./store/files";
 import { followJobs } from "./store/jobs";
 import { followLibrary, followPreviews, useLibrary } from "./store/library";
 import { followMarks, useMarks } from "./store/marks";
+import { usePanels } from "./store/panels";
 import { usePhotos } from "./store/photos";
 import { useProject } from "./store/project";
 import { useProofs } from "./store/proofs";
@@ -68,6 +69,8 @@ export function App() {
   const coverId = useAlbum((s) => s.view?.album.cover?.spread.id ?? null);
   const onCover = useEditor((s) => coverId !== null && s.spreadId === coverId);
   const spreadCommands = useSpreadCommands(page === "design");
+  const full = usePanels((s) => s.full);
+  const smallMenu = usePanels((s) => s.smallMenu);
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -261,6 +264,8 @@ export function App() {
       goTo,
       openSettings: () => setSettingsOpen(true),
       openHelp: () => useUi.getState().setHelpOpen(true),
+      smallMenu,
+      toggleMenu: () => usePanels.getState().toggleMenu(),
       openSample: toLibrary(() => void useSample.getState().open()),
       openLogFolder: openLogs,
       newProject: toLibrary(() => projects.setNewDialogOpen(true)),
@@ -308,11 +313,18 @@ export function App() {
     spreadCommands,
     hasComments,
     sharing,
+    smallMenu,
   ]);
 
   return (
-    <div className="grid h-screen grid-cols-[13.5rem_1fr] grid-rows-[1fr_auto] bg-canvas text-ink">
-      <Sidebar />
+    <div
+      className={`grid h-screen bg-canvas text-ink ${
+        full
+          ? "grid-cols-1 grid-rows-1"
+          : `grid-rows-[1fr_auto] ${smallMenu ? "grid-cols-[3.5rem_1fr]" : "grid-cols-[13.5rem_1fr]"}`
+      }`}
+    >
+      {!full && <Sidebar />}
       <main className="min-w-0 overflow-auto">
         {page === "library" ? (
           <LibraryPage />
@@ -326,7 +338,7 @@ export function App() {
           <EmptyPage page={pageById(page)} />
         )}
       </main>
-      <StatusBar info={info} project={project} notice={notice} />
+      {!full && <StatusBar info={info} project={project} notice={notice} />}
       <CommandPalette commands={commands} />
       <SettingsDialog info={info} onOpenLogs={openLogs} />
       <HelpDialog info={info} onOpenLogs={openLogs} />

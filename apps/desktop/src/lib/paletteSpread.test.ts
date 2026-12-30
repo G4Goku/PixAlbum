@@ -15,6 +15,8 @@ const state = (over: Partial<SpreadState> = {}): SpreadState => ({
   canSaveLayout: false,
   projectLooks: [],
   proof: { on: false, marks: true, paper: false },
+  panels: { left: true, right: true, strip: true },
+  full: false,
   canCompare: false,
   ...over,
 });
@@ -48,6 +50,9 @@ function actions(): SpreadActions {
     proof: fn(),
     proofMarks: vi.fn(),
     proofPaper: vi.fn(),
+    fullScreen: fn(),
+    allPanels: fn(),
+    panel: vi.fn(),
     compare: fn(),
   };
 }
@@ -69,6 +74,11 @@ describe("spread palette commands", () => {
       "Show ornaments",
       "Show layouts",
       "Show client comments",
+      "Full screen",
+      "Hide all panels",
+      "Hide the left panel",
+      "Hide the right panel",
+      "Hide the spread strip",
       "Proof colours for the export profile",
       "Measure canvas dragging",
     ]);
@@ -87,11 +97,16 @@ describe("spread palette commands", () => {
     expect(some).not.toContain("Paste style");
     expect(some).toContain("Lock selection");
     expect(some).toContain("Hide selection");
-    expect(some.slice(-6)).toEqual([
+    expect(some.slice(-11)).toEqual([
       "Show photos",
       "Show ornaments",
       "Show layouts",
       "Show client comments",
+      "Full screen",
+      "Hide all panels",
+      "Hide the left panel",
+      "Hide the right panel",
+      "Hide the spread strip",
       "Proof colours for the export profile",
       "Measure canvas dragging",
     ]);
@@ -121,6 +136,20 @@ describe("spread palette commands", () => {
     expect(a.proofMarks).toHaveBeenCalledWith(false);
     cmds.find((c) => c.label === "Simulate the paper's white")?.run();
     expect(a.proofPaper).toHaveBeenCalledWith(true);
+  });
+
+  it("names the panels by what the command does", () => {
+    const a = actions();
+    const panels = { left: false, right: true, strip: false };
+    const cmds = buildSpreadCommands(state({ full: true, panels }), a);
+    const names = cmds.map((c) => c.label);
+    expect(names).toEqual(
+      expect.arrayContaining(["Leave full screen", "Hide all panels", "Show the left panel"]),
+    );
+    cmds.find((c) => c.label === "Hide the right panel")?.run();
+    expect(a.panel).toHaveBeenCalledWith("right");
+    const hidden = { left: false, right: false, strip: false };
+    expect(labels(state({ panels: hidden }))).toContain("Show the panels");
   });
 
   it("compares with the proof only once the spread was proofed", () => {
