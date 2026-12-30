@@ -23,7 +23,7 @@ Goal: the spread gets the screen when designing by hand, with the view keys Phot
 - [x] B Hand and zoom tools, held keys, round zoom steps, palette and help
 
 ## Results
-Checked 2026-12-30 (not in the installed 0.7.0): 307 UI tests, typecheck, biome, clippy and tests of `pixalbum`. No drawing code changed.
+Checked 2026-12-30; in the installed app since 0.8.0: 307 UI tests, typecheck, biome, clippy and tests of `pixalbum`. No drawing code changed.
 
 Live, in a separate test identity with a copy of the sample project, with mouse and key events sent to the page:
 - The 12 × 12 in spread goes from 22 % (1280 × 800 window, all panels) to 62 % in full screen on a 1536 × 864 screen; back from a normal and a maximized window to the same size and panels.
