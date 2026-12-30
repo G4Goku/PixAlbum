@@ -1,7 +1,7 @@
 {
   "name": "@pixalbum/bindings",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.9.0",
   "type": "module",
   "description": "TypeScript types and commands generated from the Rust core by tauri-specta. Do not edit bindings.ts by hand.",
   "exports": {

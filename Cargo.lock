@@ -30,7 +30,7 @@ dependencies = [
 
 [[package]]
 name = "album-catalog"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "album-core",
  "rusqlite",
@@ -44,7 +44,7 @@ dependencies = [
 
 [[package]]
 name = "album-core"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -57,7 +57,7 @@ dependencies = [
 
 [[package]]
 name = "album-doc"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "album-core",
  "getrandom 0.4.4",
@@ -71,7 +71,7 @@ dependencies = [
 
 [[package]]
 name = "album-export"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "album-doc",
  "album-imaging",
@@ -97,7 +97,7 @@ dependencies = [
 
 [[package]]
 name = "album-imaging"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "blake3",
  "fast_image_resize",
@@ -112,7 +112,7 @@ dependencies = [
 
 [[package]]
 name = "album-jobs"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "serde",
  "specta",
@@ -121,7 +121,7 @@ dependencies = [
 
 [[package]]
 name = "album-layout"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "album-doc",
  "image",
@@ -132,7 +132,7 @@ dependencies = [
 
 [[package]]
 name = "album-library"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "album-catalog",
  "album-core",
@@ -151,7 +151,7 @@ dependencies = [
 
 [[package]]
 name = "album-mcp"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "album-catalog",
  "album-core",
@@ -173,7 +173,7 @@ dependencies = [
 
 [[package]]
 name = "album-proof"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "album-doc",
  "album-export",
@@ -193,7 +193,7 @@ dependencies = [
 
 [[package]]
 name = "album-render"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "album-doc",
  "serde",
@@ -3205,7 +3205,7 @@ dependencies = [
 
 [[package]]
 name = "pixalbum"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "album-catalog",
  "album-core",
