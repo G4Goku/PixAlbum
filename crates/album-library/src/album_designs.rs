@@ -4,7 +4,7 @@
 
 use album_catalog::Catalog;
 use album_doc::{Album, Edit};
-use album_layout::{Library, Look, Ranked, score, stretch, tokens_for};
+use album_layout::{Layout, Library, Look, Ranked, score, stretch, tokens_for};
 
 use crate::error::{LibraryError, Result};
 use crate::layouts::{
@@ -43,6 +43,11 @@ pub fn album_designs(
             None => suggestion(r, &s.group, empty),
         })
         .collect())
+}
+
+/// The design `id`: its patterns, whether it has places for words, and its photo places.
+pub fn design(id: &str) -> Option<&'static Layout> {
+    Library::album_designs().get(id)
 }
 
 /// The edit that lays the spread out with the design `id`.

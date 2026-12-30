@@ -272,6 +272,13 @@ fn styles_shape_what_is_offered() {
 #[test]
 fn the_album_designs_load_beside_the_seed_library() {
     let designs = Library::album_designs();
+    for d in designs.layouts() {
+        assert!(
+            !d.patterns.is_empty(),
+            "{} has no pattern to choose it by",
+            d.id
+        );
+    }
     assert_eq!(designs.layouts().len(), 257);
     let p = builtin_presets()
         .iter()

@@ -78,9 +78,10 @@ pub fn sheet(app: &AppHandle, of: &SheetOf, width: u32) -> Result<Sheet, String>
         SheetOf::Photos(photos) => {
             let layout = photo_layout(photos.len(), width);
             let shown = &photos[..layout.shown()];
+            let across = layout.cells.first().map_or(0.0, |c| f64::from(c.width()));
             let wanted = shown
                 .iter()
-                .map(|(id, fp)| (*id, (fp.clone(), 0.0)))
+                .map(|(id, fp)| (*id, (fp.clone(), across)))
                 .collect();
             let images = Cached::read(cache, &wanted);
             let ids: Vec<u32> = shown.iter().map(|(id, _)| *id).collect();

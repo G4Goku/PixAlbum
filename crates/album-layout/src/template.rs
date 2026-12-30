@@ -272,6 +272,8 @@ pub struct Layout {
     pub page: Option<Tone>,
     /// What an album design places among its photos, bottom first.
     pub decor: Vec<Decor>,
+    /// The ideas an album design shows, e.g. `rise`, `quilt`: words to choose one by.
+    pub patterns: Vec<String>,
 }
 
 impl Layout {
@@ -321,6 +323,9 @@ pub struct LayoutSpec {
     pub page: Option<Tone>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub decor: Vec<Decor>,
+    /// Album designs only: the ideas it shows.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub patterns: Vec<String>,
 }
 
 #[cfg(test)]

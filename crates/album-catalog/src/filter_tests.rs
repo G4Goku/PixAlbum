@@ -30,6 +30,29 @@ fn empty_matches_everything() {
 }
 
 #[test]
+fn photos_by_id() {
+    let all = names("");
+    let of = |filter: &str| names(filter).len();
+    assert_eq!(of("id:p0001"), 1);
+    assert_eq!(of("id:p1,P2, "), 2);
+    assert_eq!(of("id:1,p0002,p99"), 2);
+    assert_eq!(of("id!=p1"), all.len() - 1);
+    assert_eq!(of("id:p1,p2 and not id:p2"), 1);
+    for wrong in [
+        "id",
+        "id:",
+        "id:,",
+        "id:IMG_1",
+        "id:p1..p4",
+        "id>=p1",
+        "id:p1;2",
+    ] {
+        assert!(matches!(error(wrong), FilterError::Invalid(_)), "{wrong}");
+    }
+    assert!(error("shortlist:20").to_string().contains("Claude Code"));
+}
+
+#[test]
 fn ratings_flags_and_labels() {
     assert_eq!(names("rating>=3"), ["IMG_0401.jpg", "IMG_0402.jpg"]);
     assert_eq!(names("rating:0"), ["DSC_1000.jpg"]);

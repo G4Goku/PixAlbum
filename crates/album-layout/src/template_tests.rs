@@ -96,6 +96,7 @@ fn styles_limit_where_a_layout_is_offered() {
         styles: vec![],
         page: None,
         decor: Vec::new(),
+        patterns: Vec::new(),
     };
     assert!(layout.suits("fine-art"));
     layout.styles = vec!["editorial".into()];

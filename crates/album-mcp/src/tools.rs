@@ -9,7 +9,7 @@ use album_catalog::{
     Catalog, FILTER_HELP, MarkSet, PhotoSort, library_counts, list_photos, photo_rows, read_marks,
 };
 use album_jobs::JobState;
-use album_library::OPS_HELP;
+use album_library::{OPS_HELP, expand_shortlist};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
 use rmcp::model::{
     CallToolResult, ContentBlock, GetPromptRequestParams, GetPromptResponse, Implementation,
@@ -33,6 +33,8 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 const MAX_WAIT: Duration = Duration::from_secs(20);
 const OPS_URI: &str = "pixalbum://help/ops";
 const FILTER_URI: &str = "pixalbum://help/filter";
+const SHORTLIST_HELP: &str = "In photos and view also shortlist:250: about that many of the best, \
+spread over the day, without faults, extra burst shots and rejects; picks and stars always in.";
 
 #[derive(Debug, Default, Deserialize, schemars::JsonSchema)]
 #[schemars(crate = "rmcp::schemars")]
@@ -142,6 +144,7 @@ impl Tools {
         let host = Arc::clone(&self.host);
         blocking(move || {
             let catalog = open_project(host.as_ref())?;
+            let filter = expand_shortlist(&catalog, &filter).map_err(|e| e.to_string())?;
             let page = photo_rows(catalog.conn(), &filter, sort, descending, offset, limit)
                 .map_err(|e| e.to_string())?;
             Ok(text::table(&page, &fields, offset))
@@ -232,17 +235,14 @@ impl Tools {
         blocking(move || design::edit(host.as_ref(), args)).await
     }
 
-    #[tool(
-        description = "An album as a text outline, or a contact sheet image of its spreads or of photos."
-    )]
+    #[tool(description = "An album as text, or an image of its spreads or of photos.")]
     pub(crate) async fn view(
         &self,
         Parameters(args): Parameters<ViewArgs>,
     ) -> Result<CallToolResult, String> {
         let host = Arc::clone(&self.host);
         let viewed = blocking(move || {
-            let layouts = args.mode.as_deref().map(str::trim) == Some("layouts");
-            let catalog = match args.filter.is_some() || layouts {
+            let catalog = match args.needs_catalog() {
                 true => Some(open_project(host.as_ref())?),
                 false => None,
             };
@@ -345,7 +345,7 @@ impl ServerHandler for Tools {
     ) -> Result<ReadResourceResponse, ErrorData> {
         let text = match request.uri.as_str() {
             OPS_URI => OPS_HELP.to_owned(),
-            FILTER_URI => format!("Photo filters (where=): {FILTER_HELP}"),
+            FILTER_URI => format!("Photo filters (where=): {FILTER_HELP}. {SHORTLIST_HELP}"),
             other => {
                 return Err(ErrorData::resource_not_found(
                     format!("No resource {other}: {OPS_URI} or {FILTER_URI}."),

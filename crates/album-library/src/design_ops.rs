@@ -19,7 +19,7 @@ add s3 p55 p56 - join spread 3, laid out again, as are the next three
 remove p12 - leaves its spread
 photos s3 p12 p40 p41 - spread 3 holds just these (from any spread)
 hero s3 p12 - p12 in the largest frame
-layout s3 next|prev|best|<layout id> - ids: view spreads=3 mode=layouts; plain after a design: without its look
+layout s3 next|prev|best|<layout id> - ids: view spreads=3 mode=designs (or layouts); plain after a design: no look
 crop p12 1.6 0.4 0.3 - zoom 1-4, centre x y 0-1 (optional); crop p12 auto
 frames s3 border 0.5 #C9A227 radius 2 shadow soft|strong shape oval|circle|arch|round-left|round-right|lens|wave fade left|right|top|bottom|edges|sides|ends 40 brush 30 blend multiply|screen|overlay|soft-light|darken|lighten - or p12, s*; border/shadow/fade/brush none; plain
 adjust p12 exposure=0.5 contrast=10 warmth=20 saturation=-10 bw look=golden-hour amount=70 - or s3, s*; color undoes bw; look=none; adjust p12 none. Looks: warm-film soft-matte golden-hour cool-fade rich-contrast sepia, or the project's (status)
@@ -32,7 +32,7 @@ move s3 5 - spread 3 becomes 5
 insert 4 - a blank spread
 delete s3 s5 - needs confirm=true
 style royal-heritage - the album's style
-undo, redo - alone in a call";
+undo, redo - alone";
 
 /// One change Claude asks for. Spreads are numbers from 1, as in the outline.
 #[derive(Debug, Clone, PartialEq)]

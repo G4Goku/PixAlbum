@@ -16,7 +16,8 @@ use words::{Token, clock, day, equality, glob_to_like, like_escape, split, sql_o
 /// One line for error messages and MCP help.
 pub const FILTER_HELP: &str = "rating>=3, flag:pick|reject|none, label:red|yellow|green|blue|purple|none, \
 camera:\"Z 6\", keyword:bride, name:IMG_04*, date:2026-12-20 (or a..b), time:16:00..18:30, missing, \
-score>=70, issue[:soft|dark|bright|noisy|none], dup (extra burst shots), dup:best, burst, checked; \
+score>=70, issue[:soft|dark|bright|noisy|none], dup (extra burst shots), dup:best, burst, checked, \
+id:p12,p40; \
 combine with and, or, not and brackets";
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -149,6 +150,10 @@ impl Parser {
             "pick" | "picks" | "picked" if op.is_empty() => Ok("p.flag = 1".into()),
             "reject" | "rejects" | "rejected" if op.is_empty() => Ok("p.flag = -1".into()),
             "missing" if op.is_empty() => Ok("p.missing = 1".into()),
+            "id" | "ids" => {
+                needs_value("id:p12,p40")?;
+                ids(op, value)
+            }
             "rating" | "stars" => {
                 needs_value("rating>=3")?;
                 self.rating(op, value)
@@ -215,6 +220,9 @@ impl Parser {
             }
             "burst" | "bursts" if op.is_empty() => Ok(checks("grp IS NOT NULL")),
             "checked" | "analysed" | "analyzed" if op.is_empty() => Ok(checks("1")),
+            "shortlist" => Err(invalid(
+                "`shortlist` works in Claude Code's photos and view, as shortlist:250",
+            )),
             "faces" | "face" | "person" | "people" | "moment" | "eyes" | "smile" | "used" => {
                 Err(FilterError::NotYet(field))
             }
@@ -335,6 +343,27 @@ impl Parser {
             format!("({of_day} >= ? OR {of_day} < ?)")
         })
     }
+}
+
+/// Photos by id, as Claude Code writes them: `id:p12,p40`. The numbers go into the SQL as they
+/// are: they are parsed, and a long list would pass the limit on parameters.
+fn ids(op: &str, value: &str) -> Result<String> {
+    let negate = if equality(op)? == "<>" { "NOT " } else { "" };
+    let ids = value
+        .split(',')
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
+        .map(|id| {
+            id.trim_start_matches(['p', 'P'])
+                .parse::<u32>()
+                .map(|n| n.to_string())
+                .map_err(|_| invalid(format!("`{id}` is not a photo id, like p12")))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    if ids.is_empty() {
+        return Err(invalid("`id` needs photo ids, like id:p12,p40"));
+    }
+    Ok(format!("p.id {negate}IN ({})", ids.join(",")))
 }
 
 /// Photos the shoot pass has judged, and for which `condition` holds on their checks.

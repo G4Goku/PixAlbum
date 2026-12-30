@@ -315,6 +315,13 @@ async fn every_reply_stays_within_its_budget() {
             250,
         ),
         (
+            "view designs",
+            "view",
+            json!({"mode": "designs", "spreads": "4"}),
+            250,
+        ),
+        ("view check", "view", json!({"mode": "check"}), 400),
+        (
             "view sheet",
             "view",
             json!({"mode": "sheet", "spreads": "4-6"}),

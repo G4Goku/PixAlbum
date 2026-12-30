@@ -97,10 +97,32 @@ pub fn spread_layout(album: &Album, count: usize, width: u32, overview: bool) ->
     }
 }
 
-/// Lays out up to `count` photos in a grid of squares about 170 px wide.
+/// Lays out up to `count` photos in a grid of squares: about 170 px wide, larger when they are few
+/// enough to fill the sheet (a close look at eyes and hands).
 pub fn photo_layout(count: usize, width: u32) -> SheetLayout {
     let width = sheet_width(width);
     let max_h = max_height(width);
+    let few = (1..=count.clamp(1, 24))
+        .map(|cols| {
+            let rows = count.max(1).div_ceil(cols) as f32;
+            let wide = (width - GAP) / cols as f32 - GAP;
+            let high = (max_h - GAP) / rows - GAP;
+            (cols, wide.min(high).floor())
+        })
+        .fold(
+            (1, 0.0),
+            |best: (usize, f32), c| if c.1 > best.1 { c } else { best },
+        );
+    if few.1 > PHOTO_CELL {
+        let (cols, cell) = few;
+        let cells = grid(count, cols, cell, cell, cell + GAP, 0.0);
+        return SheetLayout {
+            width: (GAP + cols.min(count.max(1)) as f32 * (cell + GAP)) as i32,
+            height: height(&cells),
+            px_per_mm: 0.0,
+            cells,
+        };
+    }
     let cols = (width / PHOTO_CELL).round().max(1.0);
     let cell = ((width - GAP * (cols + 1.0)) / cols).floor();
     let row = cell + GAP;

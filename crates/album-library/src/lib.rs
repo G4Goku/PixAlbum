@@ -2,6 +2,7 @@
 //! Import, previews, photo checks, marking with undo, XMP sidecar write-back, finding missing files, layout
 //! suggestions for album spreads, Auto Build, and Claude Code's edit ops.
 
+mod album_check;
 mod album_designs;
 mod analysis;
 mod analysis_shoot;
@@ -19,11 +20,13 @@ mod marking;
 mod previews;
 mod reflow;
 mod saved_layouts;
+mod shortlist;
 mod sidecars;
 mod spread_colors;
 mod walk;
 
-pub use album_designs::album_designs;
+pub use album_check::{AlbumNotes, SpreadNote, check_album};
+pub use album_designs::{album_designs, design};
 /// Auto Build's pacing, blueprints and styles, and saved layouts, for the app and MCP.
 pub use album_layout::{
     Blueprint, Density, LayoutSpec, Mix, TITLE, blueprint, blueprints,
@@ -52,5 +55,6 @@ pub use marking::{MarkHistory, Marked, UNDO_LIMIT};
 pub use previews::{Previews, ReadySink};
 pub use reflow::{ReflowSummary, copy_name, reflow_album};
 pub use saved_layouts::{MAX_SAVED, SavedLayouts};
+pub use shortlist::{MAX_SHORTLIST, expand_shortlist, shortlist};
 pub use sidecars::{ProblemSink, SidecarWriter, sidecar_path, write_sidecar};
 pub use spread_colors::SpreadColors;

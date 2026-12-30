@@ -136,6 +136,19 @@ fn choose(catalog: &Catalog, request: &BuildRequest) -> Result<(Vec<BuildRow>, b
     Ok((rows, are_picks))
 }
 
+/// A photo as the layout crate knows it.
+pub(crate) fn build_photo(r: BuildRow) -> BuildPhoto {
+    BuildPhoto {
+        info: album_layout::PhotoInfo {
+            keep: r.keep,
+            burst: r.burst,
+            ..photo_info(r.width, r.height, r.rating, r.pick)
+        },
+        taken_ms: r.taken_ms,
+        photo: PhotoRef { id: r.id, fp: r.fp },
+    }
+}
+
 /// Lays the chosen photos out as `base`'s spreads (its own are replaced), without changing it.
 /// For a preview: album designs show only where their photos go.
 pub fn plan(catalog: &Catalog, base: &Album, request: &BuildRequest) -> Result<Planned> {
@@ -170,18 +183,7 @@ fn plan_with(
         words: request.words,
     };
     let first_day = rows.iter().find_map(|r| r.taken_ms).map(format_day);
-    let photos: Vec<BuildPhoto> = rows
-        .into_iter()
-        .map(|r| BuildPhoto {
-            info: album_layout::PhotoInfo {
-                keep: r.keep,
-                burst: r.burst,
-                ..photo_info(r.width, r.height, r.rating, r.pick)
-            },
-            taken_ms: r.taken_ms,
-            photo: PhotoRef { id: r.id, fp: r.fp },
-        })
-        .collect();
+    let photos: Vec<BuildPhoto> = rows.into_iter().map(build_photo).collect();
     let look = colors.map(|c| |refs: &[Option<PhotoRef>], tokens: &Tokens| c.look(refs, tokens));
     let look = look.as_ref().map(|f| f as &Colors);
     let build = build(base, &photos, &options, Library::builtin(), look)

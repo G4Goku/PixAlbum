@@ -39,6 +39,14 @@ fn outline_of(host: &FakeHost, args: ViewArgs) -> Result<String, String> {
     }
 }
 
+fn outline_with(host: &FakeHost, catalog: &Catalog, args: ViewArgs) -> Result<String, String> {
+    assert!(args.needs_catalog());
+    match view(host, Some(catalog), args)? {
+        Viewed::Outline(text) => Ok(text),
+        other => panic!("not text: {other:?}"),
+    }
+}
+
 fn legend_of(viewed: Viewed) -> String {
     match viewed {
         Viewed::Sheet { jpeg, legend } => {
@@ -68,7 +76,7 @@ fn outlines_an_album_without_opening_it() {
     let why = view(host.as_ref(), None, args(None, None, Some("film"))).unwrap_err();
     assert_eq!(
         why,
-        "mode is outline, sheet, overview or layouts, not \"film\"."
+        "mode is outline, check, sheet, overview, layouts or designs, not \"film\"."
     );
 }
 
@@ -168,6 +176,94 @@ fn lists_the_layouts_one_spread_could_take() {
         why.unwrap_err(),
         "mode=layouts is for one spread: spreads=3."
     );
+}
+
+#[test]
+fn lists_the_designs_one_spread_could_take() {
+    let host = with_album();
+    let catalog = catalog(&host);
+    let listing = |mode: &str| outline_with(&host, &catalog, args(None, Some("2"), Some(mode)));
+    let text = listing("designs").unwrap();
+    let lines: Vec<&str> = text.lines().collect();
+    assert!(lines[0].starts_with("s2 · "), "{text}");
+    assert!(lines[0].contains(" designs"), "{text}");
+    assert_eq!(lines.last(), Some(&"Apply: edit ops=[\"layout s2 <id>\"]"));
+    let rows = &lines[1..lines.len() - 2];
+    assert!((1..=8).contains(&rows.len()), "{text}");
+    assert!(text.len().div_ceil(4) <= 250, "{text}");
+    let photos: usize = lines[0].split(' ').nth(2).unwrap().parse().unwrap();
+    for row in rows {
+        let id = row.split(' ').next().unwrap();
+        let d = album_library::design(id).unwrap();
+        assert_eq!(d.photos, photos, "{row}: no empty frame, no photo dropped");
+        assert!(!d.has_words(), "{row}: words only when asked");
+        let done = edit(
+            host.as_ref(),
+            EditArgs {
+                ops: vec![format!("layout s2 {id}")],
+                ..EditArgs::default()
+            },
+        );
+        assert!(done.is_ok(), "{row}: {done:?}");
+    }
+    let idea = album_library::design(rows[0].split(' ').next().unwrap())
+        .unwrap()
+        .patterns[0]
+        .clone();
+    let some = listing(&format!("designs {idea}")).unwrap();
+    for row in some.lines().skip(1).filter(|l| !l.starts_with(['I', 'A'])) {
+        assert!(row.contains(&idea), "{idea}: {row}");
+    }
+    let count = |text: &str| -> usize {
+        let first = text.lines().next().unwrap();
+        let words: Vec<&str> = first.split(' ').collect();
+        let at = words.iter().position(|w| w.starts_with("designs")).unwrap();
+        words[at - 1].parse().unwrap()
+    };
+    assert!(count(&some) <= count(&text));
+    assert!(count(&listing("designs words").unwrap()) > count(&text));
+    assert_eq!(count(&listing("designs no-such-idea").unwrap()), 0);
+
+    let why = outline_with(&host, &catalog, args(None, None, Some("designs"))).unwrap_err();
+    assert_eq!(why, "mode=designs is for one spread: spreads=3.");
+    assert!(
+        listing("designsx")
+            .unwrap_err()
+            .starts_with("mode is outline")
+    );
+}
+
+#[test]
+fn checks_name_the_spreads_to_look_at() {
+    let host = with_album();
+    let catalog = catalog(&host);
+    let check = |spreads| outline_with(&host, &catalog, args(None, spreads, Some("check")));
+    let ops = |ops: &[&str]| {
+        edit(
+            host.as_ref(),
+            EditArgs {
+                ops: ops.iter().map(|o| (*o).to_owned()).collect(),
+                ..EditArgs::default()
+            },
+        )
+        .unwrap()
+    };
+    let photo = {
+        let album = host.album("b1").unwrap();
+        let of = |e: &album_doc::Element| match e {
+            album_doc::Element::Photo(f) => f.photo.as_ref().map(|p| p.id),
+            _ => None,
+        };
+        album.spreads[1].elements.iter().find_map(of).unwrap()
+    };
+    ops(&[&format!("crop p{photo} 2 0.5 0.5")]);
+    let text = check(None).unwrap();
+    assert!(text.starts_with("check Anu & Rahul · "), "{text}");
+    let row = text.lines().find(|l| l.starts_with("s2 ")).unwrap();
+    assert!(row.contains(" shows ") && row.contains(" %"), "{row}");
+    let look = text.lines().last().unwrap();
+    assert!(look.starts_with("Look: view mode=sheet spreads="), "{look}");
+    assert!(check(Some("1")).unwrap().ends_with("nothing stands out"));
 }
 
 #[test]

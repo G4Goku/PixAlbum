@@ -4,6 +4,7 @@
 //! stays as it is, and the app does not switch to it.
 
 use album_catalog::{Catalog, PhotoSort, fingerprints, list_photos};
+use album_library::expand_shortlist;
 use rmcp::schemars;
 use serde::Deserialize;
 
@@ -11,6 +12,8 @@ use crate::albums::{parse_numbers, parse_range, pick, range_text};
 use crate::host::{Host, Sheet, SheetOf};
 use crate::notes::client_text;
 use crate::outline::outline;
+use crate::view_check::check;
+use crate::view_designs::designs;
 use crate::view_layouts::layouts;
 
 const DEFAULT_WIDTH: u32 = 1024;
@@ -22,7 +25,7 @@ pub(crate) struct ViewArgs {
     pub album: Option<String>,
     /// Spreads, e.g. 1-8 (with where: photo numbers); default: all.
     pub spreads: Option<String>,
-    /// outline (default), sheet (an image), overview (small) or layouts.
+    /// outline (default), check, sheet (image), overview (small), layouts or designs [idea].
     pub mode: Option<String>,
     /// Photo filter: a sheet of those instead.
     #[serde(rename = "where")]
@@ -38,7 +41,15 @@ pub(crate) enum Viewed {
     Sheet { jpeg: Vec<u8>, legend: String },
 }
 
-/// `catalog` is the open project's, needed only with `where` and `mode=layouts`.
+impl ViewArgs {
+    /// Whether `view` reads the open project's catalog for this.
+    pub(crate) fn needs_catalog(&self) -> bool {
+        let mode = self.mode.as_deref().map(str::trim).unwrap_or_default();
+        self.filter.is_some() || matches!(mode, "layouts" | "check") || mode.starts_with("designs")
+    }
+}
+
+/// `catalog` is the open project's, needed only when [`ViewArgs::needs_catalog`] says so.
 pub(crate) fn view(
     host: &dyn Host,
     catalog: Option<&Catalog>,
@@ -54,11 +65,15 @@ pub(crate) fn view(
         Some("sheet") => Mode::Sheet,
         Some("overview") => Mode::Overview,
         Some("layouts") => Mode::Layouts,
-        Some(other) => {
-            return Err(format!(
-                "mode is outline, sheet, overview or layouts, not {other:?}."
-            ));
-        }
+        Some("check") => Mode::Check,
+        Some(other) => match other.strip_prefix("designs") {
+            Some(ideas) if ideas.is_empty() || ideas.starts_with(' ') => Mode::Designs(ideas),
+            _ => {
+                return Err(format!(
+                    "mode is outline, check, sheet, overview, layouts or designs, not {other:?}."
+                ));
+            }
+        },
     };
     let albums = host.albums()?;
     let brief = pick(&albums, args.album.as_deref())?;
@@ -71,12 +86,23 @@ pub(crate) fn view(
             text.push_str(&client_text(&host.client(&album.id), &numbers));
             return Ok(Viewed::Outline(text));
         }
-        Mode::Layouts => {
+        Mode::Check => {
+            let catalog = catalog.ok_or("No project open: open one in PixAlbum first.")?;
+            return check(&album, catalog, &numbers).map(Viewed::Outline);
+        }
+        Mode::Layouts | Mode::Designs(_) => {
             let [number] = numbers[..] else {
-                return Err("mode=layouts is for one spread: spreads=3.".into());
+                let mode = match mode {
+                    Mode::Layouts => "layouts",
+                    _ => "designs",
+                };
+                return Err(format!("mode={mode} is for one spread: spreads=3."));
             };
             let catalog = catalog.ok_or("No project open: open one in PixAlbum first.")?;
-            let text = layouts(&album, catalog, number, &host.saved_layouts())?;
+            let text = match mode {
+                Mode::Designs(ideas) => designs(&album, catalog, number, ideas)?,
+                _ => layouts(&album, catalog, number, &host.saved_layouts())?,
+            };
             return Ok(Viewed::Outline(text));
         }
         Mode::Sheet | Mode::Overview => {}
@@ -119,11 +145,14 @@ pub(crate) fn view(
     })
 }
 
-enum Mode {
+enum Mode<'a> {
     Outline,
+    Check,
     Sheet,
     Overview,
     Layouts,
+    /// With the ideas asked for.
+    Designs(&'a str),
 }
 
 fn photos(
@@ -133,7 +162,8 @@ fn photos(
     range: Option<&str>,
     width: u32,
 ) -> Result<Viewed, String> {
-    let ids = list_photos(catalog.conn(), filter, PhotoSort::Time, false)
+    let wanted = expand_shortlist(catalog, filter).map_err(|e| e.to_string())?;
+    let ids = list_photos(catalog.conn(), &wanted, PhotoSort::Time, false)
         .map_err(|e| e.to_string())?
         .ids;
     if ids.is_empty() {

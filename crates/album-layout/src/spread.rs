@@ -208,6 +208,7 @@ pub fn saved_spec(spread: &Spread, preset: &Preset, id: &str) -> Option<LayoutSp
         styles: Vec::new(),
         page: None,
         decor: Vec::new(),
+        patterns: Vec::new(),
     })
 }
 

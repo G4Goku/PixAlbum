@@ -126,6 +126,16 @@ fn sheets_stay_within_what_claude_reads() {
     assert!(first.shown() >= 15, "{first:?}");
     assert!(first.cells[0].height() >= 100.0, "{first:?}");
     assert_eq!(photo_layout(500, 1024).shown(), 36);
+    // Few photos are drawn large, for a close look.
+    for (count, least) in [(1, 990.0), (2, 540.0), (4, 490.0), (6, 350.0), (12, 260.0)] {
+        for width in [1024, 1568] {
+            let layout = photo_layout(count, width);
+            check(&layout, &format!("a close look at {width}, {count}"));
+            assert_eq!(layout.shown(), count);
+            let cell = layout.cells[0].width();
+            assert!(width != 1024 || cell >= least, "{count}: {cell}");
+        }
+    }
 }
 
 #[test]

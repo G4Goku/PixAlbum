@@ -291,6 +291,7 @@ fn resolve(s: &LayoutSpec, pages: &HashMap<&str, Node>) -> Result<Layout, Layout
         styles: s.styles.clone(),
         page: s.page,
         decor: s.decor.clone(),
+        patterns: s.patterns.clone(),
     })
 }
 
