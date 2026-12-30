@@ -46,7 +46,7 @@ pub struct PdfPage {
 #[derive(Debug, Clone)]
 pub struct PdfMeta<'a> {
     pub title: &'a str,
-    /// "PixAlbum 0.9.0".
+    /// "PixAlbum 0.10.0".
     pub app: &'a str,
     pub dpi: u32,
     pub bleed_mm: f64,
