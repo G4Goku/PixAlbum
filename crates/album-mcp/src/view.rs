@@ -90,19 +90,16 @@ pub(crate) fn view(
             let catalog = catalog.ok_or("No project open: open one in PixAlbum first.")?;
             return check(&album, catalog, &numbers).map(Viewed::Outline);
         }
-        Mode::Layouts | Mode::Designs(_) => {
+        Mode::Designs(ideas) => {
+            let catalog = catalog.ok_or("No project open: open one in PixAlbum first.")?;
+            return designs(&album, catalog, &numbers, ideas).map(Viewed::Outline);
+        }
+        Mode::Layouts => {
             let [number] = numbers[..] else {
-                let mode = match mode {
-                    Mode::Layouts => "layouts",
-                    _ => "designs",
-                };
-                return Err(format!("mode={mode} is for one spread: spreads=3."));
+                return Err("mode=layouts is for one spread: spreads=3.".into());
             };
             let catalog = catalog.ok_or("No project open: open one in PixAlbum first.")?;
-            let text = match mode {
-                Mode::Designs(ideas) => designs(&album, catalog, number, ideas)?,
-                _ => layouts(&album, catalog, number, &host.saved_layouts())?,
-            };
+            let text = layouts(&album, catalog, number, &host.saved_layouts())?;
             return Ok(Viewed::Outline(text));
         }
         Mode::Sheet | Mode::Overview => {}

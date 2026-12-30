@@ -162,6 +162,9 @@ Result (9.5): the brief live in Claude Code in 15 calls and 9.0k tokens of PixAl
 
 Done when: the scripted brief finishes in ≤ 15 tool calls and < 30k tokens, and you see every change live and can undo it. Size: M.
 
+## Step 9B — A skill for Claude Code (done)
+Owner (2026-12-30): one `pixalbum` skill with parts cull, design and check, holding the studio's knowledge, at few tokens. Later parts: client changes, learn an album, cover and social posts. Details: [steps/step-09b-skills.md](steps/step-09b-skills.md).
+
 ## Step 10 — Pro design tools (after the MVP)
 Split (owner, 2026-12-25) into **10A**, local without models (adjustments and looks, colour check, masks and blend modes, overlays, cover and spine, soft-proof, PDF/X-4), and **10B** later (layered PSD/PSB, Edit in Photoshop, PDF/X-1a, cutouts, upscale). Details: [steps/step-10-design-tools.md](steps/step-10-design-tools.md).
 

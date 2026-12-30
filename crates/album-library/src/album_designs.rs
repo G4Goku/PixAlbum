@@ -45,6 +45,11 @@ pub fn album_designs(
         .collect())
 }
 
+/// Every album design.
+pub fn designs() -> &'static [Layout] {
+    Library::album_designs().layouts()
+}
+
 /// The design `id`: its patterns, whether it has places for words, and its photo places.
 pub fn design(id: &str) -> Option<&'static Layout> {
     Library::album_designs().get(id)

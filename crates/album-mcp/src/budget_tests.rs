@@ -215,6 +215,84 @@ async fn the_scripted_brief_fits_in_15_calls_and_12k_tokens() {
     assert!(s.tokens <= 12_000, "{report}");
 }
 
+/// The `pixalbum` skill's files, as Claude reads them.
+fn skill(files: &[&str]) -> usize {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../skills/pixalbum");
+    files
+        .iter()
+        .map(|f| tokens(&std::fs::read_to_string(root.join(f)).unwrap()))
+        .sum()
+}
+
+/// The skill's cull (Step 9B): 90 picks of a 400-photo shoot, seven sheets and six close looks.
+#[tokio::test]
+async fn the_skills_cull_fits_in_25k_tokens() {
+    let mut s = Session::new(FakeHost::shoot(400));
+    let read = skill(&["SKILL.md", "cull.md", "events/hindu-wedding.md"]);
+    s.note("skill", read);
+    s.call("status", json!({})).await;
+    for first in (1..=225).step_by(36) {
+        let spreads = format!("{first}-{}", (first + 35).min(225));
+        s.call(
+            "view",
+            json!({"where": "shortlist:225", "spreads": spreads}),
+        )
+        .await;
+    }
+    for i in 0..6 {
+        let filter = format!("id:p{},p{}", 10 + i * 20, 12 + i * 20);
+        s.call("view", json!({"where": filter})).await;
+    }
+    s.call(
+        "photos",
+        json!({"where": "flag:pick or rating>=1", "fields": "id,flag,rating", "limit": 200}),
+    )
+    .await;
+    let ids: Vec<String> = (1..=90).map(|i| p(i * 4)).collect();
+    s.call("mark", json!({"ids": ids, "flag": "pick"})).await;
+    let report = s.report();
+    println!("{report}");
+    assert!(s.tokens <= 25_000, "{report}");
+}
+
+/// The skill's design: 15 leaves, one round over eight weak ones, and the look afterwards.
+#[tokio::test]
+async fn the_skills_design_fits_in_15k_tokens() {
+    let mut s = Session::new(FakeHost::shoot(400));
+    let read = skill(&[
+        "SKILL.md",
+        "design.md",
+        "patterns.md",
+        "events/hindu-wedding.md",
+    ]);
+    s.note("skill", read);
+    s.call("status", json!({})).await;
+    s.call(
+        "build",
+        json!({"new": "Anu & Rahul", "preset": "sheet-12x36", "style": "editorial",
+               "event": "wedding-kerala", "spreads": 15, "title": "", "photos": "not_rejected"}),
+    )
+    .await;
+    s.call("view", json!({"mode": "overview"})).await;
+    s.call("view", json!({"mode": "check"})).await;
+    s.call("edit", json!({"ops": ["photos s4 p40 p41 p42"]}))
+        .await;
+    s.call("view", json!({"mode": "designs", "spreads": "2-9"}))
+        .await;
+    s.call("edit", json!({"ops": ["layout s4 best"]})).await;
+    for spreads in ["2-4", "5-7", "8-9"] {
+        s.call("view", json!({"mode": "sheet", "spreads": spreads}))
+            .await;
+    }
+    s.call("edit", json!({"ops": ["crop p40 1 0.5 0.3"]})).await;
+    s.call("view", json!({"mode": "overview"})).await;
+    s.call("deliver", json!({})).await;
+    let report = s.report();
+    println!("{report}");
+    assert!(s.calls <= 15, "{report}");
+    assert!(s.tokens <= 15_000, "{report}");
+}
+
 /// A client's answers to proof 2 of a 30-spread album.
 fn client_answers() -> ClientNotes {
     let marks = [
@@ -319,6 +397,12 @@ async fn every_reply_stays_within_its_budget() {
             "view",
             json!({"mode": "designs", "spreads": "4"}),
             250,
+        ),
+        (
+            "view designs (10 spreads)",
+            "view",
+            json!({"mode": "designs", "spreads": "4-13"}),
+            650,
         ),
         ("view check", "view", json!({"mode": "check"}), 400),
         (

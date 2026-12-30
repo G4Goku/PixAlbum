@@ -90,6 +90,7 @@ Priority: **P0** = MVP (M1–M3) · **P1** = v1.0 (M4–M6) · **P2** = later. �
 - P0 MCP skeleton from Step 3 (status, photo queries) for development.
 - P1 ★ Full tool set: import, analyze, query, mark, people, story, build, edit, view (contact sheet), deliver.
 - P1 ★ Prompts: design an album from a brief, review an album, cull a shoot.
+- P1 ★ A `pixalbum` skill with the studio's knowledge: cull, design, check. Built (Step 9B): the app shortlists and checks for free, Claude judges the photos and leaves; copied to Claude Code with `pnpm skill:sync`. Later: client changes, learn an album from a PDF, cover and social posts.
 
 ## 11. Platform
 - P0 Windows 10/11 x64 first; macOS (Apple Silicon) next; Linux best-effort.

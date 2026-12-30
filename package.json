@@ -14,7 +14,8 @@
     "lint": "biome check .",
     "fmt": "biome check --write . && cargo fmt --all",
     "test": "pnpm -r --if-present test",
-    "splash:sync": "node scripts/sync-splash.mjs"
+    "splash:sync": "node scripts/sync-splash.mjs",
+    "skill:sync": "node scripts/sync-skill.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.0"

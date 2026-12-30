@@ -26,6 +26,8 @@ mod notes;
 mod outline;
 mod prompts;
 mod server;
+#[cfg(test)]
+mod skill_tests;
 mod text;
 mod tools;
 mod view;

@@ -26,7 +26,7 @@ mod spread_colors;
 mod walk;
 
 pub use album_check::{AlbumNotes, SpreadNote, check_album};
-pub use album_designs::{album_designs, design};
+pub use album_designs::{album_designs, design, designs};
 /// Auto Build's pacing, blueprints and styles, and saved layouts, for the app and MCP.
 pub use album_layout::{
     Blueprint, Density, LayoutSpec, Mix, TITLE, blueprint, blueprints,

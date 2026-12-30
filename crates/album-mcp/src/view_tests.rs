@@ -225,7 +225,21 @@ fn lists_the_designs_one_spread_could_take() {
     assert_eq!(count(&listing("designs no-such-idea").unwrap()), 0);
 
     let why = outline_with(&host, &catalog, args(None, None, Some("designs"))).unwrap_err();
-    assert_eq!(why, "mode=designs is for one spread: spreads=3.");
+    assert_eq!(
+        why,
+        "mode=designs needs spreads, at most 12: spreads=3 or 3,7,9."
+    );
+    let several = outline_with(&host, &catalog, args(None, Some("1-2"), Some("designs"))).unwrap();
+    let lines: Vec<&str> = several.lines().collect();
+    assert!(
+        lines[0].starts_with("s1 · no photos to choose by"),
+        "{several}"
+    );
+    assert!(lines[1].starts_with("s2 · "), "{several}");
+    assert!(
+        lines.len() <= 2 + 3 + 1,
+        "three each, then how to apply: {several}"
+    );
     assert!(
         listing("designsx")
             .unwrap_err()
