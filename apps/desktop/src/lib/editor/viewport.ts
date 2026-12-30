@@ -21,8 +21,26 @@ export const ACTUAL_SIZE = 96 / 25.4;
 export const MAX_ZOOM = ACTUAL_SIZE * 8;
 /** Space left around the spread when it fits the canvas, in CSS pixels. */
 export const FIT_PADDING = 32;
-/** One zoom step (Ctrl+= / Ctrl+-). */
-export const ZOOM_STEP = 1.25;
+/** The zooms that steps stop at, in percent, as in Photoshop. */
+const STOPS = [
+  5,
+  6.25,
+  25 / 3,
+  12.5,
+  50 / 3,
+  25,
+  100 / 3,
+  50,
+  200 / 3,
+  100,
+  200,
+  300,
+  400,
+  500,
+  600,
+  700,
+  800,
+];
 
 /** The view that shows the whole spread, bleed included, centred in a `w × h` canvas. */
 export function fitView(canvas: { w: number; h: number }, box: Box): View {
@@ -46,6 +64,17 @@ export function zoomAt(view: View, zoom: number, px: number, py: number, min: nu
   const mx = (px - view.x) / view.zoom;
   const my = (py - view.y) / view.zoom;
   return { zoom: z, x: px - mx * z, y: py - my * z };
+}
+
+/** The next round zoom up (1) or down (-1): Ctrl+=, Ctrl+- and the zoom tool's click. */
+export function zoomStop(zoom: number, dir: 1 | -1): number {
+  const percent = (zoom / ACTUAL_SIZE) * 100;
+  // A zoom that shows as the same number counts as that stop already.
+  const next =
+    dir === 1
+      ? STOPS.find((s) => s > percent * 1.01)
+      : [...STOPS].reverse().find((s) => s < percent * 0.99);
+  return ((next ?? (dir === 1 ? 800 : 5)) / 100) * ACTUAL_SIZE;
 }
 
 /** The view moved by `dx`, `dy` CSS pixels. */

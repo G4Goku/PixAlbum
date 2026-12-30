@@ -14,8 +14,8 @@ import {
   minZoom,
   panBy,
   type View,
-  ZOOM_STEP,
   zoomAt,
+  zoomStop,
 } from "../lib/editor/viewport";
 import { useAlbum } from "./album";
 
@@ -103,10 +103,10 @@ export function zoomTo(zoom: number, at?: { x: number; y: number }): void {
   setView(zoomAt(current.view, zoom, p.x, p.y, minZoom(current.fit)));
 }
 
-/** One zoom step in (1) or out (-1). */
+/** To the next round zoom in (1) or out (-1). */
 export function zoomStep(dir: 1 | -1): void {
   const current = currentView();
-  if (current) zoomTo(current.view.zoom * ZOOM_STEP ** dir);
+  if (current) zoomTo(zoomStop(current.view.zoom, dir));
 }
 
 /** 100 %: the spread at its printed size on a 96 dpi screen. */

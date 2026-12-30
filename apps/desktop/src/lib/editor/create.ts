@@ -6,8 +6,12 @@ import { type Box, elementBox, intersects, type Rect } from "./geometry";
 import { copyGroups } from "./layers";
 import { moveBy } from "./transform";
 
-export type Tool = "select" | "frame" | "text" | "rect" | "ellipse" | "line";
-export type DrawTool = Exclude<Tool, "select">;
+export type DrawTool = "frame" | "text" | "rect" | "ellipse" | "line";
+/** Hand and zoom move the view and leave the elements alone. */
+export type Tool = "select" | DrawTool | "hand" | "zoom";
+
+export const isDrawTool = (tool: Tool): tool is DrawTool =>
+  tool !== "select" && tool !== "hand" && tool !== "zoom";
 
 /** New text boxes: the default family at this size, in ink. */
 export const TEXT_SIZE_PT = 18;

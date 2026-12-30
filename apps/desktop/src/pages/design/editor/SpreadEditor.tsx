@@ -162,10 +162,11 @@ function EditorBar({
         type="button"
         onClick={closeSpread}
         title={full ? "All spreads" : "All spreads (Esc)"}
-        className={`flex items-center gap-2 rounded-lg border border-line bg-panel px-3 ${full ? "py-1" : "py-1.5"} text-mist text-sm hover:text-ink`}
+        aria-label="All spreads"
+        className={`flex shrink-0 items-center gap-2 rounded-lg border border-line bg-panel px-3 ${full ? "py-1" : "py-1.5"} text-mist text-sm hover:text-ink`}
       >
         <LayoutGrid className="size-4" aria-hidden="true" />
-        All spreads
+        <span className="hidden min-[1120px]:inline">All spreads</span>
       </button>
       <div className="ml-2 flex min-w-0 items-center gap-1">
         <h1 id="page-title" className="truncate font-semibold text-ink">

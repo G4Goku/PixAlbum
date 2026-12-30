@@ -1,9 +1,10 @@
 import type { Album_Serialize as Album } from "@pixalbum/bindings";
 import type { CanvasKit } from "canvaskit-wasm";
 import { type MouseEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { isDrawTool } from "../../../lib/editor/create";
 import { hitElement } from "../../../lib/editor/hit";
-import { panBy, toMm, type View } from "../../../lib/editor/viewport";
-import { typingOrDialog } from "../../../lib/keys";
+import { panBy, toMm } from "../../../lib/editor/viewport";
+import type { ViewTool } from "../../../lib/editor/viewTool";
 import { useBackgroundPreview } from "../../../store/background";
 import { useCrop, wheelCrop } from "../../../store/crop";
 import { currentView, useEditor, useShownView, zoomTo } from "../../../store/editor";
@@ -21,6 +22,7 @@ import { TextEditor } from "./TextEditor";
 import { ToolRail } from "./ToolRail";
 import { useCanvasPointer } from "./useCanvasPointer";
 import { useCropPointer } from "./useCropPointer";
+import { useViewPointer } from "./useViewPointer";
 
 /** A context lost more often than this is given up on. */
 const MAX_RESTARTS = 3;
@@ -28,13 +30,18 @@ const MAX_RESTARTS = 3;
 const WHEEL_ZOOM = 0.002;
 /** How close a dropped photo must be to a frame, in CSS pixels. */
 const DROP_PX = 4;
+const VIEW_CURSORS: Record<ViewTool, string> = {
+  hand: "cursor-grab",
+  zoomIn: "cursor-zoom-in",
+  zoomOut: "cursor-zoom-out",
+};
 /** How close a double-click must be to a text box, in CSS pixels. */
 const TEXT_HIT_PX = 4;
 
 /**
  * The canvas area: rulers, the spread on its WebGL canvas and the guides over it. Ctrl+wheel
- * zooms at the pointer; the wheel scrolls (Shift for sideways), or zooms the photo in crop mode;
- * Space-drag or the middle button pans. Photos dragged from the Photos panel land here.
+ * (or Alt) zooms at the pointer; the wheel scrolls (Shift for sideways), or zooms the photo in
+ * crop mode; the hand and zoom tools, or the keys that lend them, come before element work. Photos dragged from the Photos panel land here.
  */
 export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album; index: number }) {
   const area = useRef<HTMLDivElement>(null);
@@ -42,11 +49,9 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
   const guides = useEditor((s) => s.guides);
   const { view } = useShownView(album.preset);
   const dpr = useDevicePixelRatio();
-  const space = useSpaceHeld();
+  const moving = useViewPointer(area);
   const [restarts, setRestarts] = useState(0);
   const [failure, setFailure] = useState<string | null>(null);
-  const pan = useRef<{ x: number; y: number; from: View } | null>(null);
-  const [panning, setPanning] = useState(false);
   const canvas = useCanvasPointer(area, album.preset, view);
   const crop = useCropPointer(area, view);
   const cropping = useCrop((s) => s.frame !== null);
@@ -88,9 +93,10 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1;
       const dx = e.deltaX * unit;
       const dy = e.deltaY * unit;
-      if (useCrop.getState().frame !== null && !(e.ctrlKey || e.metaKey)) {
+      const zooming = e.ctrlKey || e.metaKey || e.altKey;
+      if (useCrop.getState().frame !== null && !zooming) {
         wheelCrop(dy || dx);
-      } else if (e.ctrlKey || e.metaKey) {
+      } else if (zooming) {
         const r = el.getBoundingClientRect();
         const at = { x: e.clientX - r.left, y: e.clientY - r.top };
         zoomTo(current.view.zoom * Math.exp(-dy * WHEEL_ZOOM), at);
@@ -125,38 +131,23 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
     else setFailure("The editor needs WebGL graphics, and this computer did not provide them.");
   };
 
-  // Space-drag and the middle button pan; crop mode takes what it needs; the rest is element
-  // work on the canvas.
-  const stopPan = () => {
-    if (!pan.current) return false;
-    pan.current = null;
-    setPanning(false);
-    return true;
-  };
+  // The view tools come first; crop mode takes what it needs; the rest is element work.
   const pointer = {
     onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
-      if (!(e.button === 1 || (e.button === 0 && space))) {
-        if (!crop.onPointerDown(e)) canvas.onPointerDown(e);
-        return;
-      }
-      e.preventDefault();
-      e.currentTarget.setPointerCapture(e.pointerId);
-      pan.current = { x: e.clientX, y: e.clientY, from: view };
-      setPanning(true);
+      if (!moving.onPointerDown(e) && !crop.onPointerDown(e)) canvas.onPointerDown(e);
     },
     onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
-      const p = pan.current;
-      if (p) useEditor.getState().setView(panBy(p.from, e.clientX - p.x, e.clientY - p.y));
-      else if (!crop.onPointerMove(e)) canvas.onPointerMove(e);
+      if (!moving.onPointerMove(e) && !crop.onPointerMove(e)) canvas.onPointerMove(e);
     },
     onPointerUp: (e: PointerEvent<HTMLDivElement>) => {
-      if (!stopPan() && !crop.onPointerUp()) canvas.onPointerUp(e);
+      if (!moving.onPointerUp(e) && !crop.onPointerUp()) canvas.onPointerUp(e);
     },
     onPointerCancel: () => {
-      if (!stopPan() && !crop.onPointerCancel()) canvas.onPointerCancel();
+      if (!moving.onPointerCancel() && !crop.onPointerCancel()) canvas.onPointerCancel();
     },
     onPointerLeave: canvas.onPointerLeave,
     onDoubleClick: (e: MouseEvent<HTMLDivElement>) => {
+      if (moving.active) return;
       // A text box opens for typing; a photo frame goes into crop mode.
       const r = area.current?.getBoundingClientRect();
       const [x, y] = toMm(view, e.clientX - (r?.left ?? 0), e.clientY - (r?.top ?? 0));
@@ -169,15 +160,10 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
 
   const spread = album.spreads[index];
   const elements = preview ?? spread?.elements ?? [];
-  const cursor = panning
+  const cursor = cropping ? "cursor-move" : isDrawTool(tool) ? "cursor-crosshair" : "";
+  const viewCursor = moving.panning
     ? "cursor-grabbing"
-    : space
-      ? "cursor-grab"
-      : cropping
-        ? "cursor-move"
-        : tool !== "select"
-          ? "cursor-crosshair"
-          : "";
+    : moving.active && VIEW_CURSORS[moving.active];
   return (
     <div
       className="grid min-h-0 min-w-0 flex-1"
@@ -228,6 +214,7 @@ export function EditorStage({ ck, album, index }: { ck: CanvasKit; album: Album;
                 <SelectionOverlay elements={elements} view={view} size={size} />
               )}
               <CommentPins preset={album.preset} view={view} elements={elements} />
+              {viewCursor && <div className={`absolute inset-0 ${viewCursor}`} />}
               <ToolRail />
             </>
           )
@@ -247,29 +234,4 @@ function useDevicePixelRatio(): number {
     return () => query.removeEventListener("change", changed);
   }, [dpr]);
   return dpr;
-}
-
-/** True while Space is held (outside text fields), for panning. */
-function useSpaceHeld(): boolean {
-  const [held, setHeld] = useState(false);
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      if (e.key !== " " || typingOrDialog(e)) return;
-      e.preventDefault();
-      setHeld(true);
-    };
-    const up = (e: KeyboardEvent) => {
-      if (e.key === " ") setHeld(false);
-    };
-    const reset = () => setHeld(false);
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
-    window.addEventListener("blur", reset);
-    return () => {
-      window.removeEventListener("keydown", down);
-      window.removeEventListener("keyup", up);
-      window.removeEventListener("blur", reset);
-    };
-  }, []);
-  return held;
 }

@@ -10,6 +10,7 @@ import {
   toScreen,
   zoomAt,
   zoomPercent,
+  zoomStop,
 } from "./viewport";
 
 const box = { w: 600, h: 300, bleed: 5 };
@@ -33,6 +34,16 @@ describe("viewport", () => {
     expect(toMm(z, 400, 300)[1]).toBeCloseTo(before[1]);
     expect(zoomAt(v, 1e6, 0, 0, 0.5).zoom).toBe(MAX_ZOOM);
     expect(zoomAt(v, 0.01, 0, 0, 0.5).zoom).toBe(0.5);
+  });
+
+  it("steps through round zooms both ways and stops at the ends", () => {
+    const at = (percent: number) => (percent / 100) * ACTUAL_SIZE;
+    const step = (percent: number, dir: 1 | -1) => zoomPercent(zoomStop(at(percent), dir));
+    expect([22, 25, 33.4, 54, 100, 750].map((p) => step(p, 1))).toEqual([25, 33, 50, 67, 200, 800]);
+    expect([22, 25, 33.4, 54, 100, 750].map((p) => step(p, -1))).toEqual([17, 17, 25, 50, 67, 700]);
+    expect(step(800, 1)).toBe(800);
+    expect(step(5, -1)).toBe(5);
+    expect(zoomStop(at(500), 1)).toBeLessThanOrEqual(MAX_ZOOM);
   });
 
   it("pans, converts and reports the zoom as a percentage", () => {

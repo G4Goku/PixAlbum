@@ -103,6 +103,12 @@ export const usePanels = create<PanelsState>()(
 /** The panels on screen, kept current (a hook). */
 export const useShownPanels = (): PanelLayout => usePanels(shownPanels);
 
+// The window stays full screen when its page loads again, but the editor starts closed.
+if (inApp) {
+  const win = getCurrentWindow();
+  void win.isFullscreen().then((on) => (on ? win.setFullscreen(false) : undefined));
+}
+
 // Full screen belongs to the open spread: it ends with it, or on another page.
 const endWithSpread = () => {
   if (usePanels.getState().full && !editing()) usePanels.getState().setFull(false);

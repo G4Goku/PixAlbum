@@ -1,6 +1,7 @@
-import { Circle, Image, MousePointer2, Slash, Square, Type } from "lucide-react";
+import { Circle, Hand, Image, MousePointer2, Slash, Square, Type, ZoomIn } from "lucide-react";
 import type { ComponentType } from "react";
 import type { Tool } from "../../../lib/editor/create";
+import { actualSize, useEditor } from "../../../store/editor";
 import { useElements } from "../../../store/elements";
 
 /** The tools, their keys and their icons, in rail order. */
@@ -16,9 +17,21 @@ export const TOOLS: {
   { tool: "rect", name: "Rectangle", key: "R", Icon: Square },
   { tool: "ellipse", name: "Ellipse", key: "E", Icon: Circle },
   { tool: "line", name: "Line", key: "L", Icon: Slash },
+  { tool: "hand", name: "Hand", key: "H", Icon: Hand },
+  { tool: "zoom", name: "Zoom", key: "Z", Icon: ZoomIn },
 ];
 
-/** Floating over the canvas's top-left corner: pick a tool, then drag or click on the spread. */
+/** What the view tools do beyond a click, for their tooltips; as in Photoshop. */
+const MORE: Partial<Record<Tool, { hint: string; twice: () => void }>> = {
+  hand: {
+    hint: ": drag to move around. Double-click to fit the spread",
+    twice: () => useEditor.getState().setView(null),
+  },
+  zoom: { hint: ": click in, Alt+click out. Double-click for 100 %", twice: actualSize },
+};
+
+/** Floating over the canvas's top-left corner: pick a tool, then drag or click on the spread. The view
+ * tools come last. */
 export function ToolRail() {
   const tool = useElements((s) => s.tool);
   const setTool = useElements((s) => s.setTool);
@@ -36,9 +49,10 @@ export function ToolRail() {
           type="button"
           aria-pressed={tool === t}
           aria-label={name}
-          title={`${name} (${key})`}
+          title={`${name} (${key})${MORE[t]?.hint ?? ""}`}
           onClick={() => setTool(t)}
-          className={`rounded-lg p-2 ${
+          onDoubleClick={MORE[t]?.twice}
+          className={`rounded-lg p-2 ${t === "hand" ? "mt-1.5" : ""} ${
             tool === t ? "bg-raised text-gold" : "text-mist hover:bg-raised hover:text-ink"
           }`}
         >

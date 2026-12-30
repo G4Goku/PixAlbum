@@ -1,7 +1,7 @@
 import type { Element_Serialize as Element, Preset_Serialize as Preset } from "@pixalbum/bindings";
 import { type PointerEvent, type RefObject, useEffect, useRef } from "react";
 import { subject } from "../../../lib/editor/align";
-import { CLICK_SIZE, type DrawTool, newElement } from "../../../lib/editor/create";
+import { CLICK_SIZE, type DrawTool, isDrawTool, newElement } from "../../../lib/editor/create";
 import { dragMove } from "../../../lib/editor/drag";
 import {
   type Box,
@@ -124,7 +124,7 @@ export function useCanvasPointer(
       return startPhotoDrag(photo, frame, e.clientX, e.clientY);
     }
 
-    if (els.tool !== "select") {
+    if (isDrawTool(els.tool)) {
       const targets = targetsWithout(new Set());
       const start = e.altKey ? mm : snapPoint(mm, targets, tol(SNAP_PX)).p;
       gesture.current = { kind: "draw", tool: els.tool, start, px, targets };

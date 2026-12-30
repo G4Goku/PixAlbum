@@ -18,7 +18,7 @@ import {
   useClipboard,
 } from "../../../store/clipboard";
 import { useComments } from "../../../store/comments";
-import { useEditor } from "../../../store/editor";
+import { actualSize, useEditor } from "../../../store/editor";
 import {
   deleteSelected,
   duplicateSelected,
@@ -69,6 +69,8 @@ const ACTIONS = {
   proofMarks: (on: boolean) => useProof.getState().setMarks(on),
   proofPaper: (on: boolean) => useProof.getState().setPaper(on),
   fullScreen: () => usePanels.getState().setFull(!usePanels.getState().full),
+  fit: () => useEditor.getState().setView(null),
+  actualSize,
   allPanels: () => usePanels.getState().toggleAll(),
   panel: (panel: Panel) => usePanels.getState().toggle(panel),
   compare: () => {

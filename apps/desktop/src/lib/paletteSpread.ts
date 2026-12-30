@@ -64,6 +64,9 @@ export interface SpreadActions {
   proofMarks: (on: boolean) => void;
   proofPaper: (on: boolean) => void;
   fullScreen: () => void;
+  /** Fits the spread to the canvas. */
+  fit: () => void;
+  actualSize: () => void;
   /** Hides every panel, or brings them back. */
   allPanels: () => void;
   panel: (panel: Panel) => void;
@@ -93,7 +96,7 @@ const PANELS: { panel: Panel; name: string }[] = [
   { panel: "strip", name: "the spread strip" },
 ];
 
-/** Full screen and the panels around the canvas. */
+/** Full screen, the panels around the canvas and the zoom. */
 function roomCommands(s: SpreadState, a: SpreadActions, cmd: MakeCommand): PaletteCommand[] {
   const room = ["room", "collapse", "expand", "sidebar", "view"];
   const any = PANELS.some(({ panel }) => s.panels[panel]);
@@ -113,6 +116,8 @@ function roomCommands(s: SpreadState, a: SpreadActions, cmd: MakeCommand): Palet
         room,
       ),
     ),
+    cmd("fit", "Fit the spread", a.fit, "Mod+0", ["zoom", "whole", "view"]),
+    cmd("actual", "Actual size", a.actualSize, "Mod+1", ["zoom", "100", "view"]),
   ];
 }
 

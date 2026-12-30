@@ -51,6 +51,8 @@ function actions(): SpreadActions {
     proofMarks: vi.fn(),
     proofPaper: vi.fn(),
     fullScreen: fn(),
+    fit: fn(),
+    actualSize: fn(),
     allPanels: fn(),
     panel: vi.fn(),
     compare: fn(),
@@ -79,6 +81,8 @@ describe("spread palette commands", () => {
       "Hide the left panel",
       "Hide the right panel",
       "Hide the spread strip",
+      "Fit the spread",
+      "Actual size",
       "Proof colours for the export profile",
       "Measure canvas dragging",
     ]);
@@ -97,7 +101,7 @@ describe("spread palette commands", () => {
     expect(some).not.toContain("Paste style");
     expect(some).toContain("Lock selection");
     expect(some).toContain("Hide selection");
-    expect(some.slice(-11)).toEqual([
+    expect(some.slice(-13)).toEqual([
       "Show photos",
       "Show ornaments",
       "Show layouts",
@@ -107,6 +111,8 @@ describe("spread palette commands", () => {
       "Hide the left panel",
       "Hide the right panel",
       "Hide the spread strip",
+      "Fit the spread",
+      "Actual size",
       "Proof colours for the export profile",
       "Measure canvas dragging",
     ]);
