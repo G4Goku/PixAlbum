@@ -150,7 +150,7 @@ export const commands = {
 	/** Deletes a size of the user's own. Albums keep their copy of it. */
 	presetDelete: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("preset_delete", { id }, options),
 	/** Event types and style families for the New album wizard. */
-	albumCatalog: (options?: InvokeOptions) => __TAURI_INVOKE<AlbumCatalog>("album_catalog", undefined, options),
+	albumCatalog: (options?: InvokeOptions) => __TAURI_INVOKE<AlbumCatalog_Serialize>("album_catalog", undefined, options),
 	/** Layouts for the spread's unlocked photo frames, or for `count` empty frames when it has none. */
 	layoutSuggest: (spread: number, count: number | null, options?: InvokeOptions) => __TAURI_INVOKE<LayoutSuggestions_Serialize>("layout_suggest", { spread, count }, options),
 	/**
@@ -327,8 +327,17 @@ export type AlbumApprovalView = {
 };
 
 /**  Both lists, for the New album wizard. */
-export type AlbumCatalog = {
-	events: EventType[],
+export type AlbumCatalog = AlbumCatalog_Serialize | AlbumCatalog_Deserialize;
+
+/**  Both lists, for the New album wizard. */
+export type AlbumCatalog_Deserialize = {
+	events: EventType_Deserialize[],
+	styles: StyleFamily[],
+};
+
+/**  Both lists, for the New album wizard. */
+export type AlbumCatalog_Serialize = {
+	events: EventType_Serialize[],
 	styles: StyleFamily[],
 };
 
@@ -590,6 +599,9 @@ export type BuildChoice_Deserialize = {
 	subtitle: string,
 	/**  The same seed gives the same album. */
 	seed: number,
+	designs: BuildDesigns,
+	/**  Also designs with places for words. */
+	words: boolean,
 };
 
 /**  What the user chose in the Auto Build form. */
@@ -607,7 +619,21 @@ export type BuildChoice_Serialize = {
 	subtitle: string,
 	/**  The same seed gives the same album. */
 	seed: number,
+	designs: BuildDesigns,
+	/**  Also designs with places for words. */
+	words: boolean,
 };
+
+/**  How much to use the album designs. */
+export type BuildDesigns = 
+/**  Creative for weddings and fashion, mixed for other events. */
+"auto" | 
+/**  A design wherever one suits the photos. */
+"creative" | 
+/**  Designs and plain layouts in turns. */
+"mixed" | 
+/**  Plain layouts only. */
+"simple";
 
 export type BuildPhotos = 
 /**  The picks when any match, else every photo not rejected. */
@@ -632,6 +658,9 @@ export type BuildPreview_Deserialize = {
 	lowPpi: number,
 	/**  The first photo's day, "24 December 2026". */
 	firstDay?: string | null,
+	/**  How much of the album designs it uses (never auto), and on how many spreads. */
+	designs: BuildDesigns,
+	designSpreads: number,
 };
 
 export type BuildPreview_Serialize = {
@@ -651,6 +680,9 @@ export type BuildPreview_Serialize = {
 	lowPpi: number,
 	/**  The first photo's day, "24 December 2026". */
 	firstDay: string | null,
+	/**  How much of the album designs it uses (never auto), and on how many spreads. */
+	designs: BuildDesigns,
+	designSpreads: number,
 };
 
 export type BuildProfile = "debug" | "release";
@@ -1025,10 +1057,28 @@ export type ErrorCode = "io" | "invalid_input" | "not_found" |
 /**  A file type or feature this version cannot handle yet. */
 "unsupported" | "internal";
 
-export type EventType = {
+export type EventType = EventType_Serialize | EventType_Deserialize;
+
+export type EventType_Deserialize = {
 	id: string,
 	group: string,
 	name: string,
+	/**
+	 *  Auto Build gives it album designs throughout; other events get them in turns with plain
+	 *  layouts.
+	 */
+	creative?: boolean,
+};
+
+export type EventType_Serialize = {
+	id: string,
+	group: string,
+	name: string,
+	/**
+	 *  Auto Build gives it album designs throughout; other events get them in turns with plain
+	 *  layouts.
+	 */
+	creative: boolean,
 };
 
 export type ExportSettings = ExportSettings_Serialize | ExportSettings_Deserialize;

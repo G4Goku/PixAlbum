@@ -1,12 +1,14 @@
 //! PixAlbum layouts: templates, their geometry on a print preset, style tokens, smart crops and
 //! layout scores. Pure Rust, no I/O; the seed library ships in `assets/templates/layouts.json`.
 
+mod assemble;
 mod blueprint;
 mod build;
 mod chapters;
 mod color;
 mod cover;
 mod crop;
+mod designs;
 mod dress;
 mod free;
 mod geometry;
@@ -26,10 +28,11 @@ use std::sync::LazyLock;
 
 use album_doc::{Binding, Preset};
 
+pub use assemble::{Colors, TITLE};
 pub use blueprint::{
     Blueprint, BlueprintChapter, BlueprintTitle, TitleField, blueprint, blueprints, for_event,
 };
-pub use build::{TITLE, build};
+pub use build::build;
 pub use chapters::{
     ChapterPlan, Chapters, MIN_BREAK_MS, MIN_CHAPTER, auto_spreads, share_spreads, spaced,
     time_order,
@@ -37,6 +40,7 @@ pub use chapters::{
 pub use color::{Rgb, contrast, hex, luminance, mix, rgb};
 pub use cover::{SPINE_TITLE_MM, new_cover};
 pub use crop::{Area, CropChoice, Keep, Region, judge, placement, smart_crop};
+pub use designs::stretch;
 pub use dress::{Dressed, Look, Setting, Thumb, dress};
 pub use free::{Side, free_space};
 pub use geometry::{SlotRect, place, place_page, signature, usable};
@@ -44,7 +48,7 @@ pub use look::{Align, Decor, Face, Item, Palette, SlotLook, Tone};
 pub use prefer::{NEUTRAL_KEEP, thin_bursts, worth};
 pub use reflow::{Reflowed, reflow};
 pub use report::{
-    Build, BuildError, BuildOptions, BuildPhoto, ChapterInfo, LeftOut, LeftOutWhy, LowPpi,
+    Build, BuildError, BuildOptions, BuildPhoto, ChapterInfo, LeftOut, LeftOutWhy, LowPpi, Mix,
     SpreadReport,
 };
 pub use score::{PhotoInfo, Ranked, Reason, Why, assign, rank, score, score_with};
@@ -98,8 +102,8 @@ static DESIGNS: LazyLock<Library> = LazyLock::new(|| {
 });
 
 impl Library {
-    /// The spreads of finished albums as free-form layouts with their look, to pick by hand.
-    /// Kept apart from `builtin`, so suggestions, Auto Build and re-flow do not use them.
+    /// The spreads of finished albums as free-form layouts with their look, to pick by hand
+    /// and for Auto Build. Kept apart from `builtin`, so suggestions and re-flow do not use them.
     pub fn album_designs() -> &'static Library {
         &DESIGNS
     }

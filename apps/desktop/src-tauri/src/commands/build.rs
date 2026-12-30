@@ -4,7 +4,8 @@
 use album_core::{Error, IpcError};
 use album_doc::{Album, NewAlbum, now_ms};
 use album_library::{
-    BuildRequest, BuildSummary, Density, PhotoChoice, blueprints, build_edit, plan_build,
+    BuildRequest, BuildSummary, Density, DesignChoice, Mix, PhotoChoice, blueprints, build_edit,
+    plan_build,
 };
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -51,6 +52,41 @@ impl From<Density> for Pacing {
     }
 }
 
+/// How much to use the album designs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum BuildDesigns {
+    /// Creative for weddings and fashion, mixed for other events.
+    Auto,
+    /// A design wherever one suits the photos.
+    Creative,
+    /// Designs and plain layouts in turns.
+    Mixed,
+    /// Plain layouts only.
+    Simple,
+}
+
+impl From<BuildDesigns> for DesignChoice {
+    fn from(d: BuildDesigns) -> Self {
+        match d {
+            BuildDesigns::Auto => DesignChoice::Auto,
+            BuildDesigns::Creative => DesignChoice::Only(Mix::Creative),
+            BuildDesigns::Mixed => DesignChoice::Only(Mix::Mixed),
+            BuildDesigns::Simple => DesignChoice::Only(Mix::Simple),
+        }
+    }
+}
+
+impl From<Mix> for BuildDesigns {
+    fn from(m: Mix) -> Self {
+        match m {
+            Mix::Creative => BuildDesigns::Creative,
+            Mix::Mixed => BuildDesigns::Mixed,
+            Mix::Simple => BuildDesigns::Simple,
+        }
+    }
+}
+
 /// What the user chose in the Auto Build form.
 #[derive(Debug, Clone, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -68,6 +104,9 @@ pub struct BuildChoice {
     pub subtitle: String,
     /// The same seed gives the same album.
     pub seed: u32,
+    pub designs: BuildDesigns,
+    /// Also designs with places for words.
+    pub words: bool,
 }
 
 impl From<BuildChoice> for BuildRequest {
@@ -85,6 +124,8 @@ impl From<BuildChoice> for BuildRequest {
             title: c.title,
             subtitle: c.subtitle,
             seed: u64::from(c.seed),
+            designs: c.designs.into(),
+            words: c.words,
         }
     }
 }
@@ -108,6 +149,9 @@ pub struct BuildPreview {
     pub low_ppi: u32,
     /// The first photo's day, "24 December 2026".
     pub first_day: Option<String>,
+    /// How much of the album designs it uses (never auto), and on how many spreads.
+    pub designs: BuildDesigns,
+    pub design_spreads: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Type)]
@@ -163,6 +207,8 @@ fn preview(s: BuildSummary) -> BuildPreview {
         extras: count(s.extras),
         low_ppi: count(s.low_ppi),
         first_day: s.first_day,
+        designs: s.mix.into(),
+        design_spreads: count(s.designs),
     }
 }
 
@@ -227,7 +273,12 @@ pub async fn album_build(
 ) -> Result<AlbumView, IpcError> {
     let request = BuildRequest::from(choice);
     Ok(with_catalog(&state, |open, catalog| {
-        let (edit, label, summary) = build_edit(catalog, open.session.album(), &request)?;
+        let (edit, label, summary) = build_edit(
+            catalog,
+            open.session.album(),
+            &request,
+            Some(state.colors().as_ref()),
+        )?;
         let message = open.session.edit(&[edit], Some(label), now_ms())?;
         tracing::info!(
             spreads = summary.spreads,

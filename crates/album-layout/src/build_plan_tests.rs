@@ -119,6 +119,7 @@ fn a_requested_count_includes_the_title_spread() {
                 ..BuildOptions::default()
             },
             Library::builtin(),
+            None,
         )
         .unwrap_err()
     };

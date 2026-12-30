@@ -19,7 +19,7 @@ const MAX_NAMED: usize = 5;
 pub(crate) struct DeliverArgs {
     /// preflight (default), export, proof or comments.
     pub action: Option<String>,
-    /// Album id or name; default: the open or only album.
+    /// Album id or name; default: the open or only one.
     pub album: Option<String>,
     /// Spreads, e.g. 1-10,12; default: all.
     pub range: Option<String>,

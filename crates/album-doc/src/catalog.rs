@@ -16,6 +16,10 @@ pub struct EventType {
     pub id: String,
     pub group: String,
     pub name: String,
+    /// Auto Build gives it album designs throughout; other events get them in turns with plain
+    /// layouts.
+    #[serde(default)]
+    pub creative: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -53,6 +57,11 @@ pub fn catalog() -> AlbumCatalog {
         events: events().to_vec(),
         styles: styles().to_vec(),
     }
+}
+
+/// Whether albums of this event are built with album designs throughout (see `EventType`).
+pub fn event_is_creative(id: &str) -> bool {
+    events().iter().any(|e| e.id == id && e.creative)
 }
 
 /// The event's name, or the id itself when it is not in the list.

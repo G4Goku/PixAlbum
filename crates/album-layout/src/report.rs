@@ -17,6 +17,18 @@ pub struct BuildPhoto {
     pub info: PhotoInfo,
 }
 
+/// How much an album uses the album designs beside the plain layouts.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Mix {
+    /// Plain layouts only.
+    #[default]
+    Simple,
+    /// Designs and plain layouts take turns.
+    Mixed,
+    /// A design wherever one suits the photos.
+    Creative,
+}
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct BuildOptions {
     /// The pacing; the style's own when None.
@@ -29,6 +41,9 @@ pub struct BuildOptions {
     pub chapters: Vec<ChapterPlan>,
     /// A title spread to open the album with.
     pub title: Option<Title>,
+    pub designs: Mix,
+    /// Designs with places for words may be used too; their sample words never print.
+    pub words: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -51,6 +66,8 @@ pub struct SpreadReport {
     pub faces_in_gutter: usize,
     /// One photo opening its chapter.
     pub hero: bool,
+    /// Laid out with an album design.
+    pub design: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

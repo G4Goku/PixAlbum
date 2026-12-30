@@ -2,77 +2,92 @@
   {
     "id": "wedding-north-indian",
     "group": "Weddings",
-    "name": "Hindu wedding, North Indian"
+    "name": "Hindu wedding, North Indian",
+    "creative": true
   },
   {
     "id": "wedding-south-indian",
     "group": "Weddings",
-    "name": "Hindu wedding, South Indian"
+    "name": "Hindu wedding, South Indian",
+    "creative": true
   },
   {
     "id": "wedding-kerala",
     "group": "Weddings",
-    "name": "Hindu wedding, Kerala"
+    "name": "Hindu wedding, Kerala",
+    "creative": true
   },
   {
     "id": "wedding-christian",
     "group": "Weddings",
-    "name": "Christian wedding"
+    "name": "Christian wedding",
+    "creative": true
   },
   {
     "id": "wedding-nikah",
     "group": "Weddings",
-    "name": "Nikah"
+    "name": "Nikah",
+    "creative": true
   },
   {
     "id": "walima",
     "group": "Weddings",
-    "name": "Walima"
+    "name": "Walima",
+    "creative": true
   },
   {
     "id": "wedding-sikh",
     "group": "Weddings",
-    "name": "Anand Karaj (Sikh wedding)"
+    "name": "Anand Karaj (Sikh wedding)",
+    "creative": true
   },
   {
     "id": "wedding-civil",
     "group": "Weddings",
-    "name": "Western or civil wedding"
+    "name": "Western or civil wedding",
+    "creative": true
   },
   {
     "id": "wedding-destination",
     "group": "Weddings",
-    "name": "Destination wedding"
+    "name": "Destination wedding",
+    "creative": true
   },
   {
     "id": "engagement",
     "group": "Around the wedding",
-    "name": "Engagement"
+    "name": "Engagement",
+    "creative": true
   },
   {
     "id": "pre-wedding",
     "group": "Around the wedding",
-    "name": "Pre-wedding and save the date"
+    "name": "Pre-wedding and save the date",
+    "creative": true
   },
   {
     "id": "haldi",
     "group": "Around the wedding",
-    "name": "Haldi"
+    "name": "Haldi",
+    "creative": true
   },
   {
     "id": "mehendi",
     "group": "Around the wedding",
-    "name": "Mehendi"
+    "name": "Mehendi",
+    "creative": true
   },
   {
     "id": "sangeet",
     "group": "Around the wedding",
-    "name": "Sangeet"
+    "name": "Sangeet",
+    "creative": true
   },
   {
     "id": "reception",
     "group": "Around the wedding",
-    "name": "Reception"
+    "name": "Reception",
+    "creative": true
   },
   {
     "id": "maternity",
@@ -123,6 +138,12 @@
     "id": "couple",
     "group": "Portraits",
     "name": "Couple portraits"
+  },
+  {
+    "id": "fashion",
+    "group": "Portraits",
+    "name": "Fashion shoot",
+    "creative": true
   },
   {
     "id": "graduation",

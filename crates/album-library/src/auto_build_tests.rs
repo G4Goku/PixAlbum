@@ -207,14 +207,15 @@ fn the_build_is_one_undo_step() {
     let before = album(3);
     let mut session = AlbumSession::new(before.clone(), History::default());
     let (edit, label, summary) =
-        build_edit(&catalog, session.album(), &BuildRequest::default()).unwrap();
+        build_edit(&catalog, session.album(), &BuildRequest::default(), None).unwrap();
     assert_eq!(label, "Built the album");
     let done = session.edit(&[edit], Some(label), 1.0).unwrap();
     assert_eq!(done.as_deref(), Some("Built the album"));
     assert_eq!(session.album().spreads.len(), summary.spreads);
     assert_eq!(placed(session.album()).len(), 6);
 
-    let (_, again, _) = build_edit(&catalog, session.album(), &BuildRequest::default()).unwrap();
+    let (_, again, _) =
+        build_edit(&catalog, session.album(), &BuildRequest::default(), None).unwrap();
     assert_eq!(again, "Rebuilt the spreads");
 
     session.undo(2.0).unwrap();
@@ -256,4 +257,62 @@ fn a_bursts_extra_shots_stay_out_and_are_counted() {
     let (got, s) = used(&catalog, &request);
     assert_eq!(got, [0, 12, 24].map(|i| ids[i]));
     assert_eq!((s.photos, s.extras, s.no_room), (5, 2, 0));
+}
+
+#[test]
+fn the_event_says_how_much_of_the_designs_auto_uses() {
+    use album_layout::Mix;
+    let auto = |event: &str| DesignChoice::Auto.mix(event);
+    for event in [
+        "wedding-kerala",
+        "walima",
+        "engagement",
+        "haldi",
+        "reception",
+        "fashion",
+    ] {
+        assert_eq!(auto(event), Mix::Creative, "{event}");
+    }
+    for event in [
+        "naming-ceremony",
+        "first-rice",
+        "birthday",
+        "conference",
+        "other",
+        "no-such",
+    ] {
+        assert_eq!(auto(event), Mix::Mixed, "{event}");
+    }
+    assert_eq!(DesignChoice::Only(Mix::Simple).mix("fashion"), Mix::Simple);
+
+    let (catalog, _) = catalog();
+    let all = BuildRequest {
+        photos: PhotoChoice::NotRejected,
+        ..BuildRequest::default()
+    };
+    let (_, wedding) = used(&catalog, &all);
+    assert_eq!(wedding.mix, Mix::Creative, "the album is a Kerala wedding");
+    assert!(wedding.designs * 2 > wedding.spreads, "{wedding:?}");
+    let simple = BuildRequest {
+        designs: DesignChoice::Only(Mix::Simple),
+        ..all
+    };
+    assert_eq!(used(&catalog, &simple).1.designs, 0);
+}
+
+#[test]
+fn a_preview_counts_what_the_build_makes_in_colour() {
+    let (catalog, _) = catalog();
+    let folder = tempfile::tempdir().unwrap();
+    let colors = SpreadColors::new(folder.path().to_owned());
+    let base = album(1);
+    let request = BuildRequest::default();
+    let preview = plan(&catalog, &base, &request).unwrap();
+    let (edit, _, made) = build_edit(&catalog, &base, &request, Some(&colors)).unwrap();
+    assert_eq!(preview.summary, made);
+    let Edit::ReplaceAll { album } = edit else {
+        panic!("one edit for it all")
+    };
+    let layouts = |a: &Album| -> Vec<_> { a.spreads.iter().map(|s| s.template.clone()).collect() };
+    assert_eq!(layouts(&album), layouts(&preview.build.album));
 }

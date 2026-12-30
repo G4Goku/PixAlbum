@@ -13,10 +13,10 @@ import {
 } from "./albumWizard";
 
 const events: EventType[] = [
-  { id: "wedding-kerala", group: "Weddings", name: "Hindu wedding, Kerala" },
-  { id: "wedding-christian", group: "Weddings", name: "Christian wedding" },
-  { id: "birthday-first", group: "Family", name: "First birthday" },
-  { id: "other", group: "Other", name: "Other event" },
+  { id: "wedding-kerala", group: "Weddings", name: "Hindu wedding, Kerala", creative: true },
+  { id: "wedding-christian", group: "Weddings", name: "Christian wedding", creative: true },
+  { id: "birthday-first", group: "Family", name: "First birthday", creative: false },
+  { id: "other", group: "Other", name: "Other event", creative: false },
 ];
 
 const preset = { id: "square-12", name: "12 × 12 square" } as Preset;

@@ -16,7 +16,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::LayoutError;
-use crate::look::{Decor, SlotLook, Tone};
+use crate::look::{Decor, Item, SlotLook, Tone};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -277,6 +277,23 @@ pub struct Layout {
 impl Layout {
     pub fn suits(&self, style: &str) -> bool {
         self.styles.is_empty() || self.styles.iter().any(|s| s == style)
+    }
+
+    /// Whether it has a place for words.
+    pub fn has_words(&self) -> bool {
+        self.decor
+            .iter()
+            .any(|d| matches!(d.item, Item::Words { .. }))
+    }
+
+    /// Whether it is more than photo places: a page colour, decorations, or photos shown in a
+    /// way of their own.
+    pub fn has_look(&self) -> bool {
+        let dressed = match &self.parts {
+            Parts::Free(slots) => slots.iter().any(|s| s.look.is_some()),
+            _ => false,
+        };
+        self.page.is_some() || !self.decor.is_empty() || dressed
     }
 }
 

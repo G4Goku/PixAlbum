@@ -62,7 +62,7 @@ fn album(preset_id: &str, style: &str, photos: &[BuildPhoto]) -> Album {
         }),
         ..BuildOptions::default()
     };
-    build(&base, photos, &options, Library::builtin())
+    build(&base, photos, &options, Library::builtin(), None)
         .unwrap()
         .album
 }

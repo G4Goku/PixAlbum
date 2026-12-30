@@ -26,13 +26,13 @@ mod walk;
 pub use album_designs::album_designs;
 /// Auto Build's pacing, blueprints and styles, and saved layouts, for the app and MCP.
 pub use album_layout::{
-    Blueprint, Density, LayoutSpec, TITLE, blueprint, blueprints, for_event as blueprint_for_event,
-    new_cover, styles_with_tokens,
+    Blueprint, Density, LayoutSpec, Mix, TITLE, blueprint, blueprints,
+    for_event as blueprint_for_event, new_cover, styles_with_tokens,
 };
 pub use analysis::{ANALYSIS_VERSION, Analysis, ChangeSink};
 pub use analysis_shoot::{BURST_GAP_MS, NO_TIME_NEIGHBOURS, judge_shoot};
 pub use auto_build::{
-    BuildRequest, BuildSummary, PhotoChoice, Planned, build_edit, plan as plan_build,
+    BuildRequest, BuildSummary, DesignChoice, PhotoChoice, Planned, build_edit, plan as plan_build,
 };
 pub use cache::{CachedImage, cache_path};
 pub use design::{Choices, Designed, OpFailed, design_edits};

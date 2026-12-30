@@ -6,8 +6,8 @@
 use album_catalog::Catalog;
 use album_doc::{Album, Element, NewAlbum, events};
 use album_library::{
-    BuildRequest, BuildSummary, Choices, DesignOp, OPS_HELP, PhotoChoice, TITLE, blueprint,
-    blueprint_for_event, blueprints, build_edit, design_edits, parse_op, plan_build,
+    BuildRequest, BuildSummary, Choices, DesignChoice, DesignOp, Mix, OPS_HELP, PhotoChoice, TITLE,
+    blueprint, blueprint_for_event, blueprints, build_edit, design_edits, parse_op, plan_build,
     styles_with_tokens,
 };
 use rmcp::schemars;
@@ -20,32 +20,36 @@ use crate::outline::{header, line, outline};
 #[derive(Debug, Default, Deserialize, schemars::JsonSchema)]
 #[schemars(crate = "rmcp::schemars")]
 pub(crate) struct BuildArgs {
-    /// Album id or name to rebuild; default: the open one.
+    /// Album to rebuild; default: the open one.
     pub album: Option<String>,
-    /// Or a name: makes a new album (with preset, style, event).
+    /// Or a new album's name (with preset, style, event).
     pub new: Option<String>,
-    /// Size id, e.g. square-12, sheet-12x36.
+    /// e.g. square-12, sheet-12x36.
     pub preset: Option<String>,
     /// e.g. royal-heritage, editorial.
     pub style: Option<String>,
-    /// e.g. wedding-kerala, birthday; default other.
+    /// e.g. wedding-kerala; default other.
     pub event: Option<String>,
-    /// auto (picks, else not rejected), picks, not_rejected or a filter.
+    /// auto (picks, else not_rejected), picks, not_rejected or a filter.
     pub photos: Option<String>,
-    /// Only photos with this many stars or more.
+    /// This many stars or more.
     pub stars: Option<u8>,
     /// airy, balanced or dense.
     pub pacing: Option<String>,
-    /// Spreads in all, title included; default from pacing.
+    /// In all, title included; default from pacing.
     pub spreads: Option<u32>,
-    /// Chapter blueprint id or none; default the event's.
+    /// Blueprint id or none; default the event's.
     pub blueprint: Option<String>,
-    /// Title spread text; default: kept, else the album name; "" for none.
+    /// Title spread; default: kept, else the album name; "" for none.
     pub title: Option<String>,
-    /// Line under the title; default: kept, else the first day.
+    /// Under the title; default: kept, else the first day.
     pub subtitle: Option<String>,
     pub seed: Option<u64>,
-    /// true: rebuild an album that has photos.
+    /// auto (by event), creative, mixed or simple.
+    pub designs: Option<String>,
+    /// Designs with words too: only if the user asks.
+    pub words: Option<bool>,
+    /// true: rebuild over photos.
     pub confirm: Option<bool>,
 }
 
@@ -70,6 +74,11 @@ pub(crate) fn build(host: &dyn Host, catalog: &Catalog, args: BuildArgs) -> Resu
         title: String::new(),
         subtitle: String::new(),
         seed: args.seed.unwrap_or(1),
+        designs: args
+            .designs
+            .as_deref()
+            .map_or(Ok(DesignChoice::Auto), designs)?,
+        words: args.words == Some(true),
     };
     let (id, made) = match args.new.as_deref().map(str::trim) {
         Some(name) if !name.is_empty() => {
@@ -96,6 +105,7 @@ pub(crate) fn build(host: &dyn Host, catalog: &Catalog, args: BuildArgs) -> Resu
     };
     let confirm = args.confirm == Some(true);
     let mut summary: Option<BuildSummary> = None;
+    let colors = host.colors();
     let changed = host.change(&id, &mut |album, catalog, _| {
         if !made {
             fill(&mut request, album, catalog, &args)?;
@@ -108,7 +118,8 @@ pub(crate) fn build(host: &dyn Host, catalog: &Catalog, args: BuildArgs) -> Resu
                 ));
             }
         }
-        let (edit, label, s) = build_edit(catalog, album, &request).map_err(|e| e.to_string())?;
+        let (edit, label, s) =
+            build_edit(catalog, album, &request, Some(&colors)).map_err(|e| e.to_string())?;
         summary = Some(s);
         Ok(Change {
             edits: vec![edit],
@@ -259,6 +270,17 @@ fn said(changed: &Changed, made: bool) -> String {
 /// What the build left out or placed too small, if anything.
 fn notes(s: &BuildSummary) -> String {
     let mut out = String::new();
+    let mix = match s.mix {
+        Mix::Creative => Some("creative"),
+        Mix::Mixed => Some("mixed"),
+        Mix::Simple => None,
+    };
+    if let Some(mix) = mix {
+        out.push_str(&format!(
+            "\n{mix}: {} of {} spreads are album designs",
+            s.designs, s.spreads
+        ));
+    }
     if !s.picks {
         out.push_str("\nbuilt from every photo not rejected (no picks matched)");
     }
@@ -387,6 +409,18 @@ fn pacing(text: &str) -> Result<album_library::Density, String> {
         "balanced" => Ok(Density::Balanced),
         "dense" => Ok(Density::Dense),
         other => Err(format!("pacing is airy, balanced or dense, not {other:?}.")),
+    }
+}
+
+fn designs(text: &str) -> Result<DesignChoice, String> {
+    match text.trim() {
+        "auto" => Ok(DesignChoice::Auto),
+        "creative" => Ok(DesignChoice::Only(Mix::Creative)),
+        "mixed" => Ok(DesignChoice::Only(Mix::Mixed)),
+        "simple" => Ok(DesignChoice::Only(Mix::Simple)),
+        other => Err(format!(
+            "designs is auto, creative, mixed or simple, not {other:?}."
+        )),
     }
 }
 

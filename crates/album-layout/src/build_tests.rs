@@ -11,6 +11,9 @@ mod plans;
 #[path = "build_keep_tests.rs"]
 mod keeps;
 
+#[path = "build_design_tests.rs"]
+mod designs;
+
 const MIN: i64 = 60 * 1000;
 
 struct Lcg(u64);
@@ -102,7 +105,7 @@ fn album(preset: &str, style: &str) -> Album {
 }
 
 fn run(base: &Album, photos: &[BuildPhoto], options: &BuildOptions) -> Build {
-    build(base, photos, options, Library::builtin()).unwrap()
+    build(base, photos, options, Library::builtin(), None).unwrap()
 }
 
 fn placed(album: &Album) -> Vec<u32> {
@@ -333,6 +336,7 @@ fn requests_it_cannot_meet_are_refused() {
                 ..BuildOptions::default()
             },
             Library::builtin(),
+            None,
         )
         .unwrap_err()
     };

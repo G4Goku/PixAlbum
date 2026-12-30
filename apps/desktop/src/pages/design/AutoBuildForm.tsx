@@ -1,4 +1,4 @@
-import type { BuildPhotos, Pacing } from "@pixalbum/bindings";
+import type { BuildDesigns, BuildPhotos, Pacing } from "@pixalbum/bindings";
 import { Choice, Field, Section } from "../../components/Choice";
 import { fillTitle, MAX_BUILD_SPREADS, titleFields } from "../../lib/autoBuild";
 import { useAutoBuild } from "../../store/autoBuild";
@@ -24,6 +24,17 @@ const PACING: { value: Pacing | "auto"; label: string; title: string }[] = [
   { value: "airy", label: "Airy", title: "2–3 photos a spread" },
   { value: "balanced", label: "Balanced", title: "4–6 photos a spread" },
   { value: "dense", label: "Dense", title: "7–10 photos a spread" },
+];
+
+const DESIGNS: { value: BuildDesigns; label: string; title: string }[] = [
+  {
+    value: "auto",
+    label: "Auto",
+    title: "Creative for weddings and fashion, mixed for other events",
+  },
+  { value: "creative", label: "Creative", title: "An album design on nearly every spread" },
+  { value: "mixed", label: "Mixed", title: "Album designs and plain layouts take turns" },
+  { value: "simple", label: "Simple", title: "Plain layouts only" },
 ];
 
 const input =
@@ -71,6 +82,23 @@ export function AutoBuildForm() {
             ))}
           </select>
         </Field>
+        <Choice
+          label="Designs"
+          value={form.designs}
+          options={DESIGNS}
+          onChange={(designs) => change({ designs })}
+        />
+        {form.designs !== "simple" && (
+          <label className="flex items-center gap-2 py-1.5 pl-[7.75rem] text-mist text-sm">
+            <input
+              type="checkbox"
+              checked={form.words}
+              onChange={(e) => change({ words: e.target.checked })}
+              className="size-4 accent-gold"
+            />
+            Designs with words to fill in
+          </label>
+        )}
         <Choice
           label="Pacing"
           value={form.pacing}

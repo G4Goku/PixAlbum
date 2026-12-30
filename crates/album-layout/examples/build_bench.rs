@@ -1,8 +1,9 @@
 //! Auto Build bench: a synthetic 400-photo day into a 30-spread album, timed.
 //!
-//! `cargo run -p album-layout --release --example build_bench -- [photos] [spreads|auto] [preset] [style] [seed] [mixed|uniform]`
-//! (defaults: 400, 30, sheet-12x36, editorial, 1, mixed; uniform: every photo a 24 MP
-//! landscape). Prints the time, each chapter and spread, what was left out, and how often a
+//! `cargo run -p album-layout --release --example build_bench -- [photos] [spreads|auto] [preset] [style] [seed] [mixed|uniform] [simple|half|creative]`
+//! (defaults: 400, 30, sheet-12x36, editorial, 1, mixed, simple; uniform: every photo a 24 MP
+//! landscape; the last says how much to use the album designs, half for designs and plain
+//! layouts in turns). Prints the time, each chapter and spread, what was left out, and how often a
 //! spread repeats the layout of the one before. Then the photo checks: the same shoot unculled
 //! (no stars or picks) with keep scores, faulty shots and bursts, built without the checks and
 //! with them.
@@ -11,7 +12,7 @@ use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
 use album_doc::{Album, NewAlbum, PhotoRef, builtin_presets};
-use album_layout::{Build, BuildOptions, BuildPhoto, Library, PhotoInfo, build};
+use album_layout::{Build, BuildOptions, BuildPhoto, Library, Mix, PhotoInfo, build};
 
 const MIN: i64 = 60 * 1000;
 
@@ -24,6 +25,11 @@ fn main() {
     let style = arg(3, "editorial");
     let seed: u64 = arg(4, "1").parse().expect("seed is a number");
     let uniform = arg(5, "mixed") == "uniform";
+    let designs = match arg(6, "simple").as_str() {
+        "creative" => Mix::Creative,
+        "half" => Mix::Mixed,
+        _ => Mix::Simple,
+    };
     let Some(preset) = builtin_presets().iter().find(|p| p.id == preset_id) else {
         eprintln!("No preset {preset_id}");
         std::process::exit(2);
@@ -41,12 +47,13 @@ fn main() {
         density: None,
         spreads: (spreads != "auto").then(|| spreads.parse().expect("spreads is a number or auto")),
         seed,
+        designs,
         ..BuildOptions::default()
     };
 
     let library = Library::builtin();
     let start = Instant::now();
-    let b = build(&base, &photos, &options, library).expect("the build works");
+    let b = build(&base, &photos, &options, library, None).expect("the build works");
     let took = start.elapsed();
 
     for c in &b.chapters {
@@ -95,6 +102,19 @@ fn main() {
         "neighbour repeats: {repeats} of {}",
         b.spreads.len().saturating_sub(1)
     );
+    let designed: Vec<&str> = b
+        .spreads
+        .iter()
+        .filter(|r| r.design)
+        .map(|r| r.layout.as_str())
+        .collect();
+    let heroes = b.spreads.iter().filter(|r| r.hero).count();
+    let different = designed.iter().collect::<HashSet<_>>().len();
+    println!(
+        "album designs: {} of {} spreads that are not openers, {different} different",
+        designed.len(),
+        b.spreads.len() - heroes
+    );
 
     let checked = unculled(&photos, seed);
     let stripped: Vec<BuildPhoto> = checked
@@ -111,7 +131,7 @@ fn main() {
     println!("photo checks, unculled shoot (no stars or picks):");
     for (name, given) in [("without", &stripped), ("with", &checked)] {
         let start = Instant::now();
-        let b = build(&base, given, &options, library).expect("the build works");
+        let b = build(&base, given, &options, library, None).expect("the build works");
         let ms = start.elapsed().as_secs_f64() * 1000.0;
         println!("  {name:<7} {}  {ms:.0} ms", checks_line(&b, &checked));
     }

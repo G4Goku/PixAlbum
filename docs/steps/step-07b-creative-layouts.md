@@ -109,7 +109,7 @@ Patterns, new to the app unless marked:
 
 ## Album designs (7B.1, 2026-12-29)
 - `assets/templates/album_designs.json`: 252 free-form layouts of 2 to 25 photos (58 of album 1, 45 of album 2, 58 of album 3, 19 of album 4, 50 of album 5, 22 of album 6; ids start with the album's letter), back photo first, 59 of them across the fold. Photos off the page are written past the edge and cut to the preset's bleed.
-- `Library::album_designs()` is apart from `Library::builtin()`, so suggestions, Auto Build and re-flow do not use them. Claude's `layout sN <id>` takes a design's id.
+- `Library::album_designs()` is apart from `Library::builtin()`, so suggestions and re-flow do not use them (Auto Build does since 7B.4). Claude's `layout sN <id>` takes a design's id.
 - Layouts tab, **Album designs**: every design with room for the spread's photos, closest count first (all on an empty spread, those from an album of the same shape first: `SHAPES` in `album_designs.rs`, one line per album). Spare frames stay empty; too-small designs are not offered. Press books get none across the fold; single pages get none.
 - A thin strip (over 4:1) is never the main photo's place. One layout holds up to 30 photos (`MAX_SLOTS`, was 24).
 - Checked live with album 1 on the sample (12 × 12 in): 58 on an empty spread, click and undo, 4 photos on a design that overlaps and crosses the fold, 6 photos in 8 frames, both exported and matching the canvas.
@@ -127,6 +127,17 @@ Owner's choices: colours come from the photos on the spread (an empty spread: th
 - Where an album showed one photo twice in two tones (4's 11 and 12), the app uses two photos, or a dark strip over one.
 - Every design was drawn and compared with its page (corrections in the generator, outside the repo). Live on the sample (debug build): list open 0.25 s, one design 0.17 to 0.3 s, the list call 20 ms; undo gives the same spread back; the exported file matches the canvas.
 
+## Auto Build with the designs (7B.4, 2026-12-30)
+Owner's choices: it adapts to the event (weddings and fashion creative, other functions normal and creative mixed); words only when the owner asks.
+- **Designs:** Auto (by `creative` in `assets/events.json`; new event Fashion shoot), Creative (a design wherever one suits), Mixed (turns with plain layouts), Simple (plain only, the album as it was before: tested by digest). In the Auto Build form, the New album wizard and MCP `build designs=…`. The sample album stays Simple.
+- **Words:** off in every new form; then the 65 designs with places for words are left out. MCP `words=true`, only if the user asks. The title spread keeps its own switch.
+- **A design suits a group** (`album-layout/src/designs.rs`) when it has exactly as many places as photos, scores 60 or more, prints every photo at 65 % of the DPI or more (with small photos: nearly as sharp as the plain layout would, never below half), and cuts no photo by more than 70 %. Of those, the least used in the album, then the seed's pick within 10 points of the best (6 points for a look, up to 20 off for a book of another shape). None: a plain layout. The opening photo of a chapter is always plain.
+- **Group sizes** lean to sizes whose designs are not used up yet, so 250 photos on 30 spreads give 23 different designs on 24 spreads. No more photos a spread than the style's plain layouts hold, so bigger designs stay for use by hand. At the most photos a spread can hold, sizes cannot vary and designs repeat sooner.
+- **Colours:** one palette a chapter, from its photos (`Colors`, given by `album-library`); a preview reads no thumbnails and has the same spreads.
+- **Look at whole albums:** `cargo run -p album-library --release --example build_sheet -- <folder> [preset] [style] [simple|half|creative] [photos] [seed] [words]`. Timing and repeats: `build_bench` (400 photos under 0.1 s).
+- Checked live in a test copy with the sample: the form and wizard, preview against built album, words on and off, undo, one spread exported, MCP `build`. The sample's small photos get fewer designs (6 of 12 spreads); from 24 MP photos nearly every spread is one.
+- Limits: no face detection yet, so on lay-flat books and sheets a design may put a face on the fold; a chapter's opening photo stays plain.
+
 ## Tasks
 - [x] 1 For each PDF: go through every spread, list its patterns (new, or one the app has), and show the owner the list
 - [x] 1.1 Album 1's 58 spreads in the Layouts tab, photo positions only (see "Album designs")
@@ -138,4 +149,4 @@ Owner's choices: colours come from the photos on the spread (an empty spread: th
 - [x] 2 After the PDFs: plan the layout format for what split trees cannot say (plan mode)
 - [x] 3 Add the look to the designs, review sheet (`cargo run -p album-library --example design_sheet -- <folder> [id prefix]`)
 - [x] 3.1 Owner's pick (2026-12-29): all 257 designs stay
-- [ ] 4 Auto Build uses them with variety; styles, backgrounds and ornaments to match
+- [x] 4 Auto Build uses them with variety, colours to match by chapter (see "Auto Build with the designs"); ornaments are not added by Auto Build

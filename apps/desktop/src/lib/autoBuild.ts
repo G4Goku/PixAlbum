@@ -5,6 +5,7 @@ import type {
   BlueprintField,
   BlueprintItem,
   BuildChoice_Deserialize as BuildChoice,
+  BuildDesigns,
   BuildPhotos,
   BuildPreview_Serialize as BuildPreview,
   Pacing,
@@ -29,6 +30,9 @@ export interface BuildForm {
   /** null: the first photo's day. */
   subtitle: string | null;
   seed: number;
+  designs: BuildDesigns;
+  /** Also designs with places for words: only when the user asks, so off in every new form. */
+  words: boolean;
 }
 
 /** The one field a title has without a blueprint. */
@@ -71,6 +75,8 @@ export function defaultForm(blueprint: BlueprintItem | null, seed: number): Buil
     titleSpread: true,
     subtitle: null,
     seed,
+    designs: "auto",
+    words: false,
   };
 }
 
@@ -120,6 +126,8 @@ export function toChoice(
     title: form.titleSpread ? titleText(form, blueprint, fallback) : "",
     subtitle: form.titleSpread ? (form.subtitle ?? firstDay ?? "") : "",
     seed: form.seed,
+    designs: form.designs,
+    words: form.words && form.designs !== "simple",
   };
 }
 
@@ -128,10 +136,24 @@ function photosText(n: number, picks: boolean): string {
   return `${n} ${noun}`;
 }
 
+const DESIGNS: Record<BuildDesigns, string> = {
+  auto: "Auto",
+  creative: "Creative",
+  mixed: "Mixed",
+  simple: "Simple",
+};
+
+/** How much of the album designs the build uses. */
+function designsText(p: BuildPreview): string {
+  if (p.designs === "simple") return "Simple: plain layouts only.";
+  const uses = p.designSpreads === 1 ? "uses an album design" : "use album designs";
+  return `${DESIGNS[p.designs]}: ${p.designSpreads} of ${spreadsText(p.spreads)} ${uses}.`;
+}
+
 /** The preview's headline and notes, in words. */
 export function previewLines(p: BuildPreview): { headline: string; notes: string[] } {
   const chapters = p.chapters.length === 1 ? "1 chapter" : `${p.chapters.length} chapters`;
-  const notes: string[] = [];
+  const notes: string[] = [designsText(p)];
   if (p.noRoom > 0)
     notes.push(`${photosText(p.noRoom, false)} left out: the spreads asked for hold fewer.`);
   if (p.tooSmall > 0)

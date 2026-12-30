@@ -76,6 +76,18 @@ describe("auto build form", () => {
     });
   });
 
+  it("asks for no words until told to, and none on plain layouts", () => {
+    const form = defaultForm(kerala, 1);
+    const sent = (patch: Partial<typeof form>) =>
+      toChoice({ ...form, ...patch }, kerala, "x", null);
+    expect(sent({})).toMatchObject({ designs: "auto", words: false });
+    expect(sent({ designs: "mixed", words: true })).toMatchObject({
+      designs: "mixed",
+      words: true,
+    });
+    expect(sent({ designs: "simple", words: true })).toMatchObject({ words: false });
+  });
+
   it("checks the spread count", () => {
     const form = defaultForm(null, 1);
     expect(formProblem(form)).toBeNull();
@@ -118,6 +130,8 @@ describe("auto build form", () => {
 
 describe("auto build preview", () => {
   const preview: BuildPreview = {
+    designs: "creative",
+    designSpreads: 24,
     photos: 312,
     picks: true,
     chapters: [
@@ -136,6 +150,7 @@ describe("auto build preview", () => {
     const { headline, notes } = previewLines(preview);
     expect(headline).toBe("312 picks → 31 spreads in 2 chapters");
     expect(notes).toEqual([
+      "Creative: 24 of 31 spreads use album designs.",
       "12 photos left out: the spreads asked for hold fewer.",
       "1 photo left out: too small to print at this size.",
       "3 extra burst shots left out: the best shot of each burst is in.",
@@ -150,8 +165,15 @@ describe("auto build preview", () => {
       tooSmall: 0,
       extras: 0,
       lowPpi: 2,
+      designs: "simple",
+      designSpreads: 0,
     });
     expect(one.headline).toBe("1 photo → 1 spread in 1 chapter");
-    expect(one.notes).toEqual(["2 photos placed below the print resolution."]);
+    expect(one.notes).toEqual([
+      "Simple: plain layouts only.",
+      "2 photos placed below the print resolution.",
+    ]);
+    const mixed = previewLines({ ...preview, designs: "mixed", designSpreads: 1 });
+    expect(mixed.notes[0]).toBe("Mixed: 1 of 31 spreads uses an album design.");
   });
 });

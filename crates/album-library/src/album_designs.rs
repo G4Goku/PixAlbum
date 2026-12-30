@@ -3,24 +3,14 @@
 //! empty. One with too few is not offered, so no photo is ever dropped.
 
 use album_catalog::Catalog;
-use album_doc::{Album, Edit, Preset};
-use album_layout::{Library, Look, Ranked, score, tokens_for};
+use album_doc::{Album, Edit};
+use album_layout::{Library, Look, Ranked, score, stretch, tokens_for};
 
 use crate::error::{LibraryError, Result};
 use crate::layouts::{
     Spread, Suggestion, blank_info, dressed_suggestion, lay_out, spread, suggestion,
 };
 use crate::spread_colors::SpreadColors;
-
-/// Width over height of the spreads each album's designs come from, by the first letter of the id.
-const SHAPES: [(char, f64); 6] = [
-    ('a', 24.0 / 16.0),
-    ('b', 30.0 / 12.0),
-    ('c', 30.0 / 12.0),
-    ('d', 30.0 / 12.0),
-    ('e', 32.0 / 12.0),
-    ('f', 24.0 / 15.0),
-];
 
 /// The designs with room for the spread's photos, the closest count first, then the best score.
 /// On a spread without photos: all of them, fewest frames first, those from an album shaped most
@@ -53,17 +43,6 @@ pub fn album_designs(
             None => suggestion(r, &s.group, empty),
         })
         .collect())
-}
-
-/// How much a design is stretched on the preset: 0 on a spread of the shape it was made for.
-fn stretch(id: &str, preset: &Preset) -> f64 {
-    let spread = preset.spread();
-    SHAPES
-        .iter()
-        .find(|(letter, _)| id.starts_with(*letter))
-        .map_or(f64::MAX, |(_, shape)| {
-            (spread.w / spread.h / shape).ln().abs()
-        })
 }
 
 /// The edit that lays the spread out with the design `id`.

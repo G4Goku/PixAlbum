@@ -9,7 +9,7 @@ use album_catalog::{Project, ProjectInfo};
 use album_core::{Error, IpcError};
 use album_doc::{NewAlbum, now_ms};
 use album_imaging::sample::{SAMPLE_COUNT, sample_photo};
-use album_library::{BuildRequest, PhotoChoice, build_edit};
+use album_library::{BuildRequest, DesignChoice, Mix, PhotoChoice, build_edit};
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, State};
@@ -91,9 +91,11 @@ pub async fn sample_album_build(state: State<'_, AppState>) -> Result<AlbumView,
         title: ALBUM.into(),
         subtitle: "14 June 2026".into(),
         seed: 1,
+        designs: DesignChoice::Only(Mix::Simple),
+        words: false,
     };
     Ok(with_catalog(&state, |open, catalog| {
-        let (edit, label, summary) = build_edit(catalog, open.session.album(), &request)?;
+        let (edit, label, summary) = build_edit(catalog, open.session.album(), &request, None)?;
         let message = open.session.edit(&[edit], Some(label), now_ms())?;
         tracing::info!(
             spreads = summary.spreads,

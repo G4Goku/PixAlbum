@@ -6,7 +6,7 @@
 | Weddings | Hindu (North Indian, South Indian, Kerala), Christian, Muslim (Nikah, Walima), Sikh (Anand Karaj), Western/civil, destination |
 | Wedding-related | Engagement, pre-wedding / save-the-date, Haldi, Mehendi, Sangeet, reception |
 | Family milestones | Maternity, baby shower (Seemantham, Godh Bharai), newborn, naming ceremony, first rice feeding (Annaprashan, Choroonu), birthdays, anniversaries, thread ceremony |
-| Portraits | Family, couple, graduation |
+| Portraits | Family, couple, fashion shoot, graduation |
 | Corporate & institutions | Conference, award night, product launch, school/college yearbook |
 | Celebrations | Festivals (Diwali, Onam, Christmas, Eid), concerts, sports days |
 | Other | Travel, memorial/tribute |

@@ -48,7 +48,8 @@ fn builds_a_new_album_and_opens_it() {
     album b1 Anu & Rahul · square-12 · royal-heritage · 3 spreads · 3 photos
     s1 title "Anu & Rahul" "20 December 2026"
     s2 Getting ready: p0002
-    s3 p0004 p0001
+    s3 p0001 p0004
+    creative: 1 of 3 spreads are album designs
     built from every photo not rejected (no picks matched)
     left out: 0 no room, 1 too small to print
     low ppi: 1 photo below the print dpi (deliver lists them)
@@ -146,7 +147,7 @@ fn edits_answer_with_the_spreads_they_touched() {
     insta::assert_snapshot!(text, @"
     Made 2 changes
     s2 Getting ready: p0001
-    s3 p0004 p0002
+    s3 p0002 p0004
     ");
     assert!(tokens(&text) <= 40);
 
@@ -208,6 +209,20 @@ fn edits_need_an_album() {
 }
 
 #[test]
+fn designs_and_words_are_taken_and_a_wrong_choice_is_named() {
+    let host = FakeHost::wedding();
+    let with = |designs: &str| BuildArgs {
+        designs: Some(designs.into()),
+        words: Some(true),
+        ..new_args()
+    };
+    let err = build(host.as_ref(), &catalog(&host), with("fancy")).unwrap_err();
+    assert!(err.contains("creative, mixed or simple"), "{err}");
+    let simple = build(host.as_ref(), &catalog(&host), with("simple")).unwrap();
+    assert!(!simple.contains("album designs"), "{simple}");
+}
+
+#[test]
 fn the_notes_count_extra_burst_shots_left_out() {
     let summary = BuildSummary {
         photos: 40,
@@ -219,6 +234,8 @@ fn the_notes_count_extra_burst_shots_left_out() {
         extras: 3,
         low_ppi: 0,
         first_day: None,
+        mix: Mix::Simple,
+        designs: 0,
     };
     assert_eq!(
         notes(&summary),

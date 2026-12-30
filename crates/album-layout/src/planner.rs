@@ -7,10 +7,12 @@ use std::ops::Range;
 
 use album_doc::Preset;
 
-use crate::Fit;
+use crate::designs::{Designs, Need};
 use crate::prefer::worth;
+use crate::report::Mix;
 use crate::score::{PhotoInfo, Ranked, rank};
 use crate::style::Tokens;
+use crate::{Fit, Library};
 
 /// A hero photo is at least this much wider than tall.
 const HERO_ASPECT: f64 = 1.25;
@@ -38,6 +40,9 @@ pub struct Planner<'a> {
     seed: u64,
     /// The most photos one spread takes.
     pub hold: usize,
+    /// How much the album uses album designs, and those it may use.
+    pub share: Mix,
+    designs: Option<Designs<'a>>,
 }
 
 impl<'a> Planner<'a> {
@@ -64,7 +69,47 @@ impl<'a> Planner<'a> {
             tokens,
             seed,
             hold,
+            share: Mix::Simple,
+            designs: None,
         })
+    }
+
+    /// Uses album designs too, as much as `share` says; those with places for words when
+    /// `words`.
+    pub fn with_designs(mut self, share: Mix, words: bool, style: &str) -> Self {
+        if share != Mix::Simple {
+            let all = Library::album_designs();
+            self.designs = Some(Designs::new(all, self.preset, style, words, self.hold));
+            self.share = share;
+        }
+        self
+    }
+
+    /// An album design for this group, the ones `used` least first; None when none suits it.
+    pub fn choose_design(
+        &self,
+        group: &[PhotoInfo],
+        used: &HashMap<String, usize>,
+        at: usize,
+    ) -> Option<Ranked<'a>> {
+        let designs = self.designs.as_ref()?;
+        let plain = self.rank(group, &[]);
+        let need = Need::new(self.preset, self.tokens, plain.first());
+        designs.choose(group, used, &need, self.seed, at)
+    }
+
+    /// How well the layouts the album uses can show the group.
+    fn value(&self, group: &[PhotoInfo], used: &HashMap<String, usize>) -> f64 {
+        let ranked = self.rank(group, &[]);
+        let plain = ranked.first().map_or(NONE, |r| r.score);
+        let need = Need::new(self.preset, self.tokens, ranked.first());
+        let designs = self.designs.as_ref();
+        match designs.and_then(|d| d.best(group, used, &need)) {
+            Some(d) if self.share == Mix::Creative => d,
+            // Turns: the run may get either.
+            Some(d) => (plain + d) / 2.0,
+            None => plain,
+        }
     }
 
     /// Whether some slot shows the photo at half the preset's DPI or more.
@@ -130,8 +175,13 @@ impl<'a> Planner<'a> {
 
     /// `group` (in time order) cut into `count` runs for as many spreads: near-equal at first,
     /// then each boundary moved by one photo while that raises the two runs' best scores, each
-    /// run staying within `DRIFT` photos of the even size.
-    pub fn groups(&self, group: &[PhotoInfo], count: usize) -> Vec<Range<usize>> {
+    /// run staying within `DRIFT` photos of the even size. `used`: the album designs so far.
+    pub fn groups(
+        &self,
+        group: &[PhotoInfo],
+        count: usize,
+        used: &HashMap<String, usize>,
+    ) -> Vec<Range<usize>> {
         let n = group.len();
         let count = count.min(n);
         if count == 0 {
@@ -153,11 +203,9 @@ impl<'a> Planner<'a> {
             if len == 0 || len > self.hold {
                 return NONE;
             }
-            *memo.entry((start, len)).or_insert_with(|| {
-                self.rank(&group[start..start + len], &[])
-                    .first()
-                    .map_or(NONE, |r| r.score)
-            })
+            *memo
+                .entry((start, len))
+                .or_insert_with(|| self.value(&group[start..start + len], used))
         };
         for _ in 0..PASSES {
             let mut moved = false;
@@ -205,7 +253,7 @@ impl<'a> Planner<'a> {
 }
 
 /// SplitMix64 of the seed and `x`.
-fn mix(seed: u64, x: u64) -> u64 {
+pub(crate) fn mix(seed: u64, x: u64) -> u64 {
     let mut z = seed ^ x.wrapping_mul(0x9E37_79B9_7F4A_7C15);
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);

@@ -15,7 +15,7 @@ Aim for 15 or fewer calls: batch, and don't re-read what a reply showed.
 with photos where=\"keyword:family\" limit=5 (or stars, labels), then build \
 photos=\"keyword:family or flag:pick\". Don't change the user's marks.
 3. build new=\"<name>\" preset=… style=… (e.g. square-12, royal-heritage), event only if you \
-know its id, spreads as asked. A wrong id lists the right ones. The reply is the outline.
+know its id, spreads as asked, words=true only if the user asks for words. A wrong id lists the right ones. The reply is the outline.
 4. view mode=overview: every spread in one image. Judge pacing, variety, chapter openers.
 5. Weak spreads only: one view mode=sheet spreads=… for them all; view spreads=N mode=layouts \
 lists other layouts.

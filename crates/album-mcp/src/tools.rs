@@ -37,7 +37,7 @@ const FILTER_URI: &str = "pixalbum://help/filter";
 #[derive(Debug, Default, Deserialize, schemars::JsonSchema)]
 #[schemars(crate = "rmcp::schemars")]
 pub(crate) struct StatusArgs {
-    /// Seconds to wait for running jobs first (max 20).
+    /// Seconds to wait for jobs first (max 20).
     pub wait_s: Option<u32>,
 }
 
@@ -52,16 +52,16 @@ pub(crate) struct PhotosArgs {
     pub fields: Option<String>,
     /// time (default), name, rating, score, imported; -score for descending.
     pub sort: Option<String>,
-    /// Rows per page: default 50, max 200.
+    /// Rows a page: 50, max 200.
     pub limit: Option<u32>,
-    /// next= value from the previous page.
+    /// next= from the page before.
     pub cursor: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize, schemars::JsonSchema)]
 #[schemars(crate = "rmcp::schemars")]
 pub(crate) struct MarkArgs {
-    /// Photo ids, e.g. ["p0412", "p0415"].
+    /// e.g. ["p0412", "p0415"].
     pub ids: Option<Vec<String>>,
     /// Or a filter: marks every match.
     #[serde(rename = "where")]
@@ -72,7 +72,7 @@ pub(crate) struct MarkArgs {
     pub flag: Option<String>,
     /// red, yellow, green, blue, purple or none.
     pub label: Option<String>,
-    /// true: undo the last change to marks instead.
+    /// true: undo the last marks instead.
     pub undo: Option<bool>,
 }
 
@@ -208,7 +208,7 @@ impl Tools {
         blocking(move || deliver(host.as_ref(), args)).await
     }
 
-    #[tool(description = "Auto Build a new album or rebuild one; replies with its outline.")]
+    #[tool(description = "Auto Build a new album or rebuild one; gives its outline.")]
     pub(crate) async fn build(
         &self,
         Parameters(args): Parameters<BuildArgs>,

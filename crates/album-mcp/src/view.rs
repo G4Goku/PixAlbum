@@ -18,16 +18,16 @@ const DEFAULT_WIDTH: u32 = 1024;
 #[derive(Debug, Default, Deserialize, schemars::JsonSchema)]
 #[schemars(crate = "rmcp::schemars")]
 pub(crate) struct ViewArgs {
-    /// Album id or name; default: the open or only one.
+    /// Id or name; default: the open or only one.
     pub album: Option<String>,
     /// Spreads, e.g. 1-8 (with where: photo numbers); default: all.
     pub spreads: Option<String>,
     /// outline (default), sheet (an image), overview (small) or layouts.
     pub mode: Option<String>,
-    /// Photo filter: a sheet of those photos instead.
+    /// Photo filter: a sheet of those instead.
     #[serde(rename = "where")]
     pub filter: Option<String>,
-    /// Sheet width: 1024 (max 1568).
+    /// 1024 (max 1568).
     pub width: Option<u32>,
 }
 
